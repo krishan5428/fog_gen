@@ -164,10 +164,15 @@ class FakeFourG extends Fake implements FourGRepository {
 const imei = '861919084418721';
 final g4Name = fourGComPanels.first;
 
-void add(PanelCubit cubit, {String panelName = '', String imeiValue = imei}) {
+void add(
+  PanelCubit cubit, {
+  String panelName = '',
+  String imeiValue = imei,
+  String panelType = fourGComPanelType,
+}) {
   cubit.addPanel(
     userId: '3',
-    panelType: fourGComPanelType,
+    panelType: panelType,
     panelName: panelName.isEmpty ? g4Name : panelName,
     site: 'Site A',
     panelSimNumber: '9876543210',
@@ -341,12 +346,29 @@ void main() {
   test('non-G4 panel never touches MQTT and sends no IMEI', () async {
     server.addResponse = AddPanelResponse(status: true, msg: 'Added');
     final result = addResult(cubit);
-    add(cubit, panelName: 'FogShield Pro', imeiValue: '');
+    add(
+      cubit,
+      panelName: 'FogShield Pro',
+      imeiValue: '',
+      panelType: 'FOGGER PANEL',
+    );
     final s = await result;
     await listRefreshed(cubit);
 
     expect(s, isA<AddPanelSuccess>());
     expect(panel.calls, isEmpty);
     expect(server.added.single['imei'], '');
+  });
+
+  test('a price-list MG4 model (4GCOM, new name) takes the G4 path', () async {
+    final result = addResult(cubit);
+    add(cubit, panelName: 'FogShield Pro 4590 cu ft (MG4)');
+    final s = await result;
+    await listRefreshed(cubit);
+
+    expect(s, isA<AddPanelSuccess>());
+    expect(panel.calls.first, 'connect $imei 001234');
+    expect(server.added.single['panelType'], '4GCOM');
+    expect(server.added.single['imei'], imei);
   });
 }

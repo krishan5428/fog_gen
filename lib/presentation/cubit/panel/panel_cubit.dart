@@ -213,7 +213,8 @@ class PanelCubit extends Cubit<PanelState> {
     required String version,
     String imei = '',
   }) async {
-    if (fourGComPanels.contains(panelName)) {
+    // G4 = pnl_type 4GCOM (price-list MG4 models) or an older G4 name.
+    if (panelType == fourGComPanelType || fourGComPanels.contains(panelName)) {
       await _addFourGPanel(
         userId: userId,
         panelType: panelType,
