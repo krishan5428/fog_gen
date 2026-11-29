@@ -143,6 +143,8 @@ $allowedFields = [
     'mobile_number1', 'mobile_number2', 'mobile_number3', 'mobile_number4',
     'mobile_number5', 'mobile_number6', 'mobile_number7', 'mobile_number8',
     'mobile_number9', 'mobile_number10', 'is_ip_panel', 'is_ip_gsm_panel',
+    // Price-list model code, e.g. "SEC FSG1A MG4I" (sql/004_panel_model.sql).
+    'pnl_model',
 ];
 $columns = ['usr_id', 'c_on', 'pnl_acc_no', 'pnl_type'];
 $params  = [$usr_id, date('Y-m-d H:i:s'), $pnl_acc_no, $pnl_type];

@@ -125,6 +125,17 @@ check('SR1: routed by MAC, no IMEI', $map && $map['params'][3] === null && $map[
 ]);
 check('SR1: live duplicate MAC rejected', $r['status'] === false && ($r['panel_id'] ?? null) === '999999');
 
+// Price-list model code (docs/PLAN_PANEL_MODELS.md) → pnl_model column.
+[$r, $q] = run_endpoint('add_panel.php', array_merge($g4, [
+    'panel_name' => 'FogShield Pro 4590 cu ft (MG4)', 'pnl_model' => 'SEC FSG1A MG4',
+]), [['match' => 'SELECT TOP 1 CAST\\(panel_id AS INT\\)', 'rows' => [['panel_id' => 100123]]], $insertOk]);
+$ins = find_query($q, 'INSERT INTO tbl_panel_fogshield');
+check('Model code stored in pnl_model', $r['status'] === true && $ins
+    && str_contains($ins['sql'], 'pnl_model') && in_array('SEC FSG1A MG4', $ins['params'], true), $ins['sql'] ?? '');
+[$r, $q] = run_endpoint('add_panel.php', $sr1, [$insertOk]);
+check('No model code posted (older app) → pnl_model not written',
+    !str_contains(find_query($q, 'INSERT INTO tbl_panel_fogshield')['sql'] ?? 'pnl_model', 'pnl_model'));
+
 [$r, $q] = run_endpoint('add_panel.php', $g4, [
     ['match' => 'INSERT INTO tbl_panel_fogshield', 'fail' => true],
 ]);
