@@ -10,6 +10,7 @@ All notable changes to the FogShield app. Newest first. Dates are commit dates.
 - README.
 
 ### Changed
+- Add panel follows the Jan 2026 price list: pick FogShield Pro or Nexus, then the model (size, MG4I or MG4). MG4I (IP + GSM) opens the IP form; MG4 (4G) opens the G4 (MQTT) form. The panel is saved as e.g. "FogShield Pro 4590 cu ft (MG4I)" with its model code in `pnl_model`. "FogShield Edge" (never a real product) and the FireNex G4 fire panels are no longer offered; panels already added are unchanged. Server: run `sql/004_panel_model.sql` before uploading `add_panel.php`.
 - G4 "Add device" and "Device details" screens are now the FireNex files as they are (only import paths differ). The user model carries FireNex's `role` (default `customer`; FogShield's login sends none), so every FogShield user still sees "Delete device".
 
 ### Changed (backend)
