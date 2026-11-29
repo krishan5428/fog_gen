@@ -129,18 +129,97 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
-  testWidgets('Panel type dialog lists FogShield models and the 3 G4 models', (
+  // Add panel: product → price-list model → the form that model needs.
+  Future<void> openPanelTypeDialog(WidgetTester tester) async {
+    phone(tester);
+    await tester.pumpWidget(
+      harness(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog(
+                context: context,
+                builder: (_) => const PanelTypeDialog(),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pickModel(
+    WidgetTester tester,
+    String product,
+    String code,
+  ) async {
+    await tester.tap(find.text(product));
+    await tester.pumpAndSettle();
+    final tile = find.byKey(ValueKey('model-$code'));
+    await tester.scrollUntilVisible(
+      tile,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(tile);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> leave(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 30));
+  }
+
+  testWidgets('Panel type dialog: only Pro and Nexus (no Edge, no FireNex '
+      'G4 fire panels)', (tester) async {
+    await openPanelTypeDialog(tester);
+    expect(find.text('FogShield Pro'), findsOneWidget);
+    expect(find.text('FogShield Nexus'), findsOneWidget);
+    expect(find.text('FogShield Edge'), findsNothing);
+    expect(find.textContaining('F04L G4'), findsNothing);
+    await leave(tester);
+  });
+
+  testWidgets('Pro lists its 8 price-list models, Nexus its 4', (tester) async {
+    await openPanelTypeDialog(tester);
+    await tester.tap(find.text('FogShield Pro'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('model-SEC FSG1A MG4I')), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FogShield Nexus'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('model-SEC FSAG1A MG4I')), findsOneWidget);
+    expect(find.byKey(const ValueKey('model-SEC FSG1A MG4I')), findsNothing);
+    await leave(tester);
+  });
+
+  testWidgets('MG4I model → IP form, with the model\'s panel name', (
     tester,
   ) async {
-    await tester.pumpWidget(harness(const Scaffold(body: PanelTypeDialog())));
-    expect(find.text('FogShield Pro'), findsOneWidget);
-    expect(find.text('4G (MQTT) DEVICES'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('FIRE COMMUNICATOR-MX FCOM G4'),
-      100,
+    await openPanelTypeDialog(tester);
+    await pickModel(tester, 'FogShield Pro', 'SEC FSG1E MG4I');
+    final form = tester.widget<AddPanelFormScreen>(
+      find.byType(AddPanelFormScreen),
     );
-    expect(find.text('FIRE PANEL-2 ZONE - F02L G4'), findsOneWidget);
-    expect(find.text('FIRE COMMUNICATOR-MX FCOM G4'), findsOneWidget);
+    expect(form.panelName, 'FogShield Pro 17500 cu ft (MG4I)');
+    expect(form.panelType, 'FOGGER PANEL');
+    await leave(tester);
+  });
+
+  testWidgets('MG4 model → G4 (MQTT) form, with the model\'s panel name', (
+    tester,
+  ) async {
+    await openPanelTypeDialog(tester);
+    await pickModel(tester, 'FogShield Nexus', 'SEC FSAG1B MG4');
+    final form = tester.widget<AddMqttPanelPage>(find.byType(AddMqttPanelPage));
+    expect(form.panelName, 'FogShield Nexus 7000 cu ft (MG4)');
+    expect(find.byType(AddPanelFormScreen), findsNothing);
+    await leave(tester);
   });
 
   testWidgets('Panel card: G4 panel shows CONNECT, FogShield panel shows '
