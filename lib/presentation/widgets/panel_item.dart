@@ -23,7 +23,6 @@ import '../../core/utils/application_class.dart';
 import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../screens/panel_details/panel_details.dart';
-import 'custom_button.dart';
 
 class PanelCard extends StatelessWidget {
   final PanelData panelData;
@@ -46,97 +45,97 @@ class PanelCard extends StatelessWidget {
     final smallTextSize = Responsive.smallTextSize(context);
     debugPrint("PanelCard → Loaded panel: ${panelData.panelName}");
 
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: BorderSide(color: AppColors.colorAccent),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D000000),
+            blurRadius: 14,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
-      elevation: 2,
-      color: AppColors.white,
       child: Padding(
-        padding: EdgeInsets.all(spacing),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      panelData.siteName.toUpperCase(),
-                      style: TextStyle(
-                        color: AppColors.colorAccent,
-                        fontSize: fontSize * 1.2,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      panelData.panelName,
-                      style: TextStyle(
-                        color: AppColors.colorPrimary,
-                        fontSize: smallTextSize * 0.9,
-                      ),
-                    ),
-                  ],
-                ),
-                TextButton(
-                  onPressed: () async {
-                    CustomNavigation.instance.push(
-                      context: context,
-                      screen: _isFourG
-                          ? MqttPanelDetailsScreen(panelData: panelData)
-                          : PanelDetailsScreen(panelData: panelData),
-                    );
-
-                    // final updatedPanel = await CustomNavigation.instance.push(
-                    //   context: context,
-                    //   screen: PanelDetailsScreen(panelData: panelData),
-                    // );
-                    //
-                    // // FIX: Use ViewModel instead of finding Ancestor State
-                    // if (updatedPanel != null && context.mounted) {
-                    //   try {
-                    //     context.read<PanelListViewModel>().updateSinglePanel(
-                    //       updatedPanel,
-                    //     );
-                    //   } catch (e) {
-                    //     debugPrint(
-                    //       "PanelListViewModel not found in context (PanelCard might be used outside PanelList): $e",
-                    //     );
-                    //   }
-                    // }
-                  },
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.colorPrimary,
-                    side: const BorderSide(
-                      width: 1,
-                      color: AppColors.colorPrimary,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'DETAILS',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: smallTextSize * 0.9,
-                          color: AppColors.colorPrimary,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              panelData.siteName.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                color: AppColors.colorAccent,
+                                fontSize: fontSize * 1.15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _TypeTag(text: _isFourG ? '4G' : 'IP'),
+                        ],
                       ),
-                      Icon(
-                        Icons.arrow_right,
-                        size: fontSize,
-                        color: AppColors.colorPrimary,
+                      const SizedBox(height: 4),
+                      Text(
+                        panelData.panelName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: smallTextSize * 0.85,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 10),
+                TextButton(
+                  onPressed: () => CustomNavigation.instance.push(
+                    context: context,
+                    screen: _isFourG
+                        ? MqttPanelDetailsScreen(panelData: panelData)
+                        : PanelDetailsScreen(panelData: panelData),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.colorAccent,
+                    backgroundColor: const Color(0xFFF1F2F4),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'DETAILS',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w700,
+                      fontSize: smallTextSize * 0.8,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
               ],
             ),
-
-            SizedBox(height: spacing),
+            const SizedBox(height: 16),
 
             if (_isFourG)
               _buildFourGPanelButtons(context, smallTextSize * 0.9, spacing)
@@ -162,40 +161,38 @@ class PanelCard extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: CustomButton(
-                buttonText: 'ALARM RESET',
+              child: _ActionButton(
+                text: 'ALARM RESET',
                 onPressed: () => onAlarmReset(context),
-                buttonTextSize: textSize,
+                tone: _Tone.reset,
               ),
             ),
-            SizedBox(width: spacing),
+            const SizedBox(width: 10),
             Expanded(
-              child: CustomButton(
-                buttonText: 'TRIGGER FOGGER',
+              child: _ActionButton(
+                text: 'TRIGGER FOGGER',
                 onPressed: () => onTriggerFogger(context),
-                buttonTextSize: textSize,
+                tone: _Tone.fog,
               ),
             ),
           ],
         ),
-        SizedBox(height: spacing / 2),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: CustomButton(
-                buttonText: 'SOUNDER OFF',
+              child: _ActionButton(
+                text: 'SOUNDER OFF',
                 onPressed: () => onSounderOff(context),
-                buttonTextSize: textSize,
+                tone: _Tone.sounder,
               ),
             ),
-            SizedBox(width: spacing),
+            const SizedBox(width: 10),
             Expanded(
-              child: CustomButton(
-                // Opens the panel's control screen (same role as CONNECT
-                // on the G4 card), so both cards read the same.
-                buttonText: 'CONNECT',
+              child: _ActionButton(
+                text: 'CONNECT',
                 onPressed: () => onExtendedButtonClicked(context, panelData),
-                buttonTextSize: textSize,
+                tone: _Tone.connect,
               ),
             ),
           ],
@@ -220,39 +217,38 @@ class PanelCard extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: CustomButton(
-                buttonText: 'ALARM RESET',
+              child: _ActionButton(
+                text: 'ALARM RESET',
                 onPressed: () => onAlarmReset(context),
-                buttonTextSize: textSize,
+                tone: _Tone.reset,
               ),
             ),
-            SizedBox(width: spacing),
+            const SizedBox(width: 10),
             Expanded(
-              child: CustomButton(
-                // Same output as TRIGGER FOGGER on IP panels (Output 1 on G4).
-                buttonText: 'TRIGGER FOGGER',
+              child: _ActionButton(
+                text: 'TRIGGER FOGGER',
                 onPressed: () => onTriggerFogger(context),
-                buttonTextSize: textSize,
+                tone: _Tone.fog,
               ),
             ),
           ],
         ),
-        SizedBox(height: spacing / 2),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: CustomButton(
-                buttonText: 'SOUNDER OFF',
+              child: _ActionButton(
+                text: 'SOUNDER OFF',
                 onPressed: () => onSounderOff(context),
-                buttonTextSize: textSize,
+                tone: _Tone.sounder,
               ),
             ),
-            SizedBox(width: spacing),
+            const SizedBox(width: 10),
             Expanded(
-              child: CustomButton(
-                buttonText: 'CONNECT',
+              child: _ActionButton(
+                text: 'CONNECT',
                 onPressed: () => _openFourGDashboard(context),
-                buttonTextSize: textSize,
+                tone: _Tone.connect,
               ),
             ),
           ],
@@ -761,5 +757,81 @@ class PanelCard extends StatelessWidget {
     } else {
       SnackBarHelper.showSnackBar(context, 'Cancelled');
     }
+  }
+}
+
+enum _Tone { reset, fog, sounder, connect }
+
+/// Card action: text only, same size everywhere, each with its own colour.
+/// TRIGGER FOGGER is the solid red main action; the others are tinted.
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.text,
+    required this.onPressed,
+    required this.tone,
+  });
+
+  final String text;
+  final VoidCallback onPressed;
+  final _Tone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (tone) {
+      _Tone.fog => (AppColors.fogButton, Colors.white),
+      _Tone.reset => (AppColors.resetTint, AppColors.resetText),
+      _Tone.sounder => (AppColors.sounderTint, AppColors.sounderText),
+      _Tone.connect => (AppColors.connectTint, AppColors.connectText),
+    };
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: bg,
+        foregroundColor: fg,
+        elevation: 0,
+        shadowColor: AppColors.fogButton.withValues(alpha: 0.4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        minimumSize: const Size.fromHeight(44),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        style: const TextStyle(
+          fontFamily: 'Montserrat',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+}
+
+/// Small text label next to the site name: how the panel connects.
+class _TypeTag extends StatelessWidget {
+  const _TypeTag({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: text == '4G' ? AppColors.g4Tint : AppColors.ipTint,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontFamily: 'Montserrat',
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          color: text == '4G' ? AppColors.g4Text : AppColors.ipText,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
   }
 }
