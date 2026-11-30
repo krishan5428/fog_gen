@@ -15,6 +15,19 @@ function fogshield_fog_wording($text) {
     return preg_replace('/\bevacuat(?:ion|ed|e)?\b/i', 'Trigger Fogger', $text);
 }
 
+// Heartbeat: the device's "still alive" signal (HBT999 every ~2 min). It
+// is kept in the global log and sent to AMS, but never pushed to the app
+// nor shown in its history.
+function fogshield_is_heartbeat($code, $name) {
+    return preg_match('/^HBT/i', trim((string)$code)) === 1
+        || preg_match('/(^|\/)\s*heartbeat\s*$/i', trim((string)$name)) === 1;
+}
+
+// SQL condition that leaves heartbeat rows out (history API).
+function fogshield_not_heartbeat_sql() {
+    return "UPPER(ISNULL(event_code, '')) NOT LIKE 'HBT%' AND UPPER(ISNULL(event_name, '')) NOT LIKE '%HEARTBEAT'";
+}
+
 function fogshield_log_root() {
     return getenv('FOGSHIELD_LOG_DIR') ?: __DIR__ . '/logs';
 }

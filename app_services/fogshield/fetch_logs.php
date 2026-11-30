@@ -51,11 +51,13 @@ if ($isG4) {
         "SELECT TOP 20 id, panel_id, site_name, event_code, event_name, status, c_on
          FROM tbl_fogshield_logs
          WHERE panel_id = ? AND event_name IS NOT NULL AND event_name <> ''
+           AND " . fogshield_not_heartbeat_sql() . "
          ORDER BY c_on DESC, id DESC",
         [$pnl_acc_no]);
 } else {
     $stmt = sqlsrv_query($con,
-        "SELECT TOP 20 * FROM tbl_gbl_logs WHERE panel_id = ? ORDER BY gbl_lg_id DESC",
+        "SELECT TOP 20 * FROM tbl_gbl_logs WHERE panel_id = ? AND " . fogshield_not_heartbeat_sql()
+        . " ORDER BY gbl_lg_id DESC",
         [$pnl_acc_no]);
 }
 

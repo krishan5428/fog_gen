@@ -254,6 +254,8 @@ $own = ['match' => 'SELECT TOP 1 pnl_type FROM tbl_panel_fogshield'];
     ]],
 ]);
 check('SR1: empty IP/MAC fields are accepted (old endpoint rejected them)', $r['status'] === true, $raw);
+check('SR1: heartbeat rows left out of the history', ($g = find_query($q, 'FROM tbl_gbl_logs'))
+    && stripos($g['sql'], "NOT LIKE 'HBT%'") !== false && stripos($g['sql'], "NOT LIKE '%HEARTBEAT'") !== false, $g['sql'] ?? '');
 check('SR1: logs from tbl_gbl_logs, newest first, last 20', ($g = find_query($q, 'FROM tbl_gbl_logs')) && str_contains($g['sql'], 'TOP 20') && $g['params'] === ['999999']);
 check('SR1: event name = last segment, time d-m-Y H:i:s (what the app parses)',
     $r['logs'][0]['event_name'] === 'Fog Triggered' && $r['logs'][0]['event_time'] === '25-11-2026 10:09:15');
@@ -279,6 +281,8 @@ check('Only the user\'s own live panel', $o && $o['params'] === ['999999', '3'] 
 check('G4: logs from tbl_fogshield_logs (where the G4 handler writes); an old '
     . '"Evacuation" row is shown as "Trigger Fogger"',
     $r['status'] === true && find_query($q, 'FROM tbl_gbl_logs') === null && $r['logs'][0]['event_name'] === 'Trigger Fogger');
+check('G4: heartbeat rows left out of the history', ($g = find_query($q, 'FROM tbl_fogshield_logs'))
+    && stripos($g['sql'], "NOT LIKE 'HBT%'") !== false && stripos($g['sql'], "NOT LIKE '%HEARTBEAT'") !== false, $g['sql'] ?? '');
 check('G4: event_time from c_on in the app\'s format', $r['logs'][0]['event_time'] === '25-11-2026 10:09:15');
 
 [$r, $q] = run_endpoint('fetch_logs.php', ['usr_id' => '4', 'pnl_acc_no' => '999999']);

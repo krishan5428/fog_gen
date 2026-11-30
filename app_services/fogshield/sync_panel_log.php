@@ -107,70 +107,77 @@ if (!$fs_global_logged) {
         ]);
 }
 
-// ── 5. Push (every event, as the legacy FogShield path does) ──
-$fs_title = 'Alert!';
-$fs_body  = $fs_site . "\n" . $fs_event_name . "\n" . ($fs_pkt['statusName'] ?? '') . ' On ' . $fs_formatted;
-$fs_data  = [
-    'site_name'     => $fs_site,
-    'event_name'    => $fs_event_name,
-    'priority_name' => $fs_pkt['priorityName'] ?? '',
-    'severity_name' => $fs_pkt['severityName'] ?? '',
-    'event_time'    => $fs_formatted,
-    'panel_id'      => (string)$fs_panel_id,
-    'event_code'    => $fs_code,
-    'app'           => 'fogshield',
-];
-
-// Every live owner of this account number gets the push, as the legacy path
-// does (two users may have added the same panel).
-$fs_tokens = [];
-$fs_st = sqlsrv_query($con,
-    "SELECT DISTINCT t.device_token
-     FROM tbl_panel_fogshield p
-     INNER JOIN tbl_fogshield_device_tokens t ON CAST(t.user_id AS VARCHAR) = CAST(p.usr_id AS VARCHAR)
-     WHERE p.pnl_acc_no = ? AND " . fogshield_live_status_sql('p'),
-    [$fs_panel_id]);
-while ($fs_st && ($fs_row = sqlsrv_fetch_array($fs_st, SQLSRV_FETCH_ASSOC))) {
-    if (!empty($fs_row['device_token'])) $fs_tokens[] = $fs_row['device_token'];
-}
-$fs_tokens = array_values(array_unique($fs_tokens));
-
-$fs_status = empty($fs_tokens) ? 'NO_TOKENS' : 'PENDING';
-$fs_log_id = null;
-$fs_st = sqlsrv_query($con,
-    "INSERT INTO tbl_fogshield_logs
-     (usr_id, panel_id, site_name, event_code, event_name, device_token, notification_title, notification_body, status, c_on)
-     OUTPUT INSERTED.id
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [$fs_usr_id, $fs_panel_id, $fs_site, $fs_code, $fs_event_name,
-     fogshield_truncateTokenList($fs_tokens), $fs_title, $fs_body, $fs_status, $fs_c_on]);
-if ($fs_st && ($fs_row = sqlsrv_fetch_array($fs_st, SQLSRV_FETCH_ASSOC))) {
-    $fs_log_id = $fs_row['id'];
-} else {
-    fsh_sync_log("ERROR: tbl_fogshield_logs insert failed");
-}
-
+// Heartbeat (HBT999, every ~2 min): no push and no FogShield log row, so the
+// app never shows it; the global log above and AMS below still get it.
 $fs_sent = 0;
-if (!empty($fs_tokens) && function_exists('sendFCMNotification')) {
-    $fs_data['log_id'] = $fs_log_id !== null ? (string)$fs_log_id : '';
-    $fs_result = sendFCMNotification($fs_tokens, $fs_title, $fs_body, $fs_data, 'fogshield');
-    $fs_sent = (int)($fs_result['sent'] ?? 0);
-    foreach ($fs_result['invalid_tokens'] ?? [] as $fs_bad) {
-        sqlsrv_query($con, "DELETE FROM tbl_fogshield_device_tokens WHERE device_token = ?", [$fs_bad]);
-    }
-    if ($fs_log_id !== null) {
-        sqlsrv_query($con, "UPDATE tbl_fogshield_logs SET status = ?, fcm_response = ? WHERE id = ?",
-            [$fs_sent > 0 ? 'SENT' : 'FAILED',
-             "sent=" . ($fs_result['sent'] ?? 0) . " failed=" . ($fs_result['failed'] ?? 0), $fs_log_id]);
-    }
-} elseif (!empty($fs_tokens)) {
-    fsh_sync_log("ERROR: sendFCMNotification not loaded (common/fcm.php)");
-}
+$fs_heartbeat = fogshield_is_heartbeat($fs_code, $fs_pkt['eventName'] ?? '');
+if ($fs_heartbeat) {
+    fsh_sync_log("Heartbeat $fs_code — no push, not shown in the app");
+} else {
+    // ── 5. Push (every event, as the legacy FogShield path does) ──
+    $fs_title = 'Alert!';
+    $fs_body  = $fs_site . "\n" . $fs_event_name . "\n" . ($fs_pkt['statusName'] ?? '') . ' On ' . $fs_formatted;
+    $fs_data  = [
+        'site_name'     => $fs_site,
+        'event_name'    => $fs_event_name,
+        'priority_name' => $fs_pkt['priorityName'] ?? '',
+        'severity_name' => $fs_pkt['severityName'] ?? '',
+        'event_time'    => $fs_formatted,
+        'panel_id'      => (string)$fs_panel_id,
+        'event_code'    => $fs_code,
+        'app'           => 'fogshield',
+    ];
 
-fogshield_log('panel_log', "Event", [
-    'log_id' => $fs_log_id, 'panel_id' => $fs_panel_id, 'event_code' => $fs_code,
-    'event_name' => $fs_event_name, 'status' => $fs_status, 'sent' => $fs_sent,
-]);
+    // Every live owner of this account number gets the push, as the legacy path
+    // does (two users may have added the same panel).
+    $fs_tokens = [];
+    $fs_st = sqlsrv_query($con,
+        "SELECT DISTINCT t.device_token
+         FROM tbl_panel_fogshield p
+         INNER JOIN tbl_fogshield_device_tokens t ON CAST(t.user_id AS VARCHAR) = CAST(p.usr_id AS VARCHAR)
+         WHERE p.pnl_acc_no = ? AND " . fogshield_live_status_sql('p'),
+        [$fs_panel_id]);
+    while ($fs_st && ($fs_row = sqlsrv_fetch_array($fs_st, SQLSRV_FETCH_ASSOC))) {
+        if (!empty($fs_row['device_token'])) $fs_tokens[] = $fs_row['device_token'];
+    }
+    $fs_tokens = array_values(array_unique($fs_tokens));
+
+    $fs_status = empty($fs_tokens) ? 'NO_TOKENS' : 'PENDING';
+    $fs_log_id = null;
+    $fs_st = sqlsrv_query($con,
+        "INSERT INTO tbl_fogshield_logs
+         (usr_id, panel_id, site_name, event_code, event_name, device_token, notification_title, notification_body, status, c_on)
+         OUTPUT INSERTED.id
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [$fs_usr_id, $fs_panel_id, $fs_site, $fs_code, $fs_event_name,
+         fogshield_truncateTokenList($fs_tokens), $fs_title, $fs_body, $fs_status, $fs_c_on]);
+    if ($fs_st && ($fs_row = sqlsrv_fetch_array($fs_st, SQLSRV_FETCH_ASSOC))) {
+        $fs_log_id = $fs_row['id'];
+    } else {
+        fsh_sync_log("ERROR: tbl_fogshield_logs insert failed");
+    }
+
+    if (!empty($fs_tokens) && function_exists('sendFCMNotification')) {
+        $fs_data['log_id'] = $fs_log_id !== null ? (string)$fs_log_id : '';
+        $fs_result = sendFCMNotification($fs_tokens, $fs_title, $fs_body, $fs_data, 'fogshield');
+        $fs_sent = (int)($fs_result['sent'] ?? 0);
+        foreach ($fs_result['invalid_tokens'] ?? [] as $fs_bad) {
+            sqlsrv_query($con, "DELETE FROM tbl_fogshield_device_tokens WHERE device_token = ?", [$fs_bad]);
+        }
+        if ($fs_log_id !== null) {
+            sqlsrv_query($con, "UPDATE tbl_fogshield_logs SET status = ?, fcm_response = ? WHERE id = ?",
+                [$fs_sent > 0 ? 'SENT' : 'FAILED',
+                 "sent=" . ($fs_result['sent'] ?? 0) . " failed=" . ($fs_result['failed'] ?? 0), $fs_log_id]);
+        }
+    } elseif (!empty($fs_tokens)) {
+        fsh_sync_log("ERROR: sendFCMNotification not loaded (common/fcm.php)");
+    }
+
+    fogshield_log('panel_log', "Event", [
+        'log_id' => $fs_log_id, 'panel_id' => $fs_panel_id, 'event_code' => $fs_code,
+        'event_name' => $fs_event_name, 'status' => $fs_status, 'sent' => $fs_sent,
+    ]);
+}
 
 // ── 6. Forward to AMS, as the legacy FogShield path does ──
 // Kept so moving FogShield panels to this handler doesn't silently stop

@@ -92,6 +92,20 @@ check('Tokens of every live owner of this account number (legacy behaviour)',
     $t && $t['params'] === ['999999'] && str_contains($t['sql'], 'FROM tbl_panel_fogshield p')
     && str_contains($t['sql'], "NOT IN ('inactive', 'deleted')"));
 
+// Heartbeat (HBT999, every ~2 min): no push and no FogShield log row (the
+// app never shows it), but the global log and AMS still get it.
+$hbPkt = array_merge($pkt, ['eventCode' => 'HBT999', 'eventName' => 'Panel/HEARTBEAT', 'zoneeventtransationid' => 'trx-hb']);
+[$r, $q, $f, $raw] = run_handlers(['fogshield/sync_panel_log.php'],
+    array_merge($vars, ['json_pkt' => json_encode($hbPkt), 'decoded_json' => $hbPkt]), $happy);
+$j = $r['fogshield/sync_panel_log.php'] ?? null;
+check('Heartbeat → no push, no FogShield log row; global log still written',
+    $j && $j['status'] === true && ($j['notifications_sent'] ?? null) === 0 && count($f) === 0
+    && find_query($q, 'INSERT INTO tbl_fogshield_logs') === null && find_query($q, 'INSERT INTO tbl_gbl_logs'), $raw);
+$hbPkt2 = array_merge($hbPkt, ['eventCode' => 'X01', 'eventName' => 'Panel/Heartbeat']);
+[$r, $q, $f] = run_handlers(['fogshield/sync_panel_log.php'],
+    array_merge($vars, ['json_pkt' => json_encode($hbPkt2), 'decoded_json' => $hbPkt2]), $happy);
+check('Heartbeat recognised by name too (any code)', count($f) === 0 && find_query($q, 'INSERT INTO tbl_fogshield_logs') === null);
+
 // The panel names the event itself; FogShield never says "evacuation".
 $evPkt = array_merge($pkt, ['eventName' => 'Panel/Output 2/Evacuation', 'zoneeventtransationid' => 'trx-ev']);
 [$r, $q, $f] = run_handlers(['fogshield/sync_panel_log.php'],
