@@ -10,6 +10,10 @@ All notable changes to the FogShield app. Newest first. Dates are commit dates.
 - README.
 
 ### Changed
+- Panel card: both IP and G4 cards show ALARM RESET | TRIGGER FOGGER, then SOUNDER OFF | CONNECT (IP: CONNECT opens the control screen, was EXTENDED VIEW).
+- Add panel: each model card shows the model code, its size below, an IP or 4G icon, and the arrow centred.
+- IP panel details page now looks like the G4 details page: fields edited in place and saved with UPDATE DEVICE (same keys as the old EDIT screen); site address and admin number keep their panel-writing flows (edit buttons); MORE SETTINGS and DELETE DEVICE below.
+- "Evacuate/Evacuation" is called "Trigger Fogger" everywhere: G4 dashboard, toasts, G4 alert names (`4gcom_events.xml`: "Fogger triggered"). The server also renames an "Evacuation" event name sent by a panel (SR1 push, FogShield log, history API); AMS still gets the panel's raw data.
 - G4 (MG4) panel card uses FogShield names: TRIGGER FOGGER (was EVACUATE) and SOUNDER OFF (was SILENCE), same commands as before. The trigger confirmation now says "Trigger Fogger" on every card. The G4 dashboard (CONNECT) is unchanged (FireNex screen).
 - G4 add: the app now reads the Device ID, admin number and destination back up to 3 times (3 s apart) before failing, because some devices apply the write a few seconds late. A failed add is removed for good (`delete_panel.php` `permanent=1`, only for a row under 10 minutes old with no alerts), so no `DELETED` row is left behind. A user's own delete still keeps the row (soft delete).
 - Add panel follows the Jan 2026 price list: pick FogShield Pro or Nexus, then the model (size, MG4I or MG4). MG4I (IP + GSM) opens the IP form; MG4 (4G) opens the G4 (MQTT) form. The panel is saved as e.g. "FogShield Pro 4590 cu ft (MG4I)" with its model code in `pnl_model`. "FogShield Edge" (never a real product) and the FireNex G4 fire panels are no longer offered; panels already added are unchanged. Server: run `sql/004_panel_model.sql` before uploading `add_panel.php`.
