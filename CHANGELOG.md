@@ -10,6 +10,7 @@ All notable changes to the FogShield app. Newest first. Dates are commit dates.
 - README.
 
 ### Changed
+- Heartbeat events (HBT999, sent by a device every ~2 minutes) no longer reach the app: no push notification and not shown in the event history. They are still written to the global log and forwarded to AMS. Existing database rows are not changed; the history API leaves them out.
 - Panel card: both IP and G4 cards show ALARM RESET | TRIGGER FOGGER, then SOUNDER OFF | CONNECT (IP: CONNECT opens the control screen, was EXTENDED VIEW).
 - Add panel: each model card shows the model code, its size below, an IP or 4G icon, and the arrow centred.
 - IP panel details page now looks like the G4 details page: fields edited in place and saved with UPDATE DEVICE (same keys as the old EDIT screen); site address and admin number keep their panel-writing flows (edit buttons); MORE SETTINGS and DELETE DEVICE below.
