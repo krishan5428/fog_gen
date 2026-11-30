@@ -2,10 +2,12 @@
 
 All notable changes to the FogShield app. Newest first. Dates are commit dates.
 
-## Unreleased
+## 2.0.0 — 2026-11-30
+
+Major release: FogShield now uses its own backend (sign up again; an old saved login is cleared), G4 (4G MQTT) devices, and adding panels by price-list model.
 
 ### Added
-- G4 (4G) devices over MQTT, imported from FireNex: add device with on-device checks and rollback, panel card quick actions (Evacuate / Alarm Reset / Silence) with SMS fallback, dashboard, settings (Device ID, Destination IP, Telephone, Zone Mappings, Audio), device details. See `docs/G4_MQTT_FLOW.md`, `docs/PLAN_G4_IMPORT.md`.
+- G4 (4G) devices over MQTT, imported from FireNex: add device with on-device checks and rollback, panel card quick actions (Alarm Reset / Trigger Fogger / Sounder Off) with SMS fallback, dashboard, settings (Device ID, Destination IP, Telephone, Zone Mappings, Audio), device details. See `docs/G4_MQTT_FLOW.md`, `docs/PLAN_G4_IMPORT.md`.
 - Test suite (unit, view-model, screen smoke tests) and a manual test checklist.
 - README.
 
