@@ -35,7 +35,8 @@ class FogShieldModel {
   String get panelName => '${product.title} $cubicFeet cu ft ($variant)';
 
   /// Shown under the model in the list.
-  String get connectionLabel => hasIp ? 'IP + GSM' : '4G (MQTT) + SMS';
+  String get connectionLabel =>
+      hasIp ? 'IP, SMS fallback' : 'MQTT, SMS fallback';
 }
 
 class FogShieldModels {

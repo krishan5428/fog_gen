@@ -149,7 +149,7 @@ class PanelCard extends StatelessWidget {
   }
 
   // ---------------------------------------------------------------------------
-  // NORMAL PANELS → Alarm Reset, Evacuate, Sounder Off
+  // NORMAL PANELS → Alarm Reset, Trigger Fogger, Sounder Off, Connect
   // ---------------------------------------------------------------------------
 
   Widget _buildNormalPanelButtons(
@@ -172,7 +172,7 @@ class PanelCard extends StatelessWidget {
             Expanded(
               child: CustomButton(
                 buttonText: 'TRIGGER FOGGER',
-                onPressed: () => onEvacuate(context),
+                onPressed: () => onTriggerFogger(context),
                 buttonTextSize: textSize,
               ),
             ),
@@ -191,7 +191,9 @@ class PanelCard extends StatelessWidget {
             SizedBox(width: spacing),
             Expanded(
               child: CustomButton(
-                buttonText: 'Extended View',
+                // Opens the panel's control screen (same role as CONNECT
+                // on the G4 card), so both cards read the same.
+                buttonText: 'CONNECT',
                 onPressed: () => onExtendedButtonClicked(context, panelData),
                 buttonTextSize: textSize,
               ),
@@ -203,7 +205,7 @@ class PanelCard extends StatelessWidget {
   }
 
   // ---------------------------------------------------------------------------
-  // G4 (4GCOM) PANELS → Evacuate (O1), Alarm Reset (O2), Silence (O3), Connect
+  // G4 (4GCOM) PANELS → Alarm Reset (O2), Trigger Fogger (O1), Sounder Off (O3), Connect
   // ---------------------------------------------------------------------------
 
   Widget _buildFourGPanelButtons(
@@ -211,23 +213,25 @@ class PanelCard extends StatelessWidget {
     double textSize,
     double spacing,
   ) {
+    // Same order as the IP card: ALARM RESET | TRIGGER FOGGER,
+    // SOUNDER OFF | CONNECT.
     return Column(
       children: [
         Row(
           children: [
             Expanded(
               child: CustomButton(
-                // Same output as TRIGGER FOGGER on IP panels (Output 1 on G4).
-                buttonText: 'TRIGGER FOGGER',
-                onPressed: () => onEvacuate(context),
+                buttonText: 'ALARM RESET',
+                onPressed: () => onAlarmReset(context),
                 buttonTextSize: textSize,
               ),
             ),
             SizedBox(width: spacing),
             Expanded(
               child: CustomButton(
-                buttonText: 'ALARM RESET',
-                onPressed: () => onAlarmReset(context),
+                // Same output as TRIGGER FOGGER on IP panels (Output 1 on G4).
+                buttonText: 'TRIGGER FOGGER',
+                onPressed: () => onTriggerFogger(context),
                 buttonTextSize: textSize,
               ),
             ),
@@ -419,7 +423,7 @@ class PanelCard extends StatelessWidget {
 
   static final Set<String> _busyImeis = {};
 
-  /// Card buttons are numbered 2/3/4 (Evacuate / Reset / Silence); on a
+  /// Card buttons are numbered 2/3/4 (Trigger Fogger / Reset / Sounder Off); on a
   /// 4GCOM they drive Outputs 1/2/3.
   static int _fourGOutputFor(int outputNumber) => outputNumber - 1;
 
@@ -497,7 +501,7 @@ class PanelCard extends StatelessWidget {
     );
   }
 
-  void onEvacuate(BuildContext context) {
+  void onTriggerFogger(BuildContext context) {
     _sendOutputCommand(
       context: context,
       outputNumber: 2,

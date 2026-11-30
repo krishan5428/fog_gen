@@ -127,39 +127,22 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
     );
   }
 
+  /// Model card: device name (price-list code), size below it, a small
+  /// connection icon on the left and the arrow centred on the right.
   Widget _buildModelTile(BuildContext context, FogShieldModel model) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Card(
+      child: Material(
         key: ValueKey('model-${model.code}'),
-        elevation: 2,
-        shadowColor: Colors.black12,
         color: Colors.white,
-        margin: EdgeInsets.zero,
+        elevation: 1.5,
+        shadowColor: Colors.black12,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           side: BorderSide(color: Colors.grey.shade300),
         ),
-        child: ListTile(
-          dense: true,
-          leading: Icon(
-            model.hasIp ? Icons.lan : Icons.cell_tower,
-            color: AppColors.colorPrimary,
-          ),
-          title: Text(
-            '${model.cubicFeet} cu ft  ·  ${model.variant}',
-            style: const TextStyle(
-              color: AppColors.colorPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-          subtitle: Text(
-            '${model.code}\n${model.connectionLabel}',
-            style: const TextStyle(fontSize: 11),
-          ),
-          isThreeLine: true,
-          trailing: const Icon(Icons.chevron_right),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
           onTap: () {
             CustomNavigation.instance.pop(context);
             CustomNavigation.instance.push(
@@ -175,6 +158,56 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                     ),
             );
           },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // IP model (MG4I) or 4G model (MG4).
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.colorPrimary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    model.hasIp ? Icons.lan : Icons.cell_tower,
+                    color: AppColors.colorPrimary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        model.code,
+                        style: const TextStyle(
+                          color: AppColors.colorPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${model.cubicFeet} cu ft',
+                        style: TextStyle(
+                          color: Colors.grey.shade700,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.chevron_right, color: AppColors.colorPrimary),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -198,6 +198,64 @@ void main() {
     await leave(tester);
   });
 
+  testWidgets('model card: device name, size below it, arrow centred', (
+    tester,
+  ) async {
+    await openPanelTypeDialog(tester);
+    await tester.tap(find.text('FogShield Pro'));
+    await tester.pumpAndSettle();
+
+    final card = find.byKey(const ValueKey('model-SEC FSG1A MG4I'));
+    final name = find.descendant(
+      of: card,
+      matching: find.text('SEC FSG1A MG4I'),
+    );
+    final size = find.descendant(of: card, matching: find.text('4590 cu ft'));
+    final arrow = find.descendant(
+      of: card,
+      matching: find.byIcon(Icons.chevron_right),
+    );
+    expect(name, findsOneWidget);
+    expect(size, findsOneWidget);
+    expect(arrow, findsOneWidget);
+    expect(
+      tester.getCenter(size).dy,
+      greaterThan(tester.getCenter(name).dy),
+      reason: 'size is below the name',
+    );
+    expect(
+      tester.getCenter(arrow).dy,
+      closeTo(tester.getCenter(card).dy, 1.5),
+      reason: 'arrow is vertically centred in the card',
+    );
+    await leave(tester);
+  });
+
+  testWidgets('model card icon: MG4I = IP (lan), MG4 = 4G (cell tower)', (
+    tester,
+  ) async {
+    await openPanelTypeDialog(tester);
+    await tester.tap(find.text('FogShield Pro'));
+    await tester.pumpAndSettle();
+
+    Finder inCard(String code, IconData icon) => find.descendant(
+      of: find.byKey(ValueKey('model-$code')),
+      matching: find.byIcon(icon),
+    );
+    expect(inCard('SEC FSG1A MG4I', Icons.lan), findsOneWidget);
+    expect(inCard('SEC FSG1A MG4I', Icons.cell_tower), findsNothing);
+
+    final mg4 = find.byKey(const ValueKey('model-SEC FSG1A MG4'));
+    await tester.scrollUntilVisible(
+      mg4,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(inCard('SEC FSG1A MG4', Icons.cell_tower), findsOneWidget);
+    expect(inCard('SEC FSG1A MG4', Icons.lan), findsNothing);
+    await leave(tester);
+  });
+
   testWidgets('MG4I model → IP form, with the model\'s panel name', (
     tester,
   ) async {
@@ -245,10 +303,26 @@ void main() {
     expect(find.text('TRIGGER FOGGER'), findsNWidgets(2));
     expect(find.text('ALARM RESET'), findsNWidgets(2));
     expect(find.text('SOUNDER OFF'), findsNWidgets(2));
-    expect(find.text('CONNECT'), findsOneWidget);
-    expect(find.text('EXTENDED VIEW'), findsOneWidget); // IP card only
+    // Both cards: SOUNDER OFF | CONNECT (IP: control screen, G4: dashboard).
+    expect(find.text('CONNECT'), findsNWidgets(2));
+    expect(find.text('EXTENDED VIEW'), findsNothing);
     // FireNex fire-panel names are not used on FogShield cards.
     expect(find.text('EVACUATE'), findsNothing);
     expect(find.text('SILENCE'), findsNothing);
+
+    // Same order on both cards: ALARM RESET | TRIGGER FOGGER, then
+    // SOUNDER OFF | CONNECT.
+    for (var card = 0; card < 2; card++) {
+      Offset at(String text) => tester.getCenter(find.text(text).at(card));
+      final reset = at('ALARM RESET');
+      final fog = at('TRIGGER FOGGER');
+      final sounder = at('SOUNDER OFF');
+      final last = at('CONNECT');
+      expect(reset.dy, closeTo(fog.dy, 1), reason: 'card $card row 1');
+      expect(reset.dx, lessThan(fog.dx), reason: 'card $card: reset left');
+      expect(sounder.dy, closeTo(last.dy, 1), reason: 'card $card row 2');
+      expect(sounder.dx, lessThan(last.dx), reason: 'card $card: sounder left');
+      expect(sounder.dy, greaterThan(reset.dy), reason: 'card $card rows');
+    }
   });
 }
