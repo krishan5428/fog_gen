@@ -21,6 +21,7 @@ class FakePanelRepo extends Fake implements PanelRepo {
   bool throwOnAdd = false;
   final List<Map<String, Object?>> added = [];
   final List<int> deleted = [];
+  final List<bool> deletedPermanent = [];
 
   @override
   Future<AddPanelResponse> addPanel({
@@ -67,8 +68,13 @@ class FakePanelRepo extends Fake implements PanelRepo {
   }
 
   @override
-  Future<DeletePanelResponse> deletePanel(String userId, int panelId) async {
+  Future<DeletePanelResponse> deletePanel(
+    String userId,
+    int panelId, {
+    bool permanent = false,
+  }) async {
     deleted.add(panelId);
+    deletedPermanent.add(permanent);
     return DeletePanelResponse(status: true, msg: 'ok');
   }
 
@@ -81,6 +87,8 @@ class FakePanelRepo extends Fake implements PanelRepo {
 class FakeFourG extends Fake implements FourGRepository {
   bool handshakeOk = true;
   String? deviceIdReply; // null → echo the written ID
+  /// A slow device: the first [slowReads] reads still show the old ID.
+  int slowReads = 0;
   String? telephoneReply; // null → echo the written admin number
   String? destinationReply =
       r'ST*861919084418721$100$03$01$013$02$1$182.73.129.27$05600$0$0.0.0.0$00000*ED';
@@ -113,6 +121,10 @@ class FakeFourG extends Fake implements FourGRepository {
     required String passcode,
   }) async {
     calls.add('readId');
+    if (slowReads > 0) {
+      slowReads--;
+      return 'ST*$imei\$100\$03\$01\$013\$01\$100090\$000001\$000000*ED';
+    }
     return deviceIdReply ??
         'ST*$imei\$100\$03\$01\$013\$01\$$_writtenId\$000001\$000000*ED';
   }
@@ -164,10 +176,15 @@ class FakeFourG extends Fake implements FourGRepository {
 const imei = '861919084418721';
 final g4Name = fourGComPanels.first;
 
-void add(PanelCubit cubit, {String panelName = '', String imeiValue = imei}) {
+void add(
+  PanelCubit cubit, {
+  String panelName = '',
+  String imeiValue = imei,
+  String panelType = fourGComPanelType,
+}) {
   cubit.addPanel(
     userId: '3',
-    panelType: fourGComPanelType,
+    panelType: panelType,
     panelName: panelName.isEmpty ? g4Name : panelName,
     site: 'Site A',
     panelSimNumber: '9876543210',
@@ -299,7 +316,37 @@ void main() {
     );
     expect(server.deleted, [200333]);
     expect(panel.calls, isNot(contains('writeAdmin 9991945637')));
+    // Read 3 times before giving up; the failed add is removed for good.
+    expect(panel.calls.where((c) => c == 'readId').length, 3);
+    expect(server.deletedPermanent, [true]);
   });
+
+  test('slow device: new ID shows on the 2nd read → success, no rollback '
+      '(the 30 Nov 2026 case: written ID appeared after 3 s)', () async {
+    panel.slowReads = 1;
+    final result = addResult(cubit);
+    add(cubit);
+    final s = await result;
+    await listRefreshed(cubit);
+
+    expect(s, isA<AddPanelSuccess>());
+    expect(panel.calls.where((c) => c == 'readId').length, 2);
+    expect(server.deleted, isEmpty);
+  });
+
+  test(
+    'slow device: ID shows on the 3rd (last) read → still success',
+    () async {
+      panel.slowReads = 2;
+      final result = addResult(cubit);
+      add(cubit);
+      final s = await result;
+      await listRefreshed(cubit);
+
+      expect(s, isA<AddPanelSuccess>());
+      expect(server.deleted, isEmpty);
+    },
+  );
 
   test('admin number not on the panel → rollback', () async {
     panel.telephoneReply = r'ST*861919084418721$100$03$01$008$0#+91#0*ED';
@@ -341,12 +388,29 @@ void main() {
   test('non-G4 panel never touches MQTT and sends no IMEI', () async {
     server.addResponse = AddPanelResponse(status: true, msg: 'Added');
     final result = addResult(cubit);
-    add(cubit, panelName: 'FogShield Pro', imeiValue: '');
+    add(
+      cubit,
+      panelName: 'FogShield Pro',
+      imeiValue: '',
+      panelType: 'FOGGER PANEL',
+    );
     final s = await result;
     await listRefreshed(cubit);
 
     expect(s, isA<AddPanelSuccess>());
     expect(panel.calls, isEmpty);
     expect(server.added.single['imei'], '');
+  });
+
+  test('a price-list MG4 model (4GCOM, new name) takes the G4 path', () async {
+    final result = addResult(cubit);
+    add(cubit, panelName: 'FogShield Pro 4590 cu ft (MG4)');
+    final s = await result;
+    await listRefreshed(cubit);
+
+    expect(s, isA<AddPanelSuccess>());
+    expect(panel.calls.first, 'connect $imei 001234');
+    expect(server.added.single['panelType'], '4GCOM');
+    expect(server.added.single['imei'], imei);
   });
 }

@@ -1,16 +1,33 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
+import '../../constants/fogshield_models.dart';
 import '../../constants/strings.dart';
 import '../../features/mqtt/screens/add_mqtt_panel.dart';
 import '../../utils/navigation.dart';
 import '../screens/add_panel/add_ip_gprs_panel.dart';
 import '../widgets/vertical_gap.dart';
 
-class PanelTypeDialog extends StatelessWidget {
+/// Add panel, step 1: product (Pro / Nexus); step 2: price-list model.
+/// MG4I (IP + GSM) → IP form; MG4 (4G) → G4 (MQTT) form.
+/// See docs/PLAN_PANEL_MODELS.md.
+class PanelTypeDialog extends StatefulWidget {
   const PanelTypeDialog({super.key});
 
   @override
+  State<PanelTypeDialog> createState() => _PanelTypeDialogState();
+}
+
+class _PanelTypeDialogState extends State<PanelTypeDialog> {
+  FogShieldProduct? _product;
+
+  static const _logos = {
+    FogShieldProduct.pro: 'assets/images/pro_logo.png',
+    FogShieldProduct.nexus: 'assets/images/nexus_logo.png',
+  };
+
+  @override
   Widget build(BuildContext context) {
+    final product = _product;
     return Dialog(
       backgroundColor: Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
@@ -24,88 +41,24 @@ class PanelTypeDialog extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Title with background color
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 8,
-                      horizontal: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.colorPrimary,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Center(
-                      child: Text(
-                        'Select FOG PANEL Type',
-                        style: TextStyle(
-                          color: AppColors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
+                  _buildTitle(
+                    product == null ? 'Select FOG PANEL Type' : product.title,
+                    onBack: product == null
+                        ? null
+                        : () => setState(() => _product = null),
                   ),
                   const SizedBox(height: 25),
-                  _buildCard(
-                    imagePath: 'assets/images/pro_logo.png',
-                    title: 'FogShield Pro',
-                    aspectRatio: 6 / 3,
-                    onTap: () {
-                      CustomNavigation.instance.pop(context);
-                      CustomNavigation.instance.push(
-                        context: context,
-                        screen: const AddPanelFormScreen(
-                          panelType: 'FOGGER PANEL',
-                          panelName: 'FogShield Pro',
-                        ),
-                      );
-                    },
-                  ),
-                  _buildCard(
-                    imagePath: 'assets/images/nexus_logo.png',
-                    title: 'FogShield Nexus',
-                    aspectRatio: 6 / 3,
-                    onTap: () {
-                      CustomNavigation.instance.pop(context);
-                      CustomNavigation.instance.push(
-                        context: context,
-                        screen: const AddPanelFormScreen(
-                          panelType: 'FOGGER PANEL',
-                          panelName: 'FogShield Nexus',
-                        ),
-                      );
-                    },
-                  ),
-                  _buildCard(
-                    imagePath: 'assets/images/edge_logo.png',
-                    title: 'FogShield Edge',
-                    aspectRatio: 6 / 3,
-                    onTap: () {
-                      CustomNavigation.instance.pop(context);
-                      CustomNavigation.instance.push(
-                        context: context,
-                        screen: const AddPanelFormScreen(
-                          panelType: 'FOGGER PANEL',
-                          panelName: 'FogShield Edge',
-                        ),
-                      );
-                    },
-                  ),
-                  // G4 (4GCOM) models: MQTT flow, see docs/G4_MQTT_FLOW.md.
-                  const SizedBox(height: 6),
-                  Text(
-                    '4G (MQTT) DEVICES',
-                    style: TextStyle(
-                      color: AppColors.colorPrimary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  for (final name in fourGComPanels)
-                    _buildFourGTile(context, name),
+                  if (product == null)
+                    for (final p in FogShieldProduct.values)
+                      _buildCard(
+                        imagePath: _logos[p]!,
+                        title: p.title,
+                        aspectRatio: 6 / 3,
+                        onTap: () => setState(() => _product = p),
+                      )
+                  else
+                    for (final m in FogShieldModels.of(product))
+                      _buildModelTile(context, m),
                 ],
               ),
             ),
@@ -139,10 +92,46 @@ class PanelTypeDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildFourGTile(BuildContext context, String panelName) {
+  Widget _buildTitle(String text, {VoidCallback? onBack}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.colorPrimary,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          if (onBack != null)
+            GestureDetector(
+              onTap: onBack,
+              child: const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: Icon(Icons.arrow_back, color: Colors.white, size: 18),
+              ),
+            ),
+          Expanded(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+          if (onBack != null) const SizedBox(width: 26),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModelTile(BuildContext context, FogShieldModel model) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
+        key: ValueKey('model-${model.code}'),
         elevation: 2,
         shadowColor: Colors.black12,
         color: Colors.white,
@@ -153,24 +142,37 @@ class PanelTypeDialog extends StatelessWidget {
         ),
         child: ListTile(
           dense: true,
-          leading: const Icon(Icons.cell_tower, color: AppColors.colorPrimary),
+          leading: Icon(
+            model.hasIp ? Icons.lan : Icons.cell_tower,
+            color: AppColors.colorPrimary,
+          ),
           title: Text(
-            panelName,
+            '${model.cubicFeet} cu ft  ·  ${model.variant}',
             style: const TextStyle(
               color: AppColors.colorPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),
           ),
+          subtitle: Text(
+            '${model.code}\n${model.connectionLabel}',
+            style: const TextStyle(fontSize: 11),
+          ),
+          isThreeLine: true,
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
             CustomNavigation.instance.pop(context);
             CustomNavigation.instance.push(
               context: context,
-              screen: AddMqttPanelPage(
-                panelType: 'FIRE PANEL',
-                panelName: panelName,
-              ),
+              screen: model.hasIp
+                  ? AddPanelFormScreen(
+                      panelType: 'FOGGER PANEL',
+                      panelName: model.panelName,
+                    )
+                  : AddMqttPanelPage(
+                      panelType: fourGComPanelType,
+                      panelName: model.panelName,
+                    ),
             );
           },
         ),

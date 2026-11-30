@@ -74,7 +74,11 @@ class FakeServer extends Fake implements PanelRepo {
   }
 
   @override
-  Future<DeletePanelResponse> deletePanel(String userId, int panelId) async {
+  Future<DeletePanelResponse> deletePanel(
+    String userId,
+    int panelId, {
+    bool permanent = false,
+  }) async {
     calls.add('delete $panelId');
     _net();
     panels = panels.where((p) => p.pnlId != panelId).toList();

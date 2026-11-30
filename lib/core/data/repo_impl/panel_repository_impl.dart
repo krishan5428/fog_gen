@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../constants/fogshield_models.dart';
 import '../../api/api_client.dart';
 import '../../api/web_url_constants.dart';
 import '../../repo/panel_repo.dart';
@@ -46,6 +47,7 @@ class PanelRepositoryImpl implements PanelRepo {
     required String version,
     String imei = '',
   }) async {
+    final model = FogShieldModels.byPanelName(panelName);
     try {
       final formData = FormData.fromMap({
         'usr_id': userId,
@@ -81,6 +83,8 @@ class PanelRepositoryImpl implements PanelRepo {
         'pnl_ver': version,
         // G4 (4GCOM) panels only.
         if (imei.isNotEmpty) 'panel_imei': imei,
+        // Price-list model code ("SEC FSG1A MG4I"); none for older names.
+        if (model != null) 'pnl_model': model.code,
       });
 
       final response = await _dio.post(
@@ -120,8 +124,16 @@ class PanelRepositoryImpl implements PanelRepo {
   }
 
   @override
-  Future<DeletePanelResponse> deletePanel(String userId, int panelId) async {
-    final formData = FormData.fromMap({'pnl_id': panelId, 'usr_id': userId});
+  Future<DeletePanelResponse> deletePanel(
+    String userId,
+    int panelId, {
+    bool permanent = false,
+  }) async {
+    final formData = FormData.fromMap({
+      'pnl_id': panelId,
+      'usr_id': userId,
+      if (permanent) 'permanent': 1,
+    });
 
     try {
       final response = await _dio.post(
