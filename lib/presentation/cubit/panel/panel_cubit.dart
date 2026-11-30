@@ -22,6 +22,25 @@ class PanelCubit extends Cubit<PanelState> {
   @visibleForTesting
   Duration fourGWriteSettle = const Duration(seconds: 3);
 
+  /// G4 read-backs after a write: some devices apply the write a few seconds
+  /// late (seen 30 Nov 2026), so read up to this many times, [fourGWriteSettle]
+  /// apart, before calling the write failed.
+  int fourGReadAttempts = 3;
+
+  Future<String?> _readBack(
+    Future<String?> Function() read,
+    bool Function(String? reply) ok,
+  ) async {
+    String? reply;
+    for (var i = 0; i < fourGReadAttempts; i++) {
+      await Future.delayed(fourGWriteSettle);
+      reply = await read();
+      if (ok(reply)) return reply;
+      AppLogger.d("⏳ Read-back ${i + 1}/$fourGReadAttempts not yet: $reply");
+    }
+    return reply;
+  }
+
   static const String CACHED_PANELS_KEY = 'cached_panel_list';
   static const String PENDING_ADDS_KEY = 'pending_panels_list';
   static const String PENDING_UPDATES_KEY = 'pending_updates_list';
@@ -427,7 +446,8 @@ class PanelCubit extends Cubit<PanelState> {
       try {
         final pnlId = response.pnlId ?? await _findPanelIdByImei(userId, imei);
         if (pnlId != null) {
-          await panelRepo.deletePanel(userId, pnlId);
+          // The add never completed: remove the row for good.
+          await panelRepo.deletePanel(userId, pnlId, permanent: true);
           AppLogger.d("✅ Rollback completed");
         } else {
           AppLogger.w("⚠️ Rollback skipped: pnl_id not found for IMEI $imei");
@@ -452,18 +472,21 @@ class PanelCubit extends Cubit<PanelState> {
         passcode: formattedPassword,
         panelId: panelAccNo,
       );
-      await Future.delayed(fourGWriteSettle);
-      final readBackId = await repo.readPanelId(
-        imei: imei,
-        passcode: formattedPassword,
+      String idOf(String? reply) {
+        var id = reply ?? "";
+        if (id.contains('\$')) {
+          final parts = id.split('\$');
+          if (parts.length >= 7) id = parts[6];
+        }
+        return id;
+      }
+
+      final readBackId = await _readBack(
+        () => repo.readPanelId(imei: imei, passcode: formattedPassword),
+        (r) => idOf(r) == panelAccNo,
       );
       AppLogger.d("READ BACK PANEL ID: $readBackId");
-      String parsedId = readBackId ?? "";
-      if (parsedId.contains('\$')) {
-        final parts = parsedId.split('\$');
-        if (parts.length >= 7) parsedId = parts[6];
-      }
-      if (parsedId != panelAccNo) {
+      if (idOf(readBackId) != panelAccNo) {
         await rollback("Device ID verification failed. Device removed.");
         return;
       }
@@ -475,10 +498,10 @@ class PanelCubit extends Cubit<PanelState> {
         passcode: formattedPassword,
         adminNumber: adminMobileNumber,
       );
-      await Future.delayed(fourGWriteSettle);
-      final telephoneResponse = await repo.readTelephoneSettings(
-        imei: imei,
-        passcode: formattedPassword,
+      final telephoneResponse = await _readBack(
+        () =>
+            repo.readTelephoneSettings(imei: imei, passcode: formattedPassword),
+        (r) => r != null && r.contains(adminMobileNumber.trim()),
       );
       if (telephoneResponse == null) {
         await rollback("Unable to verify Admin Number. Device removed.");
@@ -495,10 +518,14 @@ class PanelCubit extends Cubit<PanelState> {
         imei: imei,
         passcode: formattedPassword,
       );
-      await Future.delayed(fourGWriteSettle);
-      final destinationResponse = await repo.readDestinationSettings(
-        imei: imei,
-        passcode: formattedPassword,
+      const expectedIp = "182.73.129.27";
+      const expectedPort = "05600";
+      final destinationResponse = await _readBack(
+        () => repo.readDestinationSettings(
+          imei: imei,
+          passcode: formattedPassword,
+        ),
+        (r) => r != null && r.contains(expectedIp) && r.contains(expectedPort),
       );
       if (destinationResponse == null) {
         await rollback(
@@ -506,8 +533,6 @@ class PanelCubit extends Cubit<PanelState> {
         );
         return;
       }
-      const expectedIp = "182.73.129.27";
-      const expectedPort = "05600";
       if (!destinationResponse.contains(expectedIp) ||
           !destinationResponse.contains(expectedPort)) {
         await rollback("Destination verification failed. Device removed.");

@@ -140,6 +140,19 @@ void main() {
       expect(f['panel_name'], 'FogShield Nexus 7000 cu ft (MG4)');
     });
 
+    test('delete: permanent=1 only when asked (failed G4 add)', () async {
+      final adapter = CaptureAdapter();
+      ApiClient.dio.httpClientAdapter = adapter;
+      await PanelRepositoryImpl().deletePanel('1', 201, permanent: true);
+      expect(adapter.fields['permanent'], '1');
+      expect(adapter.fields['pnl_id'], '201');
+
+      final plain = CaptureAdapter();
+      ApiClient.dio.httpClientAdapter = plain;
+      await PanelRepositoryImpl().deletePanel('1', 201);
+      expect(plain.fields.containsKey('permanent'), isFalse);
+    });
+
     test('an older name sends no pnl_model', () async {
       final f = await sendAdd('FogShield Pro', 'FOGGER PANEL');
       expect(f.containsKey('pnl_model'), isFalse);

@@ -40,7 +40,13 @@ abstract class PanelRepo {
 
   Future<PanelResponse> getPanels(String userId);
 
-  Future<DeletePanelResponse> deletePanel(String userId, int panelId);
+  /// [permanent]: remove a just-added panel for good (failed G4 add). The
+  /// server only does so for a fresh row with no alerts; else soft delete.
+  Future<DeletePanelResponse> deletePanel(
+    String userId,
+    int panelId, {
+    bool permanent = false,
+  });
 
   Future<UpdatePanelResponse> updateAdminMobileNumber(
     String userId,

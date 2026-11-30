@@ -124,8 +124,16 @@ class PanelRepositoryImpl implements PanelRepo {
   }
 
   @override
-  Future<DeletePanelResponse> deletePanel(String userId, int panelId) async {
-    final formData = FormData.fromMap({'pnl_id': panelId, 'usr_id': userId});
+  Future<DeletePanelResponse> deletePanel(
+    String userId,
+    int panelId, {
+    bool permanent = false,
+  }) async {
+    final formData = FormData.fromMap({
+      'pnl_id': panelId,
+      'usr_id': userId,
+      if (permanent) 'permanent': 1,
+    });
 
     try {
       final response = await _dio.post(
