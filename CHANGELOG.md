@@ -2,6 +2,11 @@
 
 All notable changes to the FogShield app. Newest first. Dates are commit dates.
 
+## Unreleased
+
+### Changed
+- Panel list (Home) redesigned, UI only: a gradient header (charcoal to FogShield red) replaces the app bar, from under the status bar, with the menu, logo, "Home", "Your Panels" and the panel count; cards overlap its rounded bottom. Cards are borderless and rounded, with the site name, an IP (blue) / 4G (purple) tag and the model. Coloured text buttons: ALARM RESET amber, TRIGGER FOGGER solid red, SOUNDER OFF blue, CONNECT green. ADD NEW PANEL (gradient) is pinned at the bottom; an empty list says "No panels yet". No icons on cards or buttons.
+
 ## 2.0.0 — 2026-11-30
 
 Major release: FogShield now uses its own backend (sign up again; an old saved login is cleared), G4 (4G MQTT) devices, and adding panels by price-list model.
