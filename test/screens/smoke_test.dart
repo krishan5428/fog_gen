@@ -222,8 +222,8 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('Panel card: G4 panel shows CONNECT, FogShield panel shows '
-      'TRIGGER FOGGER', (tester) async {
+  testWidgets('Panel card: IP and G4 (MG4) cards use the same FogShield '
+      'names; only the G4 card has CONNECT', (tester) async {
     await tester.pumpWidget(
       harness(
         Scaffold(
@@ -232,7 +232,7 @@ void main() {
               PanelCard(panelData: testPanel()),
               PanelCard(
                 panelData: testPanel(
-                  name: 'FIRE PANEL-4 ZONE - F04L G4',
+                  name: 'FogShield Pro 4590 cu ft (MG4)',
                   type: '4GCOM',
                   imei: '861919084418721',
                 ),
@@ -242,9 +242,13 @@ void main() {
         ),
       ),
     );
-    expect(find.text('TRIGGER FOGGER'), findsOneWidget);
+    expect(find.text('TRIGGER FOGGER'), findsNWidgets(2));
+    expect(find.text('ALARM RESET'), findsNWidgets(2));
+    expect(find.text('SOUNDER OFF'), findsNWidgets(2));
     expect(find.text('CONNECT'), findsOneWidget);
-    expect(find.text('EVACUATE'), findsOneWidget);
-    expect(find.text('SILENCE'), findsOneWidget);
+    expect(find.text('EXTENDED VIEW'), findsOneWidget); // IP card only
+    // FireNex fire-panel names are not used on FogShield cards.
+    expect(find.text('EVACUATE'), findsNothing);
+    expect(find.text('SILENCE'), findsNothing);
   });
 }

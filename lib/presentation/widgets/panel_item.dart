@@ -217,7 +217,8 @@ class PanelCard extends StatelessWidget {
           children: [
             Expanded(
               child: CustomButton(
-                buttonText: 'EVACUATE',
+                // Same output as TRIGGER FOGGER on IP panels (Output 1 on G4).
+                buttonText: 'TRIGGER FOGGER',
                 onPressed: () => onEvacuate(context),
                 buttonTextSize: textSize,
               ),
@@ -237,7 +238,7 @@ class PanelCard extends StatelessWidget {
           children: [
             Expanded(
               child: CustomButton(
-                buttonText: 'SILENCE',
+                buttonText: 'SOUNDER OFF',
                 onPressed: () => onSounderOff(context),
                 buttonTextSize: textSize,
               ),
@@ -372,7 +373,7 @@ class PanelCard extends StatelessWidget {
   }) async {
     final fourGOutput = _fourGOutputFor(outputNumber);
     final actionLabel = switch (outputNumber) {
-      2 => 'Evacuation',
+      2 => 'Trigger Fogger',
       3 => 'Alarm Reset',
       _ => 'Sounder Off',
     };
@@ -500,9 +501,8 @@ class PanelCard extends StatelessWidget {
     _sendOutputCommand(
       context: context,
       outputNumber: 2,
-      title: "Confirm Evacuation",
-      confirmationMessage:
-          "Are you sure you want to SEND SMS to trigger evacuation?",
+      title: "Confirm Trigger Fogger",
+      confirmationMessage: "Are you sure you want to trigger the fogger?",
     );
   }
 
