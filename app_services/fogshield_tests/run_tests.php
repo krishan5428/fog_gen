@@ -211,6 +211,37 @@ check('Not the owner / not found → nothing deleted',
 ]);
 check('Delete failure → no cleanup', $r['status'] === false && find_query($q, 'DELETE FROM tbl_pnl_map') === null);
 
+// permanent=1: the app removing a G4 add that failed verification. The row
+// goes for good only if it is fresh (≤ 10 min) and has no alert history.
+$found = ['match' => 'SELECT pnl_acc_no FROM tbl_panel_fogshield', 'rows' => [['pnl_acc_no' => '200358']]];
+$fresh = ['match' => 'SELECT c_on FROM tbl_panel_fogshield', 'rows' => [['c_on' => date('Y-m-d H:i:s', time() - 60)]]];
+$old   = ['match' => 'SELECT c_on FROM tbl_panel_fogshield', 'rows' => [['c_on' => date('Y-m-d H:i:s', time() - 3600)]]];
+$hard  = ['match' => '^DELETE FROM tbl_panel_fogshield', 'affected' => 1];
+$soft  = ['match' => "SET status = 'DELETED'", 'affected' => 1];
+
+[$r, $q] = run_endpoint('delete_panel.php', ['pnl_id' => '201', 'usr_id' => '1', 'permanent' => '1'], [$found, $fresh, $hard, $soft]);
+$d = find_query($q, '^DELETE FROM tbl_panel_fogshield');
+check('permanent, fresh, no history → row removed for good (no DELETED row left)',
+    $r['status'] === true && ($r['permanent'] ?? null) === true && $d && $d['params'][0] === 201
+    && str_contains($d['sql'], 'usr_id') && find_query($q, "SET status = 'DELETED'") === null, json_encode($r));
+check('permanent: routing row removed too', (bool)find_query($q, 'DELETE FROM tbl_pnl_map'));
+
+[$r, $q] = run_endpoint('delete_panel.php', ['pnl_id' => '201', 'usr_id' => '1', 'permanent' => '1'], [$found, $old, $hard, $soft]);
+check('permanent, but older than 10 min → soft delete only',
+    $r['status'] === true && ($r['permanent'] ?? null) === false
+    && find_query($q, '^DELETE FROM tbl_panel_fogshield') === null && find_query($q, "SET status = 'DELETED'"));
+
+[$r, $q] = run_endpoint('delete_panel.php', ['pnl_id' => '201', 'usr_id' => '1', 'permanent' => '1'], [
+    $found, $fresh, $hard, $soft,
+    ['match' => 'SELECT TOP 1 id FROM tbl_fogshield_logs', 'rows' => [['id' => 5]]],
+]);
+check('permanent, but the panel already has alerts → soft delete only (history kept)',
+    ($r['permanent'] ?? null) === false && find_query($q, '^DELETE FROM tbl_panel_fogshield') === null);
+
+[$r, $q] = run_endpoint('delete_panel.php', ['pnl_id' => '201', 'usr_id' => '1'], [$found, $fresh, $hard, $soft]);
+check('No permanent flag (user delete) → soft delete, as before',
+    ($r['permanent'] ?? null) === false && find_query($q, '^DELETE FROM tbl_panel_fogshield') === null);
+
 echo "fetch_logs.php\n";
 
 $own = ['match' => 'SELECT TOP 1 pnl_type FROM tbl_panel_fogshield'];
