@@ -4,6 +4,17 @@
 // (checked once per day per category). Same scheme as firenex/log_helper.php.
 
 // Log root: fogshield/logs, or FOGSHIELD_LOG_DIR when set (tests).
+// FogShield triggers a fogger, not an evacuation. Panels (and old log rows)
+// may still name the event "Evacuate"/"Evacuation"; every name shown to a
+// user (push, FogShield log, history API) goes through this.
+//   "Evacuation triggered" → "Fogger triggered"; "Evacuate"/"Evacuation"
+//   → "Trigger Fogger".
+function fogshield_fog_wording($text) {
+    $text = (string)$text;
+    $text = preg_replace('/\bevacuat(?:ion|e|ed)\s+triggered\b/i', 'Fogger triggered', $text);
+    return preg_replace('/\bevacuat(?:ion|ed|e)?\b/i', 'Trigger Fogger', $text);
+}
+
 function fogshield_log_root() {
     return getenv('FOGSHIELD_LOG_DIR') ?: __DIR__ . '/logs';
 }

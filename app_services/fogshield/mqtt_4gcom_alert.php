@@ -189,8 +189,9 @@ function fsh4g_dashboardStateDiff($con, $usr_id, $panel_id, $site_name, $imei,
             continue;
         }
 
-        $title     = $notification['title'];
-        $body      = $notification['body'];
+        $title     = fogshield_fog_wording($notification['title']);
+
+        $body      = fogshield_fog_wording($notification['body']);
         $eventCode = $notification['event'];
 
         // Zone/input alerts can also be reported by the TCP/SIA listener
@@ -258,8 +259,8 @@ function fsh4g_dashboardStateDiff($con, $usr_id, $panel_id, $site_name, $imei,
 
 // ── Shared FCM sender for settings/control write-response packets ─────────
 function fsh4g_sendSettingsNotification($con, $usr_id, $panel_id, $site_name, $imei, $packetId, $notification, $c_on) {
-    $title     = $notification['title'];
-    $body      = $notification['body'];
+    $title     = fogshield_fog_wording($notification['title']);
+    $body      = fogshield_fog_wording($notification['body']);
     $eventCode = $notification['event'];
 
     $tokStmt = sqlsrv_query($con, "SELECT device_token FROM tbl_fogshield_device_tokens WHERE user_id = ?", [$usr_id]);

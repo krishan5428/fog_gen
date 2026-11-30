@@ -69,7 +69,7 @@ if ($fs_st && sqlsrv_fetch_array($fs_st, SQLSRV_FETCH_ASSOC)) {
 
 // ── 1. Event name (legacy rule: last segment after '/') ──
 $fs_parts = explode('/', $fs_pkt['eventName'] ?? '');
-$fs_event_name = trim(end($fs_parts));
+$fs_event_name = fogshield_fog_wording(trim(end($fs_parts)));
 if ($fs_event_name === '') $fs_event_name = 'Unknown Panel Event';
 
 // ── 2. Site name ──

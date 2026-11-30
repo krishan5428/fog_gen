@@ -101,7 +101,7 @@
     <!-- Packet 012 = Output Control (write response — per toggle) -->
     <packet id="012" name="OutputControl">
         <!-- Per-output wording for the app's pulse buttons; dedup 12s in code so the automatic OFF doesn't push again -->
-        <output code="1" notify="true" title="Evacuation" body="Evacuation triggered"/>
+        <output code="1" notify="true" title="Trigger Fogger" body="Fogger triggered"/>
         <output code="2" notify="true" title="Alarm Reset" body="Alarm reset"/>
         <output code="3" notify="true" title="Sounder Off" body="Sounder silenced"/>
         <!-- Fallback for any output without its own node above -->

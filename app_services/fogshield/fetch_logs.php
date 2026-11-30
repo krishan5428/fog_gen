@@ -71,11 +71,12 @@ while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
     if ($isG4) {
         $row['event_time'] = fs_fmt_time($row['c_on'] ?? null);
         $row['c_on'] = $row['event_time'];
+        $row['event_name'] = fogshield_fog_wording($row['event_name'] ?? '');
     } else {
         // Legacy rule: show only the last segment of "Panel/Zone/Event".
         $parts = explode('/', (string)($row['event_name'] ?? ''));
         $last = trim(end($parts));
-        $row['event_name'] = $last !== '' ? $last : 'Unknown Panel Event';
+        $row['event_name'] = $last !== '' ? fogshield_fog_wording($last) : 'Unknown Panel Event';
         $row['event_time'] = fs_fmt_time($row['event_time'] ?? null);
     }
     foreach ($row as $k => $v) {

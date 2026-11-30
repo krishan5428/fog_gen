@@ -258,6 +258,15 @@ check('SR1: logs from tbl_gbl_logs, newest first, last 20', ($g = find_query($q,
 check('SR1: event name = last segment, time d-m-Y H:i:s (what the app parses)',
     $r['logs'][0]['event_name'] === 'Fog Triggered' && $r['logs'][0]['event_time'] === '25-11-2026 10:09:15');
 check('SR1: blank name → "Unknown Panel Event"', $r['logs'][1]['event_name'] === 'Unknown Panel Event' && $r['logs'][1]['event_time'] === '');
+[$r] = run_endpoint('fetch_logs.php', ['usr_id' => '3', 'pnl_acc_no' => '999999'], [
+    $own + ['rows' => [['pnl_type' => 'FOGGER PANEL']]],
+    ['match' => 'FROM tbl_gbl_logs', 'rows' => [
+        ['gbl_lg_id' => 9, 'event_name' => 'Panel/Output 2/EVACUATE', 'event_time' => '2026-11-25 10:09:15'],
+        ['gbl_lg_id' => 8, 'event_name' => 'Panel/Zone 1/Evacuation Triggered', 'event_time' => '2026-11-25 10:09:15'],
+    ]],
+]);
+check('SR1: panel-sent "Evacuate/Evacuation" shown as Trigger Fogger / Fogger triggered',
+    $r['logs'][0]['event_name'] === 'Trigger Fogger' && $r['logs'][1]['event_name'] === 'Fogger triggered', json_encode($r['logs'] ?? null));
 $o = find_query($q, 'SELECT TOP 1 pnl_type');
 check('Only the user\'s own live panel', $o && $o['params'] === ['999999', '3'] && str_contains($o['sql'], "NOT IN ('inactive', 'deleted')"));
 
@@ -267,8 +276,9 @@ check('Only the user\'s own live panel', $o && $o['params'] === ['999999', '3'] 
         ['id' => 21, 'event_name' => 'Evacuation', 'c_on' => '2026-11-25 10:09:15', 'status' => 'SENT'],
     ]],
 ]);
-check('G4: logs from tbl_fogshield_logs (where the G4 handler writes)',
-    $r['status'] === true && find_query($q, 'FROM tbl_gbl_logs') === null && $r['logs'][0]['event_name'] === 'Evacuation');
+check('G4: logs from tbl_fogshield_logs (where the G4 handler writes); an old '
+    . '"Evacuation" row is shown as "Trigger Fogger"',
+    $r['status'] === true && find_query($q, 'FROM tbl_gbl_logs') === null && $r['logs'][0]['event_name'] === 'Trigger Fogger');
 check('G4: event_time from c_on in the app\'s format', $r['logs'][0]['event_time'] === '25-11-2026 10:09:15');
 
 [$r, $q] = run_endpoint('fetch_logs.php', ['usr_id' => '4', 'pnl_acc_no' => '999999']);

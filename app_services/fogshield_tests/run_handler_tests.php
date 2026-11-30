@@ -92,6 +92,15 @@ check('Tokens of every live owner of this account number (legacy behaviour)',
     $t && $t['params'] === ['999999'] && str_contains($t['sql'], 'FROM tbl_panel_fogshield p')
     && str_contains($t['sql'], "NOT IN ('inactive', 'deleted')"));
 
+// The panel names the event itself; FogShield never says "evacuation".
+$evPkt = array_merge($pkt, ['eventName' => 'Panel/Output 2/Evacuation', 'zoneeventtransationid' => 'trx-ev']);
+[$r, $q, $f] = run_handlers(['fogshield/sync_panel_log.php'],
+    array_merge($vars, ['json_pkt' => json_encode($evPkt), 'decoded_json' => $evPkt]), $happy);
+$l = find_query($q, 'INSERT INTO tbl_fogshield_logs');
+check('SR1 "Evacuation" from the panel → push and FogShield log say "Trigger Fogger"',
+    count($f) === 1 && stripos(json_encode($f[0]), 'evacuat') === false
+    && str_contains($f[0]['body'] ?? '', 'Trigger Fogger') && $l && in_array('Trigger Fogger', $l['params'], true), json_encode($f[0] ?? null));
+
 [$r, $q, $f] = run_handlers(['fogshield/sync_panel_log.php'], $vars, array_merge(
     [['match' => 'SELECT TOP 1 id FROM tbl_fogshield_logs', 'rows' => [['id' => 5]]]], $happy));
 check('Same code within 20 s → skipped, no push',
@@ -148,23 +157,24 @@ $g4panel = [
     ['match' => 'FROM tbl_fogshield_device_tokens', 'rows' => [['device_token' => 't1']]],
     ['match' => 'INSERT INTO tbl_fogshield_logs', 'rows' => [['id' => 21]]],
 ];
-$evacuate = "ST*$imei\$100\$04\$01\$012\$081\$1*ED";
+$fogTrigger = "ST*$imei\$100\$04\$01\$012\$081\$1*ED";
 
-[$r, $q, $f, $raw] = run_handlers(['fogshield/mqtt_4gcom_alert.php'], $g4vars($evacuate), $g4panel);
+[$r, $q, $f, $raw] = run_handlers(['fogshield/mqtt_4gcom_alert.php'], $g4vars($fogTrigger), $g4panel);
 $j = $r['fogshield/mqtt_4gcom_alert.php'] ?? null;
-check('Evacuate ack (012, output 1) → one push', $j && $j['status'] === true && count($f) === 1, $raw);
+check('Trigger Fogger ack (012, output 1) → one push', $j && $j['status'] === true && count($f) === 1, $raw);
 check('G4 push uses the FogShield project and app tag',
     ($f[0]['appType'] ?? '') === 'fogshield' && ($f[0]['customData']['app'] ?? '') === 'fogshield');
-check('Wording from 4gcom_events.xml ("Evacuation")',
-    str_contains(($f[0]['title'] ?? '') . ' ' . ($f[0]['body'] ?? ''), 'Evacuation'), json_encode($f[0] ?? null));
+$fogText = ($f[0]['title'] ?? '') . ' ' . ($f[0]['body'] ?? '');
+check('Wording from 4gcom_events.xml ("Fogger triggered", never "Evacuation")',
+    str_contains($fogText, 'Fogger triggered') && stripos($fogText, 'evacuat') === false, json_encode($f[0] ?? null));
 check('Site lookup reads only the live row', ($s = find_query($q, 'SELECT TOP 1 site_name, pnl_type')) && str_contains($s['sql'], "NOT IN ('inactive', 'deleted')"));
 
-[$r, $q, $f] = run_handlers(['fogshield/mqtt_4gcom_alert.php'], $g4vars($evacuate), array_merge(
+[$r, $q, $f] = run_handlers(['fogshield/mqtt_4gcom_alert.php'], $g4vars($fogTrigger), array_merge(
     [['match' => 'SELECT TOP 1 id FROM tbl_fogshield_logs', 'rows' => [['id' => 20]]]], $g4panel));
 check('Automatic OFF within 12 s → no second push',
     ($r['fogshield/mqtt_4gcom_alert.php']['msg'] ?? '') === 'Dedup skipped' && count($f) === 0);
 
-[$r, $q, $f] = run_handlers(['fogshield/mqtt_4gcom_alert.php'], $g4vars($evacuate), [
+[$r, $q, $f] = run_handlers(['fogshield/mqtt_4gcom_alert.php'], $g4vars($fogTrigger), [
     ['match' => 'SELECT TOP 1 site_name, pnl_type FROM tbl_panel_fogshield', 'rows' => [['site_name' => 'Lab', 'pnl_type' => 'FOGGER PANEL']]],
 ]);
 check('MQTT packet for a non-4GCOM panel → ignored', count($f) === 0
@@ -176,7 +186,7 @@ check('App request echoed (type 01) → skipped, no push', count($f) === 0);
 [$r, $q, $f] = run_handlers(['fogshield/mqtt_4gcom_alert.php'], $g4vars("ST*$imei\$100\$04\$00\$012\$081*ED"), $g4panel);
 check('Nack → skipped, no push', count($f) === 0);
 
-[$r, $q, $f, $raw] = run_handlers(['firenex/mqtt_4gcom_alert.php', 'fogshield/mqtt_4gcom_alert.php'], $g4vars($evacuate), $g4panel);
+[$r, $q, $f, $raw] = run_handlers(['firenex/mqtt_4gcom_alert.php', 'fogshield/mqtt_4gcom_alert.php'], $g4vars($fogTrigger), $g4panel);
 check('FireNex + FogShield G4 handlers in one request: no clash, both answer',
     is_array($r) && array_key_exists('firenex/mqtt_4gcom_alert.php', $r) && ($r['fogshield/mqtt_4gcom_alert.php']['status'] ?? null) === true, $raw);
 
