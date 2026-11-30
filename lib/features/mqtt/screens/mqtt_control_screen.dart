@@ -802,8 +802,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
 
   String _commandLabel(String command) {
     switch (command) {
-      case "EVACUATE":
-        return "evacuation";
+      case "TRIGGER FOGGER":
+        return "trigger fogger";
       case "ALARM_RESET":
         return "alarm reset";
       default:
@@ -937,8 +937,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
         case "ALARM_RESET":
           _showFeedback("Failed to reset alarm: $reason");
           break;
-        case "EVACUATE":
-          _showFeedback("Failed to trigger evacuation: $reason");
+        case "TRIGGER FOGGER":
+          _showFeedback("Failed to trigger fogger: $reason");
           break;
       }
       return;
@@ -953,8 +953,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
         setState(() => panicTriggered = false);
         _showFeedback("Alarm Reset successfully");
         break;
-      case "EVACUATE":
-        _showFeedback("Evacuation Alert active");
+      case "TRIGGER FOGGER":
+        _showFeedback("Fogger active");
         break;
     }
   }
@@ -1051,9 +1051,9 @@ class _MqttControlScreenState extends State<MqttControlScreen>
       toastTitle = "Reset Command";
       toastColor = const Color(0xFF27AE60);
       toastIcon = Icons.refresh;
-    } else if (lowerMsg.contains("evacuation") || lowerMsg.contains("panic")) {
+    } else if (lowerMsg.contains("fogger") || lowerMsg.contains("panic")) {
       toastType = ToastificationType.warning;
-      toastTitle = "Evacuation";
+      toastTitle = "Trigger Fogger";
       toastColor = const Color(0xFFD32F2F);
       toastIcon = Icons.warning_amber_outlined;
     } else if (lowerMsg.contains("sounder off") ||
@@ -1703,11 +1703,11 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                 onTap: () {
                                   if (!_checkConnected()) return;
                                   _showConfirmationDialog(
-                                    title: "Trigger Evacuation",
+                                    title: "Trigger Fogger",
                                     message:
-                                        "WARNING: This will trigger the evacuation alarm on the device. Are you sure you want to proceed?",
+                                        "WARNING: This will trigger the fogger on the device. Are you sure you want to proceed?",
                                     onConfirm: () async {
-                                      await _pulseOutput("EVACUATE", 1);
+                                      await _pulseOutput("TRIGGER FOGGER", 1);
                                     },
                                   );
                                 },
@@ -1720,7 +1720,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                     borderRadius: BorderRadius.circular(30),
                                   ),
                                   child: Text(
-                                    "EVACUATE",
+                                    "TRIGGER FOGGER",
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,

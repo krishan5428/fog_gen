@@ -267,12 +267,12 @@ class _MainViewState extends State<_MainView> {
     log.d("Handling Panel SR1 UI Event: ${event.name}");
 
     switch (event) {
-      case PanelSR1ViewEvent.showEvacuatePulseSuccessToast:
+      case PanelSR1ViewEvent.showFoggerPulseSuccessToast:
         _showToast(
           context: context,
           type: ToastificationType.error,
-          title: 'EVACUATE ACTIVATED',
-          description: 'Evacuation pulse command sent.',
+          title: 'FOGGER TRIGGERED',
+          description: 'Fogger command sent.',
           alignment: Alignment.center,
           primaryColor: const Color(0xFFA42E2F),
           icon: Icons.local_fire_department,

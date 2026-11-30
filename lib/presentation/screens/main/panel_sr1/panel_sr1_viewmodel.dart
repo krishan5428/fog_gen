@@ -10,7 +10,7 @@ enum PanelSR1ViewEvent {
   showAdminStatusUpdatedToast,
   showInputStatusUpdatedToast,
   showCommandFailedToast,
-  showEvacuatePulseSuccessToast,
+  showFoggerPulseSuccessToast,
   showFoggerTriggerSuccessToast,
   showSounderOffSuccessToast,
   showSounderToggleSuccessToast,
@@ -430,7 +430,7 @@ class PanelSR1ViewModel extends ChangeNotifier {
 
       if (response.contains("S*007#")) {
         if (autoNumber == 1) {
-          _setEvent(PanelSR1ViewEvent.showEvacuatePulseSuccessToast);
+          _setEvent(PanelSR1ViewEvent.showFoggerPulseSuccessToast);
         } else if (autoNumber == 2) {
           _setEvent(PanelSR1ViewEvent.showFoggerTriggerSuccessToast);
           await sendSounderOnCommand();
