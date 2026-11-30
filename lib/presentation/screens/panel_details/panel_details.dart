@@ -1,25 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
-
 import '../../../constants/app_colors.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../utils/navigation.dart';
-import '../../../utils/responsive.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../bottom_sheet_dialog/change_address.dart';
 import '../../bottom_sheet_dialog/change_admin_mobile_number.dart';
+import '../../cubit/mappings/panel_sim_number_cubit.dart';
+import '../../cubit/mappings/site_cubit.dart';
 import '../../cubit/panel/panel_cubit.dart';
 import '../../dialog/ok_dialog.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/custom_button.dart';
-import '../edit_panel.dart';
 import '../more_settings/more_settings.dart';
 import '../panel_list/panel_list.dart';
 import 'panel_details_view_model.dart';
 
+/// IP panel (MG4I, older FogShield) details, laid out like the G4 details
+/// page (mqtt_panel_details.dart). Site name, SIM and IP fields are edited
+/// in place and saved with UPDATE DEVICE (same keys as the old EDIT screen).
+/// Site address and admin number are also written to the panel, so they
+/// keep their own flows (edit buttons → SMS / IP), as before.
 class PanelDetailsScreen extends StatelessWidget {
   final PanelData panelData;
+
   const PanelDetailsScreen({super.key, required this.panelData});
 
   @override
@@ -31,22 +37,162 @@ class PanelDetailsScreen extends StatelessWidget {
   }
 }
 
-class PanelDetailsContent extends StatelessWidget {
+class PanelDetailsContent extends StatefulWidget {
   const PanelDetailsContent({super.key});
+
+  @override
+  State<PanelDetailsContent> createState() => _PanelDetailsContentState();
+}
+
+class _PanelDetailsContentState extends State<PanelDetailsContent> {
+  final deviceIdController = TextEditingController();
+  final siteNameController = TextEditingController();
+  final siteAddressController = TextEditingController();
+  final panelSimController = TextEditingController();
+  final adminSimController = TextEditingController();
+  final ipController = TextEditingController();
+  final portController = TextEditingController();
+  final staticIpController = TextEditingController();
+  final staticPortController = TextEditingController();
+  final passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _fill(context.read<PanelDetailsViewModel>().panelData);
+  }
+
+  void _fill(PanelData p) {
+    deviceIdController.text = p.pnlAccNo;
+    siteNameController.text = p.siteName;
+    siteAddressController.text = p.siteAddress;
+    panelSimController.text = p.panelSimNumber;
+    adminSimController.text = p.adminMobileNumber;
+    ipController.text = p.ipAdd;
+    portController.text = p.portNo;
+    staticIpController.text = p.staticIp;
+    staticPortController.text = p.staticPort;
+    passwordController.text = p.pass;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      deviceIdController,
+      siteNameController,
+      siteAddressController,
+      panelSimController,
+      adminSimController,
+      ipController,
+      portController,
+      staticIpController,
+      staticPortController,
+      passwordController,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  // Same rules as the old EDIT screen (edit_panel.dart).
+  bool _validate(PanelData panel) {
+    final siteName = siteNameController.text.trim();
+    final simNumber = panelSimController.text.trim();
+    final siteNames = context.read<SiteCubit>().state;
+    final simNumbers = context.read<PanelSimNumberCubit>().state;
+
+    String? error;
+    if (siteName.isEmpty) {
+      error = "Site Name cannot be empty";
+    } else if (siteNames.contains(siteName) && siteName != panel.siteName) {
+      error = 'Site name "$siteName" already exists.';
+    } else if (simNumbers.contains(simNumber) &&
+        simNumber != panel.panelSimNumber) {
+      error = 'Panel sim number "$simNumber" already exists.';
+    } else if (!panel.isIpPanel && simNumber.isEmpty) {
+      error = "Panel SIM Number cannot be empty";
+    } else if (panel.isIpPanel) {
+      final ipRegex = RegExp(r'^(\d{1,3}\.){3}\d{1,3}$');
+      final port = portController.text.trim();
+      final staticIp = staticIpController.text.trim();
+      final staticPort = staticPortController.text.trim();
+      final password = passwordController.text.trim();
+      if (!ipRegex.hasMatch(ipController.text.trim())) {
+        error = "Enter a valid IP Address (e.g., 192.168.1.1)";
+      } else if ((int.tryParse(port) ?? 0) <= 0) {
+        error = "Enter a valid Port Number";
+      } else if (staticIp.isNotEmpty && !ipRegex.hasMatch(staticIp)) {
+        error = "Enter a valid Static IP Address";
+      } else if (staticPort.isNotEmpty &&
+          (int.tryParse(staticPort) ?? 0) <= 0) {
+        error = "Enter a valid Static Port Number";
+      } else if (password.length != 4 || int.tryParse(password) == null) {
+        error = "Password must be 4 digits";
+      }
+    }
+    if (error != null) {
+      SnackBarHelper.showSnackBar(context, error);
+      return false;
+    }
+    return true;
+  }
+
+  void _savePanel(PanelData panel) {
+    if (!_validate(panel)) return;
+    context.read<PanelCubit>().updatePanelDataList(
+      userId: panel.usrId,
+      panelId: panel.pnlId,
+      keys: const [
+        'site_name',
+        'panel_sim_number',
+        'ip_add',
+        'port_no',
+        'static_ip',
+        'static_port',
+        'pass',
+      ],
+      values: [
+        siteNameController.text.trim(),
+        panelSimController.text.trim(),
+        ipController.text.trim(),
+        portController.text.trim(),
+        staticIpController.text.trim(),
+        staticPortController.text.trim(),
+        passwordController.text.trim(),
+      ],
+    );
+  }
+
+  Future<void> _changeAddress(PanelDetailsViewModel vm) async {
+    final updated = await showChangeAddressBottomSheet(context, vm.panelData);
+    if (updated != null && mounted) {
+      vm.updatePanelData(updated);
+      siteAddressController.text = updated.siteAddress;
+    }
+  }
+
+  Future<void> _changeAdmin(PanelDetailsViewModel vm) async {
+    final updated = await showAdminMobileNumberChangeBottomSheet(
+      context,
+      vm.panelData,
+    );
+    if (updated != null && mounted) {
+      vm.updatePanelData(updated);
+      adminSimController.text = updated.adminMobileNumber;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<PanelDetailsViewModel>();
-    final panelData = vm.panelData;
-    final spacingBwtView = Responsive.spacingBwtView(context);
+    final panel = vm.panelData;
 
     return BlocListener<PanelCubit, PanelState>(
       listener: (context, state) async {
-        // Handle Delete
         if (state is DeletePanelsSuccess) {
           await showInfoDialog(
             context: context,
-            message: "The panel has been removed.",
+            message: "The device has been removed.",
             onOk: () {
               CustomNavigation.instance.pushReplace(
                 context: context,
@@ -57,305 +203,325 @@ class PanelDetailsContent extends StatelessWidget {
         } else if (state is DeletePanelsFailure) {
           SnackBarHelper.showSnackBar(
             context,
-            'Delete Panel failed: ${state.message}',
+            'Delete Device failed: ${state.message}',
           );
-        }
-        // Handle Update (Sync UI immediately for offline updates)
-        else if (state is UpdatePanelsSuccess) {
-          // If the update matches our current panel, refresh the view model
-          if (state.panelData.pnlId == vm.panelData.pnlId) {
-            vm.updatePanelData(state.panelData);
-          }
+        } else if (state is UpdatePanelsSuccess &&
+            state.panelData.pnlId == panel.pnlId) {
+          vm.updatePanelData(state.panelData);
+          _fill(state.panelData);
+          SnackBarHelper.showSnackBar(context, 'Device updated successfully');
+        } else if (state is UpdatePanelsFailure) {
+          SnackBarHelper.showSnackBar(
+            context,
+            'Failed to update device: ${state.message}',
+          );
         }
       },
       child: Scaffold(
-        appBar: const CustomAppBar(
-          pageName: 'Panel Details',
+        appBar: CustomAppBar(
+          pageName: 'Device Details',
           isFilter: false,
           isDash: false,
+          onBack: () => CustomNavigation.instance.pop(context),
         ),
-        backgroundColor: Colors.white,
-        body: Stack(
-          children: [
-            SingleChildScrollView(
-              child: Column(
-                children: [
-                  // Info Header
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.litePrimary, AppColors.white],
-                      ),
-                    ),
-                    child: Row(
-                      children: const [
-                        Icon(
-                          Icons.info,
-                          color: AppColors.colorPrimary,
-                          size: 14,
-                        ),
-                        SizedBox(width: 3),
-                        Text(
-                          "Getting the details of panel...",
-                          style: TextStyle(
-                            color: AppColors.colorPrimary,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Content Area
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Column(
-                      children: [
-                        DefaultTabController(
-                          length: 2,
-                          child: Column(
-                            children: [
-                              TabBar(
-                                labelColor: AppColors.colorPrimary,
-                                unselectedLabelColor: Colors.grey,
-                                indicatorColor: AppColors.colorPrimary,
-                                tabs: const [
-                                  Tab(text: "GSM Dialer"),
-                                  Tab(text: "IP Comm"),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              SizedBox(
-                                height: spacingBwtView * 20,
-                                child: TabBarView(
-                                  children: [
-                                    // GSM TAB
-                                    SingleChildScrollView(
-                                      child: Column(
-                                        children: [
-                                          _infoRow(
-                                            "PANEL NAME",
-                                            panelData.panelName,
-                                          ),
-                                          _infoRow(
-                                            "SITE NAME",
-                                            panelData.siteName.toUpperCase(),
-                                          ),
-                                          _infoRow(
-                                            "PANEL SIM NO.",
-                                            panelData.panelSimNumber,
-                                          ),
-                                          _infoRow(
-                                            "ADMIN MOBILE NO.",
-                                            panelData.adminMobileNumber,
-                                          ),
-                                          _infoRow(
-                                            "ADDRESS",
-                                            panelData.siteAddress,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    // IP TAB
-                                    SingleChildScrollView(
-                                      child: Column(
-                                        children: [
-                                          _infoRow(
-                                            "IP ADDRESS",
-                                            panelData.ipAdd,
-                                          ),
-                                          _infoRow(
-                                            "PORT NUMBER",
-                                            panelData.portNo,
-                                          ),
-                                          _infoRow(
-                                            "STATIC IP ADDRESS",
-                                            panelData.staticIp,
-                                          ),
-                                          _infoRow(
-                                            "STATIC PORT NUMBER",
-                                            panelData.staticPort,
-                                          ),
-                                          _infoRow("PASSWORD", panelData.pass),
-                                          _infoRow(
-                                            "ADDRESS",
-                                            panelData.siteAddress,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 30),
-
-                        // Actions
-                        CustomButton(
-                          onPressed: () => _showAddressChangeSheet(context, vm),
-                          buttonText: "Update Address",
-                        ),
-
-                        if (!panelData.isIpPanel) const SizedBox(height: 10),
-
-                        CustomButton(
-                          onPressed: () =>
-                              _showAdminMobileNumberChangeSheet(context, vm),
-                          buttonText: "Update Admin Mobile Number",
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        CustomButton(
-                          buttonText: "MORE SETTINGS",
-                          onPressed: () {
-                            CustomNavigation.instance.push(
-                              context: context,
-                              screen: MoreSettingsScreen(panelData: panelData),
-                            );
-                          },
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: CustomButton(
-                                onPressed: () =>
-                                    CustomNavigation.instance.pop(context),
-                                buttonText: "BACK",
-                                backgroundColor: AppColors.litePrimary,
-                                foregroundColor: AppColors.colorPrimary,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: CustomButton(
-                                onPressed: () => _navigateToEdit(context, vm),
-                                buttonText: "EDIT",
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 30),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Floating Delete Button
-            Positioned(
-              top: 5,
-              right: 5,
-              child: GestureDetector(
-                onTap: () => vm.initiateDeletePanel(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 5,
-                    horizontal: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.colorPrimary,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Row(
-                    children: [
-                      Text(
-                        "DELETE",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(width: 5),
-                      Icon(Icons.delete, size: 14, color: Colors.white),
-                    ],
-                  ),
+        backgroundColor: const Color(0xFFF5F6F8),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Update Device Details",
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.black87,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                "Modify the connection details below.",
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _modelBox(panel.panelName),
+              const SizedBox(height: 24),
+
+              _sectionTitle("IDENTIFICATION"),
+              const SizedBox(height: 12),
+              if (panel.pnlAccNo.trim().isNotEmpty) ...[
+                _buildTextField(
+                  label: "Device ID",
+                  controller: deviceIdController,
+                  icon: Icons.fingerprint,
+                  readOnly: true,
+                ),
+                const SizedBox(height: 16),
+              ],
+              _buildTextField(
+                label: "Site Name",
+                controller: siteNameController,
+                icon: Icons.location_on_outlined,
+                maxLength: 15,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                label: "Site Address",
+                controller: siteAddressController,
+                icon: Icons.business_outlined,
+                readOnly: true,
+                editKey: const ValueKey('edit-address'),
+                onEdit: () => _changeAddress(vm),
+              ),
+              const SizedBox(height: 24),
+
+              _sectionTitle("DEVICE CONFIGURATION"),
+              const SizedBox(height: 12),
+              _buildTextField(
+                label: "Device SIM Number",
+                controller: panelSimController,
+                icon: Icons.sim_card_outlined,
+                keyboardType: TextInputType.phone,
+                maxLength: 13,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                label: "Admin SIM Number",
+                controller: adminSimController,
+                icon: Icons.sim_card_outlined,
+                readOnly: true,
+                editKey: const ValueKey('edit-admin'),
+                onEdit: () => _changeAdmin(vm),
+              ),
+              const SizedBox(height: 24),
+
+              _sectionTitle("IP CONNECTION"),
+              const SizedBox(height: 12),
+              _buildTextField(
+                label: "IP Address",
+                controller: ipController,
+                icon: Icons.lan_outlined,
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                label: "Port Number",
+                controller: portController,
+                icon: Icons.settings_ethernet,
+                keyboardType: TextInputType.number,
+                maxLength: 5,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                label: "Static IP Address",
+                controller: staticIpController,
+                icon: Icons.public,
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                label: "Static Port Number",
+                controller: staticPortController,
+                icon: Icons.settings_ethernet,
+                keyboardType: TextInputType.number,
+                maxLength: 5,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                label: "Password",
+                controller: passwordController,
+                icon: Icons.lock_outline,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+              ),
+              const SizedBox(height: 28),
+
+              CustomButton(
+                buttonText: 'UPDATE DEVICE',
+                onPressed: () => _savePanel(panel),
+                borderRadius: 12,
+                backgroundColor: const Color(0xFF232323),
+                foregroundColor: Colors.white,
+              ),
+              const SizedBox(height: 12),
+              _outlinedButton(
+                text: "MORE SETTINGS",
+                icon: Icons.tune,
+                color: const Color(0xFF232323),
+                onPressed: () => CustomNavigation.instance.push(
+                  context: context,
+                  screen: MoreSettingsScreen(panelData: panel),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _outlinedButton(
+                text: "DELETE DEVICE",
+                icon: Icons.delete,
+                color: Colors.red,
+                onPressed: () => vm.initiateDeletePanel(context),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _infoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
+  Widget _modelBox(String panelName) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F1F3),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300, width: 1.2),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
-            flex: 2,
+          Flexible(
             child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-            ),
-          ),
-          const Text(" : ", style: TextStyle(fontSize: 14)),
-          Expanded(
-            flex: 3,
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: AppColors.colorPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
+              panelName.toUpperCase(),
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w900,
+                color: Colors.grey.shade600,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
           ),
+          Icon(Icons.lock_outline, color: Colors.grey.shade400, size: 16),
         ],
       ),
     );
   }
 
-  Future<void> _showAdminMobileNumberChangeSheet(
-    BuildContext context,
-    PanelDetailsViewModel vm,
-  ) async {
-    final updated = await showAdminMobileNumberChangeBottomSheet(
-      context,
-      vm.panelData,
+  Widget _sectionTitle(String text) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontFamily: 'Montserrat',
+        fontSize: 11.sp,
+        fontWeight: FontWeight.w800,
+        color: Colors.black54,
+        letterSpacing: 0.5,
+      ),
     );
-    if (updated != null) {
-      // The bottom sheet typically calls the Cubit.
-      // If it returns the updated object, we update the view.
-      vm.updatePanelData(updated);
-    }
   }
 
-  Future<void> _showAddressChangeSheet(
-    BuildContext context,
-    PanelDetailsViewModel vm,
-  ) async {
-    final updated = await showChangeAddressBottomSheet(context, vm.panelData);
-    if (updated != null) {
-      vm.updatePanelData(updated);
-    }
+  Widget _outlinedButton({
+    required String text,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: color,
+          elevation: 0,
+          side: BorderSide(color: color, width: 1.0),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        onPressed: onPressed,
+        icon: Icon(icon, size: 18),
+        label: Text(
+          text,
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            fontWeight: FontWeight.w800,
+            fontSize: 14.sp,
+            letterSpacing: 0.5,
+          ),
+        ),
+      ),
+    );
   }
 
-  Future<void> _navigateToEdit(
-    BuildContext context,
-    PanelDetailsViewModel vm,
-  ) async {
-    final updatedPanel = await CustomNavigation.instance.push(
-      context: context,
-      screen: EditPanelScreen(panelData: vm.panelData),
+  // Same field style as the G4 details page; [onEdit] adds an edit button
+  // for values that are changed through the panel.
+  Widget _buildTextField({
+    required String label,
+    required TextEditingController controller,
+    required IconData icon,
+    bool readOnly = false,
+    TextInputType keyboardType = TextInputType.text,
+    int? maxLength,
+    Key? editKey,
+    VoidCallback? onEdit,
+  }) {
+    return TextField(
+      controller: controller,
+      readOnly: readOnly,
+      keyboardType: keyboardType,
+      maxLength: maxLength,
+      style: TextStyle(
+        fontFamily: 'Montserrat',
+        fontSize: 14.sp,
+        fontWeight: FontWeight.w600,
+        color: readOnly && onEdit == null
+            ? Colors.grey.shade600
+            : Colors.black87,
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        counterText: "",
+        filled: true,
+        fillColor: readOnly && onEdit == null
+            ? const Color(0xFFF0F1F3)
+            : Colors.white,
+        labelStyle: TextStyle(
+          color: readOnly ? Colors.grey.shade400 : Colors.grey,
+          fontFamily: 'Montserrat',
+          fontSize: 12.sp,
+          fontWeight: FontWeight.w600,
+        ),
+        prefixIcon: Icon(
+          icon,
+          color: readOnly ? Colors.grey.shade400 : Colors.grey.shade600,
+          size: 20,
+        ),
+        suffixIcon: onEdit == null
+            ? null
+            : IconButton(
+                key: editKey,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                color: AppColors.colorPrimary,
+                tooltip: 'Change $label',
+                onPressed: onEdit,
+              ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(
+            color: readOnly ? Colors.grey.shade300 : AppColors.colorPrimary,
+            width: readOnly ? 1 : 1.5,
+          ),
+        ),
+      ),
     );
-
-    if (updatedPanel != null) {
-      vm.updatePanelData(updatedPanel);
-      // We don't need popWithResult here as we are already on the details page.
-      // The pop happens in EditScreen. We just update the local view.
-    }
   }
 }
