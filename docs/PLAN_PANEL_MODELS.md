@@ -41,6 +41,19 @@ Source: *FogShield Price List (Trade and MRP, Jan 2026)*. Flow follows
 - Gate: both work end to end; logs agree.
 - Sign-off: ____ / ____ / ____
 
+## Phase 1b — G4 add: slow devices and no leftover rows (2026-11-30)
+
+Found on a real MG4 (IMEI …4810): the device wrote the new Device ID a few
+seconds late, the app read once at 3 s, saw the old ID, rolled back and left
+a `DELETED` row; the retry reused that number and passed → two rows.
+
+- [x] 1b.1 App reads back Device ID, admin number and destination up to 3 times, 3 s apart, before failing.
+- [x] 1b.2 A failed add is removed for good: rollback calls `delete_panel.php` with `permanent=1`; the server hard-deletes only a row ≤ 10 min old with no alerts, else soft delete.
+- [x] 1b.3 A user deleting a panel is unchanged (soft delete: history kept, same number on re-add).
+- [x] 1b.4 Tests: slow device passes on 2nd and 3rd read; 3 failed reads → permanent rollback; server: fresh/old/with-alerts/no-flag cases.
+- [ ] 1b.5 Deploy `delete_panel.php` (done 2026-11-30, checked: loads, answers correctly), remove the leftover row 201 (done 2026-11-30, 1 row), then the app build.
+- Sign-off: ____ / ____ / ____
+
 ## Open question (needs the hardware team)
 
 - MG4 over MQTT: is the fog trigger the same G4 packet the app sends today (the FireNex output
@@ -59,3 +72,5 @@ Source: *FogShield Price List (Trade and MRP, Jan 2026)*. Flow follows
 - 2026-11-29 — Phase 1 built. Tests: Flutter 225 (11 new), PHP 86 + 24; analyzer 0 errors / 0 warnings. New tests failed before the change. Not yet deployed.
 - 2026-11-29 — 004 run on SecuricoApp (owner's screenshot): panel_name varchar(100) NULL, pnl_model varchar(30) NULL. Owner: only Pro and Nexus exist; Edge was never a product.
 - 2026-11-29 — add_panel.php uploaded. Read-only checks: no-usr_id, unknown type, G4 without IMEI and GET are all refused correctly; get_panels answers. A real add with pnl_model still to be done from the app.
+- 2026-11-30 — MG4 added on real hardware (pnl_id 202, 200358, routed to fogshield) on the 2nd try; first try rolled back (slow Device ID write). Phase 1b built: Flutter 228, PHP 91 + 24, analyzer clean; new tests failed before the change.
+- 2026-11-30 — delete_panel.php uploaded; row 201 removed by SQL (1 row). The device now has one row (202, live).
