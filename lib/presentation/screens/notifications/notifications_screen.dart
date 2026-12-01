@@ -76,7 +76,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w700,
-                  color: AppColors.brandRed,
+                  color: CustomAppBar.ink,
                 ),
               ),
             ),

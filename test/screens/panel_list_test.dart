@@ -43,12 +43,15 @@ void main() {
     await openList(tester);
     expect(find.text('Home'), findsOneWidget);
     expect(find.textContaining('panels'), findsNothing);
-    // Floating header (design E): the logo in a dark tile, once.
+    // The dark FogShield bar, full width, with the logo once.
     expect(find.byType(Image), findsOneWidget);
     final header = tester.getRect(find.byKey(const ValueKey('app-bar')));
-    // A card floating off the edges, rounded, above the list.
-    expect(header.left, greaterThan(0));
-    expect(header.right, lessThan(360));
+    expect(header.left, 0);
+    expect(header.right, 360);
+    expect(
+      tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
+      AppColors.colorPrimary,
+    );
     for (final card in tester.widgetList(find.byType(PanelCard))) {
       expect(
         tester.getTopLeft(find.byWidget(card)).dy,
@@ -110,11 +113,9 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('header: no AppBar widget, menu opens the drawer', (
-    tester,
-  ) async {
+  testWidgets('header: one AppBar, menu opens the drawer', (tester) async {
     await openList(tester);
-    expect(find.byType(AppBar), findsNothing);
+    expect(find.byType(AppBar), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
     await tester.tap(find.byTooltip('Menu'));
     await tester.pump(const Duration(milliseconds: 400));

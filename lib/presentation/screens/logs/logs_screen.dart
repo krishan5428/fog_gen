@@ -46,7 +46,7 @@ class _LogsView extends StatelessWidget {
                   child: const Text(
                     "Export Log",
                     style: TextStyle(
-                      color: Color(0xFF17171A),
+                      color: Colors.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),

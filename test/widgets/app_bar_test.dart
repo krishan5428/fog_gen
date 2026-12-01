@@ -23,7 +23,7 @@ Future<void> leave(WidgetTester tester) async {
 void main() {
   setUp(setUpHarness);
 
-  testWidgets('every page gets the same floating bar: inset, logo, title', (
+  testWidgets('every page gets the same dark bar: logo, title, actions', (
     tester,
   ) async {
     var backs = 0;
@@ -41,12 +41,15 @@ void main() {
       ),
     );
     final bar = tester.getRect(find.byKey(const ValueKey('app-bar')));
-    expect(bar.left, greaterThan(0));
-    expect(bar.right, lessThan(360));
+    expect(bar.left, 0);
+    expect(bar.right, 360);
+    expect(
+      tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
+      AppColors.colorPrimary,
+    );
     expect(find.text('Logs'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget); // logo tile
     expect(find.text('X'), findsOneWidget); // page actions on the right
-    expect(find.byType(AppBar), findsNothing);
 
     await tester.tap(find.byTooltip('Back'));
     expect(backs, 1);
@@ -66,24 +69,21 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets(
-    'pages sit on the grey page colour, so the white bar stands out',
-    (tester) async {
-      for (final page in const [AboutUsPage(), ProfilePage()]) {
-        await show(tester, page);
-        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-        final bg =
-            scaffold.backgroundColor ??
-            Theme.of(
-              tester.element(find.byType(Scaffold).first),
-            ).scaffoldBackgroundColor;
-        expect(bg, AppColors.pageBackground, reason: '${page.runtimeType}');
-        await leave(tester);
-      }
-    },
-  );
+  testWidgets('pages sit on the grey page colour', (tester) async {
+    for (final page in const [AboutUsPage(), ProfilePage()]) {
+      await show(tester, page);
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+      final bg =
+          scaffold.backgroundColor ??
+          Theme.of(
+            tester.element(find.byType(Scaffold).first),
+          ).scaffoldBackgroundColor;
+      expect(bg, AppColors.pageBackground, reason: '${page.runtimeType}');
+      await leave(tester);
+    }
+  });
 
-  testWidgets('profile menu (⋮) is dark on the white bar', (tester) async {
+  testWidgets('profile menu (⋮) is white on the dark bar', (tester) async {
     await show(tester, const ProfilePage());
     final more = tester.widget<IconButton>(
       find.ancestor(
@@ -91,7 +91,7 @@ void main() {
         matching: find.byType(IconButton),
       ),
     );
-    expect((more.icon as Icon).color, isNot(Colors.white));
+    expect((more.icon as Icon).color, Colors.white);
     await leave(tester);
   });
 }

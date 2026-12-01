@@ -73,8 +73,8 @@ class _PanelListUIState extends State<PanelListUI> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: _N.page,
@@ -346,10 +346,10 @@ class _NotificationBellState extends State<_NotificationBell>
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                 alignment: Alignment.center,
+                // White on the dark bar.
                 decoration: BoxDecoration(
-                  color: AppColors.brandRed,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: Colors.white, width: 1.5),
                 ),
                 child: Text(
                   _unread > 99 ? '99+' : '$_unread',
@@ -357,7 +357,7 @@ class _NotificationBellState extends State<_NotificationBell>
                     fontFamily: 'Montserrat',
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: AppColors.colorPrimary,
                   ),
                 ),
               ),
