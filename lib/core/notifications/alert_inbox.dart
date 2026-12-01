@@ -1,0 +1,166 @@
+import 'dart:convert';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../utils/push_notification.dart';
+
+/// One received alert (push), as shown in the Notifications screen.
+class AlertItem {
+  const AlertItem({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.panelId,
+    required this.time,
+    this.isRead = false,
+  });
+
+  final String id;
+  final String title;
+  final String body;
+
+  /// The panel's account number (`panel_id` in the push), '' if unknown.
+  final String panelId;
+  final DateTime time;
+  final bool isRead;
+
+  AlertItem read() => AlertItem(
+    id: id,
+    title: title,
+    body: body,
+    panelId: panelId,
+    time: time,
+    isRead: true,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'body': body,
+    'panel_id': panelId,
+    'time': time.toIso8601String(),
+    'is_read': isRead,
+  };
+
+  factory AlertItem.fromJson(Map<String, dynamic> j) => AlertItem(
+    id: j['id']?.toString() ?? '',
+    title: j['title']?.toString() ?? '',
+    body: j['body']?.toString() ?? '',
+    panelId: j['panel_id']?.toString() ?? '',
+    time: DateTime.tryParse(j['time']?.toString() ?? '') ?? DateTime(2000),
+    isRead: j['is_read'] == true,
+  );
+}
+
+/// Alerts received on this phone, kept per signed-in user (newest
+/// [maxPerUser]). Like FireNex's local notification list, but for FogShield
+/// alerts (device events, push notifications). Stored in SharedPreferences
+/// under `alert_inbox_<userId>`; the background push handler writes here
+/// too, so reads reload from disk first.
+class AlertInbox {
+  AlertInbox._();
+
+  static const int maxPerUser = 100;
+
+  /// Bumped on every change, so the bell badge can refresh.
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
+  static String _key(int userId) => 'alert_inbox_$userId';
+
+  static Future<int?> _user(int? userId) async {
+    if (userId != null) return userId;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt('user_id');
+  }
+
+  /// Item for a push: the server's title/body (see [PushNotification]),
+  /// the panel number, and an id that stays the same if the push is seen
+  /// twice (message id, else the log id).
+  static AlertItem itemFromPush(
+    Map<String, dynamic> data, {
+    String? messageId,
+    String? notificationTitle,
+    String? notificationBody,
+    DateTime? now,
+  }) {
+    final logId = data['log_id']?.toString() ?? '';
+    final id = (messageId != null && messageId.isNotEmpty)
+        ? messageId
+        : logId.isNotEmpty
+        ? 'log:$logId'
+        : 'push:${PushNotification.idOf(data)}';
+    return AlertItem(
+      id: id,
+      title: PushNotification.titleOf(
+        data,
+        notificationTitle: notificationTitle,
+      ),
+      body: PushNotification.bodyOf(data, notificationBody: notificationBody),
+      panelId: data['panel_id']?.toString() ?? '',
+      time: now ?? DateTime.now(),
+    );
+  }
+
+  /// Save a received push for the signed-in user (no-op when signed out).
+  static Future<void> saveFromPush(RemoteMessage message) => save(
+    itemFromPush(
+      message.data,
+      messageId: message.messageId,
+      notificationTitle: message.notification?.title,
+      notificationBody: message.notification?.body,
+    ),
+  );
+
+  static Future<void> save(AlertItem item, {int? userId}) async {
+    final user = await _user(userId);
+    if (user == null) return;
+    final items = await list(userId: user);
+    if (items.any((e) => e.id == item.id)) return;
+    items.insert(0, item);
+    await _write(user, items.take(maxPerUser).toList());
+  }
+
+  static Future<List<AlertItem>> list({int? userId}) async {
+    final user = await _user(userId);
+    if (user == null) return [];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload(); // the background isolate may have written
+    final raw = prefs.getString(_key(user));
+    if (raw == null) return [];
+    try {
+      return (jsonDecode(raw) as List)
+          .map((e) => AlertItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<int> unreadCount({int? userId}) async =>
+      (await list(userId: userId)).where((e) => !e.isRead).length;
+
+  static Future<void> markAllRead({int? userId}) async {
+    final user = await _user(userId);
+    if (user == null) return;
+    final items = await list(userId: user);
+    if (items.every((e) => e.isRead)) return;
+    await _write(user, items.map((e) => e.read()).toList());
+  }
+
+  static Future<void> clear({int? userId}) async {
+    final user = await _user(userId);
+    if (user == null) return;
+    await _write(user, const []);
+  }
+
+  static Future<void> _write(int user, List<AlertItem> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _key(user),
+      jsonEncode(items.map((e) => e.toJson()).toList()),
+    );
+    changes.value++;
+  }
+}

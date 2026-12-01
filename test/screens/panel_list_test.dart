@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/constants/app_colors.dart';
-import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
+import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
+import 'package:fog_gen_new/presentation/screens/notifications/notifications_screen.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/presentation/widgets/panel_item.dart';
 
@@ -121,29 +122,46 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets(
-    'bell (top right) lists panels and opens a panel\'s event history',
-    (tester) async {
-      await openList(tester);
-      final bell = find.byTooltip('Notifications');
-      expect(bell, findsOneWidget);
-      final header = tester.getRect(find.byKey(const ValueKey('app-bar')));
-      expect(tester.getCenter(bell).dx, greaterThan(header.center.dx));
+  testWidgets('bell (top right): unread count, opens Notifications, '
+      'which marks them read', (tester) async {
+    for (final (id, body) in [('a', 'Fogger triggered'), ('b', 'Panic')]) {
+      await AlertInbox.save(
+        AlertItem(
+          id: id,
+          title: 'Alert — Test Site',
+          body: body,
+          panelId: '',
+          time: DateTime(2026, 12, 1, 10),
+        ),
+        userId: 3,
+      );
+    }
+    await openList(tester);
+    final bell = find.byTooltip('Notifications');
+    expect(bell, findsOneWidget);
+    final bar = tester.getRect(find.byKey(const ValueKey('app-bar')));
+    expect(tester.getCenter(bell).dx, greaterThan(bar.center.dx));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('bell-badge')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
 
-      await tester.tap(bell);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Event history'), findsOneWidget);
-      final rows = find.byKey(const ValueKey('history-panel'));
-      expect(rows, findsNWidgets(2));
+    await tester.tap(bell);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(NotificationsScreen), findsOneWidget);
+    expect(find.text('Fogger triggered'), findsOneWidget);
+    expect(find.text('Panic'), findsOneWidget);
 
-      await tester.tap(rows.first);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(LogsScreen), findsOneWidget);
-      await leave(tester);
-    },
-  );
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const ValueKey('bell-badge')), findsNothing);
+    await leave(tester);
+  });
 
   testWidgets('card buttons: one accent only — TRIGGER FOGGER in brand red, '
       'the other three the same neutral', (tester) async {

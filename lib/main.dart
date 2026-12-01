@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'app/fogshield_app.dart';
 import 'utils/app_info.dart';
+import 'core/notifications/alert_inbox.dart';
 import 'utils/push_notification.dart';
 
 // 1. Define Local Notifications Plugin
@@ -24,6 +25,12 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     flutterLocalNotificationsPlugin,
     message,
   );
+  // Keep it for the bell / Notifications screen (per user, newest 100).
+  try {
+    await AlertInbox.saveFromPush(message);
+  } catch (e) {
+    debugPrint("Alert inbox save failed: $e");
+  }
 }
 
 Future<void> main() async {

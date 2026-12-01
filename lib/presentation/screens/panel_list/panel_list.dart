@@ -15,7 +15,9 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/panel_item.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../utils/navigation.dart';
-import '../logs/logs_screen.dart';
+import '../notifications/notifications_screen.dart';
+import '../../../constants/app_colors.dart';
+import '../../../core/notifications/alert_inbox.dart';
 import 'panel_list_view_model.dart';
 
 class PanelListPage extends StatelessWidget {
@@ -82,16 +84,7 @@ class _PanelListUIState extends State<PanelListUI> {
           isFilter: false,
           isDash: true,
           extraActions: [
-            IconButton(
-              icon: const Icon(
-                Icons.notifications_none_rounded,
-                color: CustomAppBar.ink,
-                size: 24,
-              ),
-              tooltip: 'Notifications',
-              onPressed: () =>
-                  _showEventHistory(context, viewModel.filteredPanelList),
-            ),
+            _NotificationBell(panels: viewModel.filteredPanelList),
           ],
         ),
         // Always reachable, whatever the list length; white to the bottom.
@@ -281,101 +274,96 @@ class _N {
   static const hairline = Color(0xFFECECEC);
 }
 
-/// Bell → "Event history": pick a panel to open its alert log (LogsScreen).
-void _showEventHistory(BuildContext context, List<PanelData> panels) {
-  showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.white,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (sheetContext) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Event history',
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: _N.ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              panels.isEmpty
-                  ? 'No panels yet.'
-                  : 'Choose a panel to see its alerts.',
-              style: const TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 13,
-                color: _N.muted,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final p in panels)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Material(
-                        key: const ValueKey('history-panel'),
-                        color: const Color(0xFFF4F5F7),
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {
-                            Navigator.pop(sheetContext);
-                            CustomNavigation.instance.push(
-                              context: context,
-                              screen: LogsScreen(panelData: p),
-                            );
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p.siteName.toUpperCase(),
-                                  style: const TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: _N.ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  p.panelName,
-                                  style: const TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontSize: 12,
-                                    color: _N.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+/// Bell (top right) with the unread count; opens Notifications.
+class _NotificationBell extends StatefulWidget {
+  const _NotificationBell({required this.panels});
+
+  final List<PanelData> panels;
+
+  @override
+  State<_NotificationBell> createState() => _NotificationBellState();
+}
+
+class _NotificationBellState extends State<_NotificationBell>
+    with WidgetsBindingObserver {
+  int _unread = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AlertInbox.changes.addListener(_refresh);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    AlertInbox.changes.removeListener(_refresh);
+    super.dispose();
+  }
+
+  // Pushes that came in while the app was in the background.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final n = await AlertInbox.unreadCount();
+    if (mounted && n != _unread) setState(() => _unread = n);
+  }
+
+  Future<void> _open() async {
+    await CustomNavigation.instance.push(
+      context: context,
+      screen: NotificationsScreen(panels: widget.panels),
+    );
+    _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        IconButton(
+          icon: const Icon(
+            Icons.notifications_none_rounded,
+            color: CustomAppBar.ink,
+            size: 24,
+          ),
+          tooltip: 'Notifications',
+          onPressed: _open,
         ),
-      ),
-    ),
-  );
+        if (_unread > 0)
+          Positioned(
+            right: 6,
+            top: 6,
+            child: IgnorePointer(
+              child: Container(
+                key: const ValueKey('bell-badge'),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.brandRed,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
+                child: Text(
+                  _unread > 99 ? '99+' : '$_unread',
+                  style: const TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

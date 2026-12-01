@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,7 +9,8 @@ import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_service.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart'; // 1. Import this
+import 'package:toastification/toastification.dart';
+import '../core/notifications/alert_inbox.dart'; // 1. Import this
 
 import '../core/repo/user_repo.dart';
 import '../presentation/screens/splash.dart';
@@ -57,6 +59,8 @@ class _FogShieldAppState extends State<FogShieldApp> {
   void _setupForegroundToast() {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       debugPrint("☀️ Foreground Notification Data: ${message.data}");
+      // Keep it for the bell / Notifications screen.
+      unawaited(AlertInbox.saveFromPush(message));
 
       // The server puts the final title/body in the data payload (SR1 and
       // G4 alike); fall back to the SR1 fields / notification block.
@@ -122,6 +126,8 @@ class _FogShieldAppState extends State<FogShieldApp> {
 
   void _handleMessage(RemoteMessage message) {
     debugPrint("🔔 Notification Clicked: ${message.data}");
+    // iOS shows pushes itself, so a tapped one may not be saved yet.
+    unawaited(AlertInbox.saveFromPush(message));
   }
 
   @override
