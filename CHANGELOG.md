@@ -4,8 +4,11 @@ All notable changes to the FogShield app. Newest first. Dates are commit dates.
 
 ## Unreleased
 
+### Added
+- Notifications (bell, top right of Home): every alert push received on this phone is kept for the signed-in user (newest 100), whether the app was open, in the background or closed. The bell shows the unread count; the Notifications screen lists them newest first (unread marked), marks them read when opened, opens a panel's event history on tap, and has Clear all. Like FireNex's bell list, which shows only panel share / transfer invites (FogShield has no sharing yet: see docs/PENDING_TASKS.md).
+
 ### Changed
-- Panel list (Home) redesigned, UI only: a floating header (a white rounded bar inset from the edges: menu, the logo in a dark tile, "Home", a bell that opens "Event history" — pick a panel to see its alerts) with coloured cards: site name with the model below, a grey DETAILS pill, and buttons with one accent: TRIGGER FOGGER in brand red, ALARM RESET, SOUNDER OFF and CONNECT in one quiet neutral; "Add new panel" pinned at the bottom; an empty list says "No panels yet". No icons on cards or buttons.
+- Panel list (Home) redesigned, UI only: a floating header (a white rounded bar inset from the edges: menu, the logo in a dark tile, "Home", a notification bell) with coloured cards: site name with the model below, a grey DETAILS pill, and buttons with one accent: TRIGGER FOGGER in brand red, ALARM RESET, SOUNDER OFF and CONNECT in one quiet neutral; "Add new panel" pinned at the bottom; an empty list says "No panels yet". No icons on cards or buttons.
 - Side menu (drawer) in the same minimal style: a dark header with the signed-in user's name and mobile and the brand-red underline, set apart from the white menu (no logo); text-only entries grouped under Panels, Account, Support and Company, whose headings are brand red, bold and divided so they never read like entries (Home highlighted); Log out in brand red and the version at the bottom. Every entry does what it did before.
 - One app bar on every page (shared CustomAppBar): the white floating bar — menu on Home, back elsewhere, the logo in a dark tile, the page name and the page's own actions. Pages with an app bar now sit on a light grey page colour (#F7F7F8) so the bar stands out; actions that were white for the old dark bar (Logs "Export Log", Profile menu) are dark.
 
