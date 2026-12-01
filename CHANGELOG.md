@@ -5,7 +5,9 @@ All notable changes to the FogShield app. Newest first. Dates are commit dates.
 ## Unreleased
 
 ### Changed
-- Panel list (Home) redesigned, UI only: a gradient header (charcoal to FogShield red) replaces the app bar, from under the status bar, with the menu, logo, "Home", "Your Panels" and the panel count; cards overlap its rounded bottom. Cards are borderless and rounded, with the site name, an IP (blue) / 4G (purple) tag and the model. Coloured text buttons: ALARM RESET amber, TRIGGER FOGGER solid red, SOUNDER OFF blue, CONNECT green. ADD NEW PANEL (gradient) is pinned at the bottom; an empty list says "No panels yet". No icons on cards or buttons.
+- Panel list (Home) redesigned, UI only: a floating header (a white rounded bar inset from the edges: menu, the logo in a dark tile, "Home", a bell that opens "Event history" — pick a panel to see its alerts) with coloured cards: site name with the model below, a grey DETAILS pill, and buttons with one accent: TRIGGER FOGGER in brand red, ALARM RESET, SOUNDER OFF and CONNECT in one quiet neutral; "Add new panel" pinned at the bottom; an empty list says "No panels yet". No icons on cards or buttons.
+- Side menu (drawer) in the same minimal style: a dark header with the signed-in user's name and mobile and the brand-red underline, set apart from the white menu (no logo); text-only entries grouped under Panels, Account, Support and Company, whose headings are brand red, bold and divided so they never read like entries (Home highlighted); Log out in brand red and the version at the bottom. Every entry does what it did before.
+- One app bar on every page (shared CustomAppBar): the white floating bar — menu on Home, back elsewhere, the logo in a dark tile, the page name and the page's own actions. Pages with an app bar now sit on a light grey page colour (#F7F7F8) so the bar stands out; actions that were white for the old dark bar (Logs "Export Log", Profile menu) are dark.
 
 ## 2.0.0 — 2026-11-30
 
