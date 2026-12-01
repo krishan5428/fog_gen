@@ -12,7 +12,6 @@ import 'package:fog_gen_new/utils/app_info.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 
 import '../../utils/auth_helper.dart';
-import '../../utils/responsive.dart';
 import '../dialog/panel_type.dart';
 import '../screens/login.dart';
 
@@ -25,182 +24,258 @@ class AppDrawer extends StatefulWidget {
 
 class _AddDrawerState extends State<AppDrawer> {
   String _version = '';
+  String _name = '';
+  String _mobile = '';
+
+  // Design N (minimal): greys + one brand accent.
+  static const _ink = Color(0xFF17171A);
+  static const _muted = Color(0xFF6B7280);
+  static const _hairline = Color(0xFFECECEC);
+  static const _soft = Color(0xFFF2F2F3);
 
   @override
   void initState() {
     super.initState();
     _version = AppInfo.instance.version;
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final user = await SharedPreferenceHelper.getUserData();
+    if (!mounted || user == null) return;
+    setState(() {
+      _name = user.name;
+      _mobile = user.mobile;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final smallTextSize = Responsive.smallTextSize(context);
-    final spacingBwtView = Responsive.spacingBwtView(context);
-
     return Drawer(
       backgroundColor: Colors.white,
-      child: Column(
-        children: [
-          DrawerHeader(
-            decoration: BoxDecoration(color: AppColors.greyDark),
-            child: Center(
+      shape: const RoundedRectangleBorder(),
+      // The dark header runs up under the status bar.
+      child: SafeArea(
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Signed-in user on a dark block, so it stands apart from the
+            // white menu below: name, mobile, brand underline.
+            Container(
+              key: const ValueKey('drawer-header'),
+              padding: EdgeInsets.fromLTRB(
+                24,
+                MediaQuery.paddingOf(context).top + 24,
+                24,
+                22,
+              ),
+              decoration: const BoxDecoration(color: _ink),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Image.asset(
-                    'assets/images/logo.png',
-                    width: spacingBwtView * 12,
+                  Text(
+                    _name.isEmpty ? 'FogShield' : _name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (_mobile.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      _mobile,
+                      style: const TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xB3FFFFFF),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Container(
+                    width: 22,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandRed,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                _drawerItem(
-                  icon: Icons.home,
-                  text: "Home",
-                  onTap: () {
-                    CustomNavigation.instance.pop(context);
-                  },
-                ),
-                _drawerItem(
-                  icon: Icons.add_circle_outlined,
-                  text: "Add Panel",
-                  onTap: () {
-                    showDialog(
-                      barrierDismissible: false,
-                      context: context,
-                      builder: (BuildContext context) {
-                        return const PanelTypeDialog();
-                      },
-                    );
-                  },
-                ),
-                _drawerItem(
-                  icon: Icons.person,
-                  text: "Profile",
-                  onTap: () {
-                    CustomNavigation.instance.popAndPush(
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  _section('Panels', first: true),
+                  _item(
+                    'Home',
+                    selected: true,
+                    onTap: () => CustomNavigation.instance.pop(context),
+                  ),
+                  _item(
+                    'Add panel',
+                    onTap: () {
+                      showDialog(
+                        barrierDismissible: false,
+                        context: context,
+                        builder: (BuildContext context) {
+                          return const PanelTypeDialog();
+                        },
+                      );
+                    },
+                  ),
+                  _section('Account'),
+                  _item(
+                    'Profile',
+                    onTap: () => CustomNavigation.instance.popAndPush(
                       context: context,
                       screen: ProfilePage(),
-                    );
-                  },
-                ),
-                _drawerItem(
-                  icon: Icons.person_pin_rounded,
-                  text: "Vendor Details",
-                  onTap: () {
-                    CustomNavigation.instance.popAndPush(
+                    ),
+                  ),
+                  _item(
+                    'Vendor details',
+                    onTap: () => CustomNavigation.instance.popAndPush(
                       context: context,
                       screen: VendorProfilePage(),
-                    );
-                  },
-                ),
-                _drawerItem(
-                  icon: Icons.support_agent,
-                  text: "Technical Support",
-                  onTap: () {
-                    CustomNavigation.instance.popAndPush(
+                    ),
+                  ),
+                  _section('Support'),
+                  _item(
+                    'Technical support',
+                    onTap: () => CustomNavigation.instance.popAndPush(
                       context: context,
                       screen: AboutUsPage(),
-                    );
-                  },
-                ),
-                // _drawerItem(
-                //   icon: Icons.contact_support,
-                //   text: "Raise a Complaint",
-                //   onTap: () {
-                //     CustomNavigation.instance.popAndPush(
-                //       context: context,
-                //       screen: ComplaintHistoryPage(),
-                //     );
-                //   },
-                // ),
-                _drawerItem(
-                  icon: Icons.support,
-                  text: "Contact Us",
-                  onTap: () {
-                    showUrlDialog(context, contactUsUrl, "Contact Us");
-                  },
-                ),
-                _drawerItem(
-                  icon: Icons.business,
-                  text: "About Us",
-                  onTap: () {
-                    showUrlDialog(context, aboutUsUrl, "About Us");
-                  },
-                ),
-                // _drawerItem(icon: Icons.help, text: "Need Help", onTap: () {}),
-                _drawerItem(
-                  icon: Icons.question_answer,
-                  text: "Enquiry",
-                  onTap: () {
-                    showUrlDialog(context, contactUsUrl, "Enquiry");
-                  },
-                ),
-                _drawerItem(
-                  icon: Icons.web,
-                  text: "Official Website",
-                  onTap: () {
-                    showUrlDialog(context, contactUsUrl, "Official Website");
-                  },
-                ),
-                // _drawerItem(
-                //   icon: Icons.cloud_upload,
-                //   text: "Backup",
-                //   onTap: () {},
-                // ),
-                // _drawerItem(
-                //   icon: Icons.cloud_download,
-                //   text: "Restore",
-                //   onTap: () {},
-                // ),
-                _drawerItem(
-                  icon: Icons.logout,
-                  text: "Logout",
-                  onTap: () {
-                    _logout(context);
-                  },
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: spacingBwtView * 1.2),
-            child: Text(
-              "Version: $_version",
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: smallTextSize * 0.9,
+                    ),
+                  ),
+                  _item(
+                    'Contact us',
+                    onTap: () =>
+                        showUrlDialog(context, contactUsUrl, "Contact Us"),
+                  ),
+                  _item(
+                    'Enquiry',
+                    onTap: () =>
+                        showUrlDialog(context, contactUsUrl, "Enquiry"),
+                  ),
+                  _section('Company'),
+                  _item(
+                    'About us',
+                    onTap: () => showUrlDialog(context, aboutUsUrl, "About Us"),
+                  ),
+                  _item(
+                    'Official website',
+                    onTap: () => showUrlDialog(
+                      context,
+                      contactUsUrl,
+                      "Official Website",
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 24, 16),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: _hairline)),
+              ),
+              child: Row(
+                children: [
+                  TextButton(
+                    onPressed: () => _logout(context),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.brandRed,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: const Text(
+                      'Log out',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Version $_version',
+                    style: const TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 12,
+                      color: _muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _drawerItem({
-    required IconData icon,
-    required String text,
-    required VoidCallback onTap,
-  }) {
-    final fontSize = Responsive.fontSize(context);
-
-    return ListTile(
-      leading: Icon(icon, color: Colors.grey.shade800, size: fontSize * 1.2),
-      title: Text(
-        text,
-        style: TextStyle(
-          color: Colors.grey.shade800,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w600,
+  /// Section heading: brand red, bold and spaced, with a hairline above
+  /// (not for the first), so it never reads like a menu entry.
+  Widget _section(String title, {bool first = false}) {
+    return Container(
+      margin: EdgeInsets.only(top: first ? 4 : 12),
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
+      decoration: first
+          ? null
+          : const BoxDecoration(
+              border: Border(top: BorderSide(color: _hairline)),
+            ),
+      child: Text(
+        title.toUpperCase(),
+        style: const TextStyle(
+          fontFamily: 'Montserrat',
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: AppColors.brandRed,
+          letterSpacing: 1.4,
         ),
       ),
-      onTap: onTap,
+    );
+  }
+
+  Widget _item(
+    String text, {
+    required VoidCallback onTap,
+    bool selected = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+      child: Material(
+        color: selected ? _soft : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Container(
+            height: 46,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 14.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: _ink,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
