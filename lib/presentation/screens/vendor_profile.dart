@@ -22,7 +22,7 @@ class VendorProfilePage extends StatelessWidget {
     final spacingBwtView = Responsive.spacingBwtView(context);
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.pageBackground,
       appBar: const CustomAppBar(
         isDash: false,
         pageName: 'Vendor Profile',

@@ -70,7 +70,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.pageBackground,
         appBar: CustomAppBar(
           pageName: 'Add Panel Details',
           isFilter: false,

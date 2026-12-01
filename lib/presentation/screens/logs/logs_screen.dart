@@ -30,7 +30,7 @@ class _LogsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.pageBackground,
       appBar: CustomAppBar(
         pageName: "Logs",
         isFilter: false,
@@ -46,7 +46,7 @@ class _LogsView extends StatelessWidget {
                   child: const Text(
                     "Export Log",
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF17171A),
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),

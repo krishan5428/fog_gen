@@ -10,7 +10,7 @@ class AboutUsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.pageBackground,
       appBar: CustomAppBar(
         pageName: 'About Us',
         isFilter: false,

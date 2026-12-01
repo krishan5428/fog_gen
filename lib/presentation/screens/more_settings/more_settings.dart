@@ -61,7 +61,7 @@ class _MoreSettingsContent extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.pageBackground,
       appBar: CustomAppBar(
         pageName: 'More Settings',
         isFilter: false,

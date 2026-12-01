@@ -32,28 +32,13 @@ class AppColors {
   // ── Home (panel list) ──
   /// FogShield brand red (the app's original primary).
   static const Color brandRed = Color(0xFFA42E2F);
-  static const Color brandRedDark = Color(0xFF5E1A1B);
 
-  /// Header / ADD button gradient: charcoal → deep brand red.
-  static const List<Color> homeGradient = [
-    Color(0xFF17171A),
-    Color(0xFF4A1A1C),
-  ];
-  static const Color homeBackground = Color(0xFFF4F5F7);
+  /// Page background behind the white floating app bar and cards.
+  static const Color pageBackground = Color(0xFFF7F7F8);
 
-  /// Card actions: light tint + strong text.
-  static const Color resetTint = Color(0xFFFFF3E0);
-  static const Color resetText = Color(0xFFB45309);
-  static const Color sounderTint = Color(0xFFE8F0FE);
-  static const Color sounderText = Color(0xFF1D4ED8);
-  static const Color connectTint = Color(0xFFE6F6EC);
-  static const Color connectText = Color(0xFF15803D);
-  static const Color fogButton = Color(0xFFC62828);
+  /// Card actions besides TRIGGER FOGGER: one quiet neutral.
+  static const Color actionNeutral = Color(0xFFF1F2F4);
+  static const Color actionNeutralText = Color(0xFF1F2937);
 
-  /// IP / 4G tags on the card.
-  static const Color ipTint = Color(0xFFE8F0FE);
-  static const Color ipText = Color(0xFF1D4ED8);
-  static const Color g4Tint = Color(0xFFF3E8FF);
-  static const Color g4Text = Color(0xFF7E22CE);
   static const Color fuscousGray = Color(0xFF4D4A44);
 }

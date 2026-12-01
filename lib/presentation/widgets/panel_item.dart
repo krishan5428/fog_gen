@@ -70,25 +70,17 @@ class PanelCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              panelData.siteName.toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Montserrat',
-                                color: AppColors.colorAccent,
-                                fontSize: fontSize * 1.15,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _TypeTag(text: _isFourG ? '4G' : 'IP'),
-                        ],
+                      Text(
+                        panelData.siteName.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          color: AppColors.colorAccent,
+                          fontSize: fontSize * 1.15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.3,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -763,7 +755,7 @@ class PanelCard extends StatelessWidget {
 enum _Tone { reset, fog, sounder, connect }
 
 /// Card action: text only, same size everywhere, each with its own colour.
-/// TRIGGER FOGGER is the solid red main action; the others are tinted.
+/// TRIGGER FOGGER is the solid brand-red main action; the others are neutral.
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.text,
@@ -777,19 +769,17 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = switch (tone) {
-      _Tone.fog => (AppColors.fogButton, Colors.white),
-      _Tone.reset => (AppColors.resetTint, AppColors.resetText),
-      _Tone.sounder => (AppColors.sounderTint, AppColors.sounderText),
-      _Tone.connect => (AppColors.connectTint, AppColors.connectText),
-    };
+    // One accent: TRIGGER FOGGER in brand red; the rest share one neutral.
+    final (bg, fg) = tone == _Tone.fog
+        ? (AppColors.brandRed, Colors.white)
+        : (AppColors.actionNeutral, AppColors.actionNeutralText);
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: bg,
         foregroundColor: fg,
         elevation: 0,
-        shadowColor: AppColors.fogButton.withValues(alpha: 0.4),
+        shadowColor: AppColors.brandRed.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         minimumSize: const Size.fromHeight(44),
         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -801,34 +791,6 @@ class _ActionButton extends StatelessWidget {
           fontFamily: 'Montserrat',
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.4,
-        ),
-      ),
-    );
-  }
-}
-
-/// Small text label next to the site name: how the panel connects.
-class _TypeTag extends StatelessWidget {
-  const _TypeTag({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: text == '4G' ? AppColors.g4Tint : AppColors.ipTint,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontSize: 10.5,
-          fontWeight: FontWeight.w800,
-          color: text == '4G' ? AppColors.g4Text : AppColors.ipText,
           letterSpacing: 0.4,
         ),
       ),

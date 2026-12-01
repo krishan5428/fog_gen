@@ -134,7 +134,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final spacingBwtView = Responsive.spacingBwtView(context);
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.pageBackground,
       appBar: CustomAppBar(
         pageName: 'Profile',
         isFilter: false,

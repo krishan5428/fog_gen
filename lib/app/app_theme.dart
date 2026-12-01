@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../constants/app_colors.dart';
+
 class AppTheme {
   static ThemeData get lightTheme {
     final baseTheme = ThemeData.light();
 
     return ThemeData(
       fontFamily: 'Montserrat',
+      // Grey page under the white floating app bar (see CustomAppBar).
+      scaffoldBackgroundColor: AppColors.pageBackground,
       textTheme: baseTheme.textTheme.copyWith(
         bodyLarge: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
         bodyMedium: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../constants/app_colors.dart';
 
+/// The app bar on every page: a white rounded bar floating above the grey
+/// page — menu (dashboard) or back, the logo in a dark tile, the page name,
+/// and the page's own actions on the right. Not an [AppBar].
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String pageName;
   final bool isFilter;
@@ -10,8 +12,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onFilterTap;
   final VoidCallback? onMoreTaps;
   final bool isProfile;
-  final List<Widget>?
-  extraActions; // Added to support custom actions like Network Badge
+
+  /// Page actions shown on the right (refresh, export, notifications…).
+  final List<Widget>? extraActions;
 
   const CustomAppBar({
     super.key,
@@ -22,86 +25,99 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onFilterTap,
     this.onMoreTaps,
     this.isProfile = false,
-    this.extraActions, // Added constructor parameter
+    this.extraActions,
   });
 
+  static const Color ink = Color(0xFF17171A);
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(74);
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
-      iconTheme: const IconThemeData(color: Colors.white),
-      backgroundColor: AppColors.colorPrimary,
-      elevation: 0,
-      centerTitle: false, // Ensure title stays left aligned
-      automaticallyImplyLeading: false,
-
-      systemOverlayStyle: const SystemUiOverlayStyle(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark, // iOS
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
-
-      leading: isDash
-          ? IconButton(
-              icon: const Icon(Icons.menu, color: Colors.white),
-              onPressed: () => Scaffold.of(context).openDrawer(),
-              tooltip: 'Menu',
-            )
-          : IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new,
-                color: Colors.white,
-                size: 20,
-              ),
-              onPressed: onBack ?? () => Navigator.pop(context),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          child: Container(
+            key: const ValueKey('app-bar'),
+            height: 62,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
               color: Colors.white,
-              tooltip: 'Back',
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x12000000),
+                  blurRadius: 16,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
-      title: Row(
-        mainAxisSize: MainAxisSize.min, // Wrap content
-        children: [
-          Image.asset(
-            'assets/images/logo.png',
-            width: 70,
-            height: 35,
-            fit: BoxFit.contain,
-          ),
-          const SizedBox(width: 10),
-          Container(width: 1, height: 25, color: Colors.white24),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              pageName,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                fontFamily: 'Montserrat',
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
+            child: Row(
+              children: [
+                isDash
+                    ? IconButton(
+                        icon: const Icon(Icons.menu, color: ink, size: 22),
+                        onPressed: () => Scaffold.of(context).openDrawer(),
+                        tooltip: 'Menu',
+                      )
+                    : IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new,
+                          color: ink,
+                          size: 18,
+                        ),
+                        onPressed: onBack ?? () => Navigator.pop(context),
+                        tooltip: 'Back',
+                      ),
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: ink,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 30,
+                    height: 26,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    pageName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: ink,
+                    ),
+                  ),
+                ),
+                if (isProfile)
+                  IconButton(
+                    onPressed: onMoreTaps,
+                    icon: const Icon(Icons.more_vert, color: ink),
+                    tooltip: 'More',
+                  ),
+                if (extraActions != null) ...extraActions!,
+              ],
             ),
           ),
-        ],
+        ),
       ),
-
-      actions: [
-        // if (isFilter)
-        //   IconButton(
-        //     onPressed: onFilterTap,
-        //     icon: const Icon(Icons.filter_list, color: Colors.white),
-        //     tooltip: 'Filter',
-        //   ),
-        if (isProfile)
-          IconButton(
-            onPressed: onMoreTaps,
-            icon: const Icon(Icons.more_vert, color: Colors.white),
-            tooltip: 'More',
-          ),
-        // Insert extra actions here (like the network badge)
-        if (extraActions != null) ...extraActions!,
-      ],
     );
   }
 }

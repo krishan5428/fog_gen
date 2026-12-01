@@ -624,7 +624,7 @@ class _MainViewState extends State<_MainView> {
           ).onUserInteraction();
         },
         child: Scaffold(
-          backgroundColor: AppColors.white,
+          backgroundColor: AppColors.pageBackground,
           appBar: CustomAppBar(
             pageName: 'Dashboard',
             isFilter: false,

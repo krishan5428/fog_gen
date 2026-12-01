@@ -68,7 +68,7 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.pageBackground,
         appBar: CustomAppBar(
           pageName: 'Add Device Details',
           isFilter: false,

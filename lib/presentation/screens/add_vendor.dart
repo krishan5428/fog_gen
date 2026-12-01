@@ -209,7 +209,7 @@ class _AddVendorPageState extends State<AddVendorUI> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.pageBackground,
         appBar: CustomAppBar(
           pageName: 'Add Vendor',
           isFilter: false,

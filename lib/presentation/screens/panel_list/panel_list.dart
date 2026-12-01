@@ -4,15 +4,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
-import '../../../constants/app_colors.dart';
 import '../../../utils/responsive.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../cubit/panel/panel_cubit.dart';
 import '../../dialog/panel_type.dart';
 import '../../dialog/progress.dart';
+import '../../widgets/app_bar.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/panel_item.dart';
+import '../../../core/data/pojo/panel_data.dart';
+import '../../../utils/navigation.dart';
+import '../logs/logs_screen.dart';
 import 'panel_list_view_model.dart';
 
 class PanelListPage extends StatelessWidget {
@@ -65,38 +68,63 @@ class _PanelListUIState extends State<PanelListUI> {
     final spacing = Responsive.spacingBwtView(context);
     final viewModel = context.watch<PanelListViewModel>();
 
-    final topInset = MediaQuery.of(context).padding.top;
-    final headerHeight = topInset + _Header.bodyHeight;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.homeBackground,
+        backgroundColor: _N.page,
         drawer: const AppDrawer(),
-        // Always reachable, whatever the list length.
-        // White all the way down (under the home indicator too).
+        appBar: CustomAppBar(
+          pageName: 'Home',
+          isFilter: false,
+          isDash: true,
+          extraActions: [
+            IconButton(
+              icon: const Icon(
+                Icons.notifications_none_rounded,
+                color: CustomAppBar.ink,
+                size: 24,
+              ),
+              tooltip: 'Notifications',
+              onPressed: () =>
+                  _showEventHistory(context, viewModel.filteredPanelList),
+            ),
+          ],
+        ),
+        // Always reachable, whatever the list length; white to the bottom.
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
             color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x0F000000),
-                blurRadius: 10,
-                offset: Offset(0, -2),
-              ),
-            ],
+            border: Border(top: BorderSide(color: _N.hairline)),
           ),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: _GradientButton(
-                text: 'ADD NEW PANEL',
-                onPressed: () => _showPanelTypeDialog(context),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: SizedBox(
+                height: 48,
+                child: FilledButton(
+                  onPressed: () => _showPanelTypeDialog(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _N.ink,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Add new panel',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -132,30 +160,7 @@ class _PanelListUIState extends State<PanelListUI> {
               );
             }
           },
-          // Dark header behind the top of the list; cards scroll over it.
-          child: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: _Header(
-                  height: headerHeight,
-                  topInset: topInset,
-                  panelCount: viewModel.filteredPanelList.length,
-                ),
-              ),
-              // The list starts where the cards overlap the header, so the
-              // header (menu) above it stays tappable.
-              Positioned(
-                top: headerHeight - _Header.overlap,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: _buildContent(context, viewModel, spacing, listTop: 0),
-              ),
-            ],
-          ),
+          child: _buildContent(context, viewModel, spacing),
         ),
       ),
     );
@@ -172,9 +177,8 @@ class _PanelListUIState extends State<PanelListUI> {
   Widget _buildContent(
     BuildContext context,
     PanelListViewModel vm,
-    double spacing, {
-    required double listTop,
-  }) {
+    double spacing,
+  ) {
     // 1. Handle Failure
     if (vm.loadFailed) {
       return RefreshIndicator(
@@ -225,18 +229,20 @@ class _PanelListUIState extends State<PanelListUI> {
                     const Text(
                       'No panels yet',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.colorAccent,
+                        fontFamily: 'Montserrat',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: _N.ink,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Tap ADD NEW PANEL below to add your first FogShield device.',
+                      'Tap "Add new panel" below to add your first FogShield device.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
+                        fontFamily: 'Montserrat',
                         fontSize: 13,
-                        color: Colors.grey.shade600,
+                        color: _N.muted,
                       ),
                     ),
                   ],
@@ -251,10 +257,10 @@ class _PanelListUIState extends State<PanelListUI> {
     // 3. Handle Main Content
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      color: AppColors.colorPrimary,
+      color: _N.ink,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16, listTop, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         children: [
           ...vm.filteredPanelList.map((panel) => PanelCard(panelData: panel)),
         ],
@@ -267,163 +273,109 @@ class _PanelListUIState extends State<PanelListUI> {
   }
 }
 
-/// Modern header in place of an app bar: one gradient block from under the
-/// status bar — menu, logo and "Home" on top, then "Your Panels" and the
-/// panel count. Cards overlap its rounded bottom by [overlap].
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.height,
-    required this.topInset,
-    required this.panelCount,
-  });
-
-  final double height;
-  final double topInset;
-  final int panelCount;
-
-  /// Height below the status bar.
-  static const double bodyHeight = 164;
-  static const double overlap = 30;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      padding: EdgeInsets.fromLTRB(8, topInset + 4, 20, 0),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: AppColors.homeGradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.menu, color: Colors.white),
-                onPressed: () => Scaffold.of(context).openDrawer(),
-                tooltip: 'Menu',
-              ),
-              Image.asset(
-                'assets/images/logo.png',
-                width: 56,
-                height: 30,
-                fit: BoxFit.contain,
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'Home',
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 12, top: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Text(
-                  'Your Panels',
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.brandRed.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    panelCount == 1 ? '1 panel' : '$panelCount panels',
-                    style: const TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+/// Design N colours (minimal: greys + one brand accent).
+class _N {
+  static const page = Color(0xFFF7F7F8);
+  static const ink = Color(0xFF17171A);
+  static const muted = Color(0xFF6B7280);
+  static const hairline = Color(0xFFECECEC);
 }
 
-/// Full-width button in the header gradient (ADD NEW PANEL).
-class _GradientButton extends StatelessWidget {
-  const _GradientButton({required this.text, required this.onPressed});
-
-  final String text;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: AppColors.homeGradient),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.brandRedDark.withValues(alpha: 0.18),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onPressed,
-          child: SizedBox(
-            height: 50,
-            child: Center(
-              child: Text(
-                text,
-                style: const TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  letterSpacing: 0.8,
-                ),
+/// Bell → "Event history": pick a panel to open its alert log (LogsScreen).
+void _showEventHistory(BuildContext context, List<PanelData> panels) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Event history',
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: _N.ink,
               ),
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              panels.isEmpty
+                  ? 'No panels yet.'
+                  : 'Choose a panel to see its alerts.',
+              style: const TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 13,
+                color: _N.muted,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final p in panels)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        key: const ValueKey('history-panel'),
+                        color: const Color(0xFFF4F5F7),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            Navigator.pop(sheetContext);
+                            CustomNavigation.instance.push(
+                              context: context,
+                              screen: LogsScreen(panelData: p),
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.siteName.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontFamily: 'Montserrat',
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: _N.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  p.panelName,
+                                  style: const TextStyle(
+                                    fontFamily: 'Montserrat',
+                                    fontSize: 12,
+                                    color: _N.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
