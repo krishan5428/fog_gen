@@ -63,7 +63,15 @@ Last updated: 2026-12-01.
 
 ## 4. App
 
-- [ ] **Bell has no unread count.** Needs the server to track read alerts.
+- [ ] **Panel share and admin-transfer invites in the bell.** In FireNex the
+  bell list shows only these invites (accept / reject). FogShield has no panel
+  sharing yet, so this waits for that feature.
+- [ ] **Bell notifications are kept only on the phone.** The list (newest 100
+  per user) lives on the device, so a new phone or a reinstall starts empty.
+  Fix: a server endpoint that returns the user's last 100 alerts, and the bell
+  reads from it.
+- [ ] **iPhone, app closed:** iOS shows the push itself, and it joins the bell
+  list only when the user taps it to open the app. Same fix as above.
 - [ ] **`edit_panel.dart` is no longer used** (the details page edits in place).
   Remove it.
 - [ ] **Version:** changes after `v2.0.0` need a bump (e.g. `2.0.1+16`) before
@@ -76,6 +84,8 @@ Last updated: 2026-12-01.
 - [ ] SR1 alert end to end, and AMS forwarding.
 - [ ] Add an MG4I (IP) panel on real hardware.
 - [ ] Quick actions on the new cards, on both an IP and a G4 panel.
+- [ ] Bell notifications: send an event from a device with the app open, in
+  the background and closed; check the count and the list (Android and iPhone).
 
 ## 6. Housekeeping
 
