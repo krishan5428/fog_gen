@@ -19,14 +19,25 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
+/// The longest the splash stays up. It moves on earlier if the video ends.
+/// A timer, not the video position, decides: if the video can't load, the
+/// app still starts.
+const Duration maxSplashDuration = Duration(seconds: 2);
+
 class _SplashScreenState extends State<SplashScreen> {
   late VideoPlayerController _controller;
   bool _navigated = false;
-  final Duration maxSplashDuration = const Duration(seconds: 6);
+  Timer? _maxTimer;
+
+  /// Read while the video plays, so moving on doesn't wait for it.
+  late final Future<bool> _isLoggedIn = SharedPreferenceHelper.getLoginState();
 
   @override
   void initState() {
     super.initState();
+    _maxTimer = Timer(maxSplashDuration, _goNext);
+    // Start reading the login state now.
+    unawaited(_isLoggedIn);
 
     // 1. Initialize Firebase Listeners and Notification Channels
     // initializeFirebaseAndNotifications(
@@ -38,23 +49,38 @@ class _SplashScreenState extends State<SplashScreen> {
     // );
 
     _controller = VideoPlayerController.asset('assets/images/logo_video.mp4')
-      ..initialize().then((_) {
-        setState(() {});
-        _controller.play();
-      });
+      ..initialize()
+          .then((_) {
+            if (!mounted) return;
+            setState(() {});
+            _controller.play();
+          })
+          .catchError((Object e) {
+            // No video: the black splash stays until the timer moves on.
+            debugPrint('Splash video failed to load: $e');
+          });
 
     _controller.addListener(_videoListener);
   }
 
   void _videoListener() {
-    if (_controller.value.position >= maxSplashDuration && !_navigated) {
-      _navigated = true;
-      _navigateNext();
+    final v = _controller.value;
+    if (v.isInitialized &&
+        v.duration > Duration.zero &&
+        v.position >= v.duration) {
+      _goNext();
     }
   }
 
+  void _goNext() {
+    if (_navigated) return;
+    _navigated = true;
+    _maxTimer?.cancel();
+    _navigateNext();
+  }
+
   Future<void> _navigateNext() async {
-    bool isLoggedIn = await SharedPreferenceHelper.getLoginState();
+    bool isLoggedIn = await _isLoggedIn;
 
     // 🆕 NEW: Sync Token if already logged in
     if (isLoggedIn) {
@@ -180,6 +206,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   void dispose() {
+    _maxTimer?.cancel();
     _controller.removeListener(_videoListener);
     _controller.dispose();
     super.dispose();
