@@ -4,7 +4,35 @@ Open issues found so far, most important first. Each one is a separate piece of
 work under [WORKING_WITH_CLAUDE.md](WORKING_WITH_CLAUDE.md): plan → tests → fix →
 live check. Tick the box and add the commit when it is done.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-10.
+
+## 0. Server deploy — Phase 2 login (planned 2026-12-10, afternoon)
+
+Commits `fb1ce9c` (SQL) and `1ec4b15` (PHP) are pushed but not on the
+server yet. Do the steps **in this order**. If the SQL is missing, login
+breaks; if `jwt_secret` is missing, login returns 500.
+
+- [ ] **Backup** the current `app_services/fogshield/` folder on the server
+  and the `tbl_fogshield_users` / `tbl_fogshield_device_tokens` tables.
+- [ ] **Run SQL** on `SecuricoApp`: `sql/001_create_tables.sql`, then
+  `sql/005_sessions_and_audit.sql`. Both are safe to re-run. The check
+  `SELECT` at the end must list the new columns and tables.
+  - Before 005: check that no row has `password` NULL, and that the column
+    is not `VARCHAR(MAX)` (005 turns it into `VARCHAR(255) NOT NULL`).
+- [ ] **Set `jwt_secret`** in the server's `fogshield/config.php` (32+
+  chars): `php -r "echo bin2hex(random_bytes(32));"`. Never commit it.
+- [ ] **Upload PHP** to `app_services/fogshield/`: new `auth.php`,
+  `refresh_device_token.php`; changed `login.php`, `logout.php`,
+  `get_panels.php`, `add_panel.php`, `update_panel.php`, `delete_panel.php`,
+  `fetch_logs.php`, `add_vendor.php`, `get_vendors.php`, `del_vendor.php`,
+  `update_user.php`, `del_user.php`.
+- [ ] **Live check:**
+  - Old app: login, panel list, logout still work (fallback to `usr_id`).
+  - New app: login returns a `token`; panel list works; logout revokes it.
+  - 5 wrong passwords → 429 "Too many wrong passwords"; a row appears in
+    `tbl_fogshield_audit_log`.
+  - The fogshield log has no `ERROR: Could not issue session`.
+- [ ] **Then** release the new app build (commits `69a69f9`, `d20e320`).
 
 ## 1. Security (high)
 
