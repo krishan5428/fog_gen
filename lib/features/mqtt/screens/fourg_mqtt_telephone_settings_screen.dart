@@ -518,9 +518,7 @@ class _FourGMqttTelephoneSettingsScreenState
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: AppPalette.ink,
-                      ),
+                      borderSide: const BorderSide(color: AppPalette.ink),
                     ),
                   ),
                 ),
@@ -555,9 +553,7 @@ class _FourGMqttTelephoneSettingsScreenState
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: AppPalette.ink,
-                      ),
+                      borderSide: const BorderSide(color: AppPalette.ink),
                     ),
                   ),
                 ),

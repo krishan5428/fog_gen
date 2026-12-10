@@ -246,8 +246,7 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
                                       icon: const Icon(Icons.upload, size: 18),
                                       label: const Text("UPDATE"),
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor:
-                                            AppPalette.ink,
+                                        backgroundColor: AppPalette.ink,
                                         foregroundColor: Colors.white,
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 14,

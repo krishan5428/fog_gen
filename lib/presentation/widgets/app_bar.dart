@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
-
 /// The app bar on every page: the dark FogShield bar (as before the
 /// redesign) — menu (dashboard) or back, the logo, a thin divider, the page
 /// name, and the page's own actions on the right.

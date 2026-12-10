@@ -370,9 +370,7 @@ class _MainViewState extends State<_MainView> {
               ? 'The panel has been activated.'
               : 'The panel has been deactivated.',
           alignment: Alignment.center,
-          primaryColor: isActivated
-              ? AppPalette.success
-              : AppPalette.warning,
+          primaryColor: isActivated ? AppPalette.success : AppPalette.warning,
           icon: isActivated ? Icons.security : Icons.lock_open,
         );
         break;

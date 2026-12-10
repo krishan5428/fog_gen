@@ -52,11 +52,7 @@ Future<void> _showPermissionDeniedDialog(BuildContext context) {
       ),
       title: const Row(
         children: [
-          Icon(
-            Icons.camera_alt_outlined,
-            color: AppPalette.ink,
-            size: 20,
-          ),
+          Icon(Icons.camera_alt_outlined, color: AppPalette.ink, size: 20),
           SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -74,7 +70,10 @@ Future<void> _showPermissionDeniedDialog(BuildContext context) {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancel', style: TextStyle(color: AppPalette.muted)),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(color: AppPalette.muted),
+          ),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -338,7 +337,10 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
               detail == null || detail.isEmpty
                   ? 'Camera could not be started.\nPlease close and try again, or type the IMEI manually.'
                   : detail,
-              style: const TextStyle(color: AppPalette.onInkMuted, fontSize: 13),
+              style: const TextStyle(
+                color: AppPalette.onInkMuted,
+                fontSize: 13,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

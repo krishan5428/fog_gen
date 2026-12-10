@@ -69,7 +69,8 @@ class _FogShieldAppState extends State<FogShieldApp> {
     if (_handlingUnauthorized) return;
     _handlingUnauthorized = true;
     try {
-      final hasToken = (await SharedPreferenceHelper.getToken())?.isNotEmpty == true;
+      final hasToken =
+          (await SharedPreferenceHelper.getToken())?.isNotEmpty == true;
       final isLoggedIn = await SharedPreferenceHelper.getLoginState();
       if (!hasToken && !isLoggedIn) return;
 

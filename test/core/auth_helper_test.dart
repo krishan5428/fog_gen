@@ -130,23 +130,26 @@ void main() {
     expect(await SharedPreferenceHelper.getUserId(), 1);
   });
 
-  test('auth token and user_data are kept in secure storage, not plain prefs', () async {
-    await SharedPreferenceHelper.saveToken('jwt-123');
-    expect(await SharedPreferenceHelper.getToken(), 'jwt-123');
+  test(
+    'auth token and user_data are kept in secure storage, not plain prefs',
+    () async {
+      await SharedPreferenceHelper.saveToken('jwt-123');
+      expect(await SharedPreferenceHelper.getToken(), 'jwt-123');
 
-    await SharedPreferenceHelper.saveUserData(
-      UserData.fromJson({'usr_id': 9, 'name': 'Secure User'}),
-    );
-    expect((await SharedPreferenceHelper.getUserData())!.name, 'Secure User');
+      await SharedPreferenceHelper.saveUserData(
+        UserData.fromJson({'usr_id': 9, 'name': 'Secure User'}),
+      );
+      expect((await SharedPreferenceHelper.getUserData())!.name, 'Secure User');
 
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('user_data'), isNull);
-    expect(prefs.getString('auth_token'), isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('user_data'), isNull);
+      expect(prefs.getString('auth_token'), isNull);
 
-    await SharedPreferenceHelper.clearLoginState();
-    expect(await SharedPreferenceHelper.getToken(), isNull);
-    expect(await SharedPreferenceHelper.getUserData(), isNull);
-  });
+      await SharedPreferenceHelper.clearLoginState();
+      expect(await SharedPreferenceHelper.getToken(), isNull);
+      expect(await SharedPreferenceHelper.getUserData(), isNull);
+    },
+  );
 
   test(
     'legacy user_data in plain SharedPreferences migrates to secure storage on read',

@@ -284,10 +284,7 @@ class _FourGMqttZoneMappingsScreenState
         child: DropdownButton<int>(
           value: _selectedIndex,
           isExpanded: true,
-          icon: const Icon(
-            Icons.keyboard_arrow_down,
-            color: AppPalette.ink,
-          ),
+          icon: const Icon(Icons.keyboard_arrow_down, color: AppPalette.ink),
           style: TextStyle(
             fontFamily: 'Montserrat',
             fontWeight: FontWeight.w600,

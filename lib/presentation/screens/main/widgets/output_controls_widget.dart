@@ -55,9 +55,7 @@ class OutputControlsWidget extends StatelessWidget {
               },
             ),
             TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: AppPalette.ink,
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppPalette.ink),
               child: const Text(
                 "Confirm",
                 style: TextStyle(
@@ -120,11 +118,7 @@ class OutputControlsWidget extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(
-            color: AppPalette.shadow,
-            spreadRadius: 1,
-            blurRadius: 4,
-          ),
+          BoxShadow(color: AppPalette.shadow, spreadRadius: 1, blurRadius: 4),
         ],
       ),
       child: Column(

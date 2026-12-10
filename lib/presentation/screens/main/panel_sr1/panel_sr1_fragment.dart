@@ -108,9 +108,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
               },
             ),
             TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: AppPalette.ink,
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppPalette.ink),
               child: const Text(
                 "Confirm",
                 style: TextStyle(
@@ -411,9 +409,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                     "AM",
                     style: TextStyle(
                       fontFamily: 'Montserrat',
-                      color: viewModel.isAm
-                          ? AppPalette.ink
-                          : AppPalette.muted,
+                      color: viewModel.isAm ? AppPalette.ink : AppPalette.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),

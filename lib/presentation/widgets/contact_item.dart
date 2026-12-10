@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
-
 Widget buildContactItem(
   BuildContext context, {
   required IconData icon,

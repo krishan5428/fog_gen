@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
-
 class AutoOpenDialog extends StatefulWidget {
   const AutoOpenDialog({super.key});
 
@@ -51,10 +50,7 @@ class _AutoOpenDialogState extends State<AutoOpenDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text(
-            'Cancel',
-            style: TextStyle(color: AppPalette.ink),
-          ),
+          child: const Text('Cancel', style: TextStyle(color: AppPalette.ink)),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, true),

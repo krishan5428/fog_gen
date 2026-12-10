@@ -55,9 +55,7 @@ class InputControlsWidget extends StatelessWidget {
               },
             ),
             TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: AppPalette.ink,
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppPalette.ink),
               child: const Text(
                 "Confirm",
                 style: TextStyle(
@@ -88,11 +86,7 @@ class InputControlsWidget extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
-            BoxShadow(
-              color: AppPalette.shadow,
-              spreadRadius: 1,
-              blurRadius: 4,
-            ),
+            BoxShadow(color: AppPalette.shadow, spreadRadius: 1, blurRadius: 4),
           ],
         ),
         child: const Column(
@@ -142,11 +136,7 @@ class InputControlsWidget extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(
-            color: AppPalette.shadow,
-            spreadRadius: 1,
-            blurRadius: 4,
-          ),
+          BoxShadow(color: AppPalette.shadow, spreadRadius: 1, blurRadius: 4),
         ],
       ),
       child: Column(
@@ -240,9 +230,7 @@ class _MainsStatusIndicator extends StatelessWidget {
     }
 
     final bool isMainsOk = viewModel.isMainsOk;
-    final Color color = isMainsOk
-        ? AppPalette.success
-        : AppPalette.danger;
+    final Color color = isMainsOk ? AppPalette.success : AppPalette.danger;
     final String text = isMainsOk ? "ON" : "OFF";
 
     return Container(
