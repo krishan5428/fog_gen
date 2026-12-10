@@ -15,7 +15,9 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/panel_item.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../utils/navigation.dart';
+import '../logs/logs_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../../../core/notifications/push_tap.dart';
 import '../../../constants/app_colors.dart';
 import '../../../core/notifications/alert_inbox.dart';
 import 'panel_list_view_model.dart';
@@ -45,13 +47,46 @@ class _PanelListUIState extends State<PanelListUI> {
   Completer<void>? _refreshCompleter;
   bool _isSwipeRefreshing = false;
 
+  /// Some list is shown (maybe only the copy saved on the phone).
+  bool _listReady = false;
+
+  /// The server has answered (or failed), so a panel missing from the list
+  /// really isn't this user's.
+  bool _listFinal = false;
+
   @override
   void initState() {
     super.initState();
+    PushTap.changes.addListener(_openTappedPush);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // This uses the global PanelCubit found via context
       context.read<PanelListViewModel>().initialLoad(context);
     });
+  }
+
+  @override
+  void dispose() {
+    PushTap.changes.removeListener(_openTappedPush);
+    super.dispose();
+  }
+
+  /// Opens a tapped push: that panel's logs, or the Notifications list when
+  /// the panel isn't one of this user's. A panel missing from the phone's
+  /// saved copy (e.g. just added) waits for the server's list.
+  void _openTappedPush() {
+    if (!mounted || !_listReady) return;
+    final panelId = PushTap.pending;
+    if (panelId == null) return;
+    final panels = context.read<PanelListViewModel>().allPanels;
+    final panel = PushTap.find(panelId, panels);
+    if (panel == null && !_listFinal) return;
+    PushTap.take();
+    CustomNavigation.instance.push(
+      context: context,
+      screen: panel != null
+          ? LogsScreen(panelData: panel)
+          : NotificationsScreen(panels: panels),
+    );
   }
 
   Future<void> _onRefresh() async {
@@ -144,6 +179,9 @@ class _PanelListUIState extends State<PanelListUI> {
             if (state is GetPanelsSuccess) {
               vm.handleSuccess(context, state.panelsData);
               _completeRefresh();
+              _listReady = true;
+              if (state.fromServer) _listFinal = true;
+              _openTappedPush();
             } else if (state is GetPanelsFailure) {
               vm.handleFailure();
               _completeRefresh();
@@ -151,6 +189,9 @@ class _PanelListUIState extends State<PanelListUI> {
                 context,
                 'Something went wrong! Please try again.',
               );
+              _listReady = true;
+              _listFinal = true;
+              _openTappedPush();
             }
           },
           child: _buildContent(context, viewModel, spacing),

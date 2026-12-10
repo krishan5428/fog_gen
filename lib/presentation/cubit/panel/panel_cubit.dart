@@ -70,7 +70,7 @@ class PanelCubit extends Cubit<PanelState> {
 
       if (response.status) {
         await _cachePanels(response.panelsData);
-        await _emitCachedData();
+        await _emitCachedData(fromServer: true);
       } else {
         if (!hasCachedData) _loadFromCacheFallback();
       }
@@ -79,7 +79,7 @@ class PanelCubit extends Cubit<PanelState> {
     }
   }
 
-  Future<bool> _emitCachedData() async {
+  Future<bool> _emitCachedData({bool fromServer = false}) async {
     try {
       final cachedString = await SharedPreferenceHelper.getString(
         CACHED_PANELS_KEY,
@@ -92,7 +92,7 @@ class PanelCubit extends Cubit<PanelState> {
 
       final pendingAdds = await _getPendingList(PENDING_ADDS_KEY);
       final combined = [...pendingAdds, ...cachedList];
-      emit(GetPanelsSuccess(panelsData: combined));
+      emit(GetPanelsSuccess(panelsData: combined, fromServer: fromServer));
       return true;
     } catch (e) {
       if (kDebugMode) {

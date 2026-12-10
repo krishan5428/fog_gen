@@ -11,6 +11,7 @@ import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_service.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 import '../core/notifications/alert_inbox.dart'; // 1. Import this
+import '../core/notifications/push_tap.dart';
 
 import '../core/api/api_client.dart';
 import '../core/repo/user_repo.dart';
@@ -167,6 +168,8 @@ class _FogShieldAppState extends State<FogShieldApp> {
     debugPrint("🔔 Notification Clicked: ${message.data}");
     // iOS shows pushes itself, so a tapped one may not be saved yet.
     unawaited(AlertInbox.saveFromPush(message));
+    // Home opens the panel's logs once its list is loaded (UI-1.2).
+    PushTap.record(message.data);
   }
 
   @override

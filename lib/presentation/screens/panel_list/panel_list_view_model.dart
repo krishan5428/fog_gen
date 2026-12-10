@@ -15,6 +15,9 @@ class PanelListViewModel extends ChangeNotifier {
   List<PanelData> filteredPanelList = [];
   bool loadFailed = false;
 
+  /// Every panel of the user, whatever the filter.
+  List<PanelData> get allPanels => List.unmodifiable(_allPanels);
+
   // -- Initialization Logic --
 
   Future<void> initialLoad(BuildContext context) async {

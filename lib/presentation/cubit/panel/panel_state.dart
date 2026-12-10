@@ -28,10 +28,14 @@ class AddPanelFailure extends PanelState {
 
 class GetPanelsSuccess extends PanelState {
   final List<PanelData> panelsData;
-  GetPanelsSuccess({required this.panelsData});
+
+  /// true = the server's answer; false = the copy saved on the phone (shown
+  /// first, may be out of date).
+  final bool fromServer;
+  GetPanelsSuccess({required this.panelsData, this.fromServer = false});
 
   @override
-  List<Object?> get props => [panelsData];
+  List<Object?> get props => [panelsData, fromServer];
 }
 
 class GetPanelsFailure extends PanelState {
