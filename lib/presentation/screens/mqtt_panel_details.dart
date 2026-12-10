@@ -13,7 +13,6 @@ import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
 import '../cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
-import 'panel_list/panel_list.dart';
 import '../cubit/mappings/panel_sim_number_cubit.dart';
 import '../cubit/mappings/site_cubit.dart';
 import '../../core/data/pojo/user_data.dart';
@@ -389,13 +388,10 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
           await showInfoDialog(
             context: context,
             message: "The Device has been reset.",
-            onOk: () {
-              CustomNavigation.instance.pushReplace(
-                context: context,
-                screen: const PanelListPage(),
-              );
-            },
           );
+          // Back to Home, which reloads the list itself (PanelCubit fetches
+          // again after a delete).
+          if (context.mounted) Navigator.of(context).pop(true);
         } else if (state is DeletePanelsFailure) {
           ProgressDialog.dismiss(context);
           _showToast(

@@ -7,7 +7,6 @@ import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_fragme
 import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_viewmodel.dart';
 import 'package:fog_gen_new/presentation/screens/main/widgets/input_controls_widget.dart';
 import 'package:fog_gen_new/presentation/screens/main/widgets/output_controls_widget.dart';
-import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:logger/logger.dart';
 import 'package:provider/provider.dart';
@@ -591,29 +590,27 @@ class _MainViewState extends State<_MainView> {
     );
   }
 
+  /// Closes the panel connection, then goes back to the screen that opened
+  /// this one (Home), which keeps its list and scroll position.
+  void _leave(BuildContext context) {
+    final vm = Provider.of<MainViewModel>(context, listen: false);
+    final wasConnected = vm.isConnected;
+    vm.disconnect();
+    if (wasConnected) {
+      vm.socketRepository.stopAllActivity();
+    }
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<MainViewModel>();
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, _) async {
+      onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        final vm = Provider.of<MainViewModel>(context, listen: false);
-
-        if (viewModel.isConnected) {
-          vm.disconnect();
-          vm.socketRepository.stopAllActivity();
-        }
-
-        if (Navigator.canPop(context)) {
-          Navigator.pop(context);
-        }
-
-        CustomNavigation.instance.pushReplace(
-          context: context,
-          screen: PanelListPage(),
-        );
+        _leave(context);
       },
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
@@ -630,15 +627,7 @@ class _MainViewState extends State<_MainView> {
             isFilter: false,
             isDash: false,
             isProfile: false,
-            onBack: () {
-              final vm = Provider.of<MainViewModel>(context, listen: false);
-              vm.disconnect();
-
-              CustomNavigation.instance.pushReplace(
-                context: context,
-                screen: PanelListPage(),
-              );
-            },
+            onBack: () => _leave(context),
           ),
           body: Column(
             children: [

@@ -15,7 +15,6 @@ import '../../dialog/ok_dialog.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/custom_button.dart';
 import '../more_settings/more_settings.dart';
-import '../panel_list/panel_list.dart';
 import 'panel_details_view_model.dart';
 
 /// IP panel (MG4I, older FogShield) details, laid out like the G4 details
@@ -193,13 +192,10 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
           await showInfoDialog(
             context: context,
             message: "The device has been removed.",
-            onOk: () {
-              CustomNavigation.instance.pushReplace(
-                context: context,
-                screen: const PanelListPage(),
-              );
-            },
           );
+          // Back to Home, which reloads the list itself (PanelCubit fetches
+          // again after a delete).
+          if (context.mounted) Navigator.of(context).pop(true);
         } else if (state is DeletePanelsFailure) {
           SnackBarHelper.showSnackBar(
             context,

@@ -6,13 +6,11 @@ import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/dialog/progress_with_message.dart';
-import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
 import 'package:fog_gen_new/presentation/widgets/custom_text_field.dart';
 import 'package:provider/provider.dart';
 
 import '../../../constants/app_colors.dart';
-import '../../../utils/navigation.dart';
 import '../../../utils/responsive.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../cubit/panel/panel_cubit.dart';
@@ -60,10 +58,9 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
         if (state is AddPanelSuccess) {
           ProgressDialog.dismiss(context);
           SnackBarHelper.showSnackBar(context, "Panel added successfully");
-          CustomNavigation.instance.pushReplace(
-            context: context,
-            screen: const PanelListPage(),
-          );
+          // Back to Home, which reloads the list itself (PanelCubit fetches
+          // again after an add).
+          Navigator.of(context).pop(true);
         } else if (state is AddPanelFailure) {
           ProgressDialog.dismiss(context);
           SnackBarHelper.showSnackBar(context, "Error: while adding panel");
@@ -76,12 +73,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
           isFilter: false,
           isDash: false,
           isProfile: false,
-          onBack: () {
-            CustomNavigation.instance.pushReplace(
-              context: context,
-              screen: const PanelListPage(),
-            );
-          },
+          onBack: () => Navigator.of(context).pop(),
         ),
         body: Column(
           children: [

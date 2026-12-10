@@ -483,7 +483,9 @@ class PanelCard extends StatelessWidget {
   }
 
   void onExtendedButtonClicked(BuildContext context, PanelData panelData) {
-    CustomNavigation.instance.pushReplace(
+    // push (not replace): Home stays underneath, so back returns to it with
+    // the same list and scroll position.
+    CustomNavigation.instance.push(
       context: context,
       screen: MainScreen(panelData: panelData),
     );
