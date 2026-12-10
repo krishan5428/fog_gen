@@ -19,6 +19,7 @@ import '../cubit/user/user_cubit.dart';
 import '../dialog/forgot_password_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/custom_button.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -53,12 +54,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (settings.authorizationStatus == AuthorizationStatus.authorized) {
           fcmToken = await messaging.getToken();
-          debugPrint("FCM token: $fcmToken");
+          AppLogger.d("FCM token received (${fcmToken?.length ?? 0} chars)");
         } else {
-          debugPrint("User declined or has not accepted permission");
+          AppLogger.d("User declined or has not accepted permission");
         }
       } catch (e) {
-        debugPrint("Failed to get FCM token: $e");
+        AppLogger.w("Failed to get FCM token: $e");
       }
       if (context.mounted) {
         context.read<UserCubit>().login(mobile, pass, fcmToken ?? "");
@@ -104,7 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
               _passwordController.text.trim(),
             );
 
-            debugPrint('loginUserId: ${user.usrId}');
+            AppLogger.d('loginUserId: ${user.usrId}');
 
             // As FireNex: no vendor yet → vendor setup first. With a vendor,
             // cache it for the vendor profile screen, then the panel list.
@@ -127,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 );
               }
             } catch (e) {
-              debugPrint('Vendor fetch after login failed: $e');
+              AppLogger.w('Vendor fetch after login failed: $e');
             }
             if (!context.mounted) return;
             ProgressDialog.dismiss(context);

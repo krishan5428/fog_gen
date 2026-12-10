@@ -5,6 +5,7 @@ import 'dart:convert';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/responses/socket_repository.dart';
 import '../../../core/utils/application_class.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 enum AlertType {
   disabled(0, "Disable"),
@@ -166,7 +167,7 @@ class TelephoneNoSettingsViewModel extends ChangeNotifier {
 
   /// Returns false when [data] isn't a complete 018 read reply.
   bool _parseReadResponse(String data) {
-    debugPrint("telephone number response: $data");
+    AppLogger.d("telephone number response: $data");
     if (!data.startsWith("S*018#") || !data.endsWith("*E")) {
       log.w("Invalid telephone data format: $data");
       return false;

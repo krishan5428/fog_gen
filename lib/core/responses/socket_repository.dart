@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:collection';
-import 'package:flutter/cupertino.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
 import 'package:logger/logger.dart';
 
 import '../../core/utils/application_class.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class SocketRepository {
   final _app = Application();
@@ -243,7 +243,7 @@ class SocketRepository {
       );
     }
 
-    debugPrint(
+    AppLogger.d(
       "[Disconnect] Initiating disconnect sequence. Targets=${targets.length}",
     );
 
@@ -251,7 +251,7 @@ class SocketRepository {
     for (final t in targets) {
       Socket? socket;
       try {
-        debugPrint(
+        AppLogger.d(
           "[Disconnect] Attempting → ${t.isStatic ? 'STATIC' : 'LOCAL'} (${t.ip}:${t.port})",
         );
 
@@ -262,14 +262,14 @@ class SocketRepository {
         );
 
         final packet = Packets.disconnectPacket();
-        debugPrint("[Disconnect] Sending packet → $packet");
+        AppLogger.d("[Disconnect] Sending packet → $packet");
 
         // FIX: Wrap write in try-catch to prevent crash if socket closes immediately
         try {
           socket.write(packet);
           await socket.flush();
         } catch (writeError) {
-          debugPrint("[Disconnect] Write failed (Broken Pipe?): $writeError");
+          AppLogger.w("[Disconnect] Write failed (Broken Pipe?): $writeError");
           socket.destroy();
           continue; // Try next target
         }
@@ -277,20 +277,20 @@ class SocketRepository {
         // FIX: Give a tiny delay for bytes to hit the wire before destroying
         await Future.delayed(const Duration(milliseconds: 50));
 
-        debugPrint(
+        AppLogger.d(
           "[Disconnect] Disconnect packet sent successfully → ${t.ip}:${t.port}",
         );
         socket.destroy();
         return; // Success, exit
       } catch (e) {
-        debugPrint(
+        AppLogger.w(
           "[Disconnect] Failed for ${t.isStatic ? 'STATIC' : 'LOCAL'} (${t.ip}:${t.port}) → $e",
         );
         socket?.destroy();
       }
     }
 
-    debugPrint("[Disconnect] All disconnect attempts failed.");
+    AppLogger.w("[Disconnect] All disconnect attempts failed.");
   }
 
   // ================================

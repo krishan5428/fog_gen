@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart'; // For debugPrint
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
 import '../api/web_url_constants.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class LogsService {
   final Dio _dio = ApiClient.dio;
@@ -56,20 +56,20 @@ class LogsService {
         _cacheLogs(cacheKey, logs);
         return logs;
       } else {
-        debugPrint(
+        AppLogger.w(
           "⚠️ API returned status false or error: ${response.data['msg']}",
         );
         return [];
       }
     } catch (e) {
       if (e is DioException) {
-        debugPrint("❌ DIO ERROR: ${e.response?.statusCode} - ${e.message}");
-        debugPrint("❌ RESPONSE: ${e.response?.data}");
+        AppLogger.w("❌ DIO ERROR: ${e.response?.statusCode} - ${e.message}");
+        AppLogger.w("❌ RESPONSE: ${e.response?.data}");
       } else {
-        debugPrint("❌ UNKNOWN ERROR: $e");
+        AppLogger.w("❌ UNKNOWN ERROR: $e");
       }
 
-      debugPrint("⚠️ Loading cached logs due to error...");
+      AppLogger.w("⚠️ Loading cached logs due to error...");
       return await _getCachedLogs(cacheKey);
     }
   }
@@ -80,7 +80,7 @@ class LogsService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(key, jsonEncode(logs));
     } catch (e) {
-      debugPrint("Cache Error: $e");
+      AppLogger.w("Cache Error: $e");
     }
   }
 

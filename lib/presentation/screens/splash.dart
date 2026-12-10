@@ -11,6 +11,7 @@ import 'package:fog_gen_new/utils/navigation.dart';
 import '../../utils/app_info.dart';
 import '../cubit/user/user_cubit.dart';
 import 'login.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -57,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
           })
           .catchError((Object e) {
             // No video: the black splash stays until the timer moves on.
-            debugPrint('Splash video failed to load: $e');
+            AppLogger.w('Splash video failed to load: $e');
           });
 
     _controller.addListener(_videoListener);
@@ -104,7 +105,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (freshToken != null &&
           userId != null &&
           freshToken != lastSavedToken) {
-        debugPrint("🔄 Token changed. Syncing with server...");
+        AppLogger.d("🔄 Token changed. Syncing with server...");
 
         if (mounted) {
           context.read<UserCubit>().updateUser(
@@ -117,7 +118,7 @@ class _SplashScreenState extends State<SplashScreen> {
         }
       }
     } catch (e) {
-      debugPrint("Token Sync Failed: $e");
+      AppLogger.w("Token Sync Failed: $e");
     }
   }
 

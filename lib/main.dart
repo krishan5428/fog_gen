@@ -9,6 +9,7 @@ import 'app/fogshield_app.dart';
 import 'utils/app_info.dart';
 import 'core/notifications/alert_inbox.dart';
 import 'utils/push_notification.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 // 1. Define Local Notifications Plugin
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
@@ -20,7 +21,7 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
-  debugPrint("🌙 Background Message: ${message.messageId}");
+  AppLogger.d("🌙 Background Message: ${message.messageId}");
   await PushNotification.showOnAndroid(
     flutterLocalNotificationsPlugin,
     message,
@@ -29,7 +30,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
     await AlertInbox.saveFromPush(message);
   } catch (e) {
-    debugPrint("Alert inbox save failed: $e");
+    AppLogger.w("Alert inbox save failed: $e");
   }
 }
 
@@ -77,13 +78,13 @@ Future<void> main() async {
   await flutterLocalNotificationsPlugin.initialize(
     initializationSettings,
     onDidReceiveNotificationResponse: (details) {
-      debugPrint("Local Notification Tapped: ${details.payload}");
+      AppLogger.d("Local Notification Tapped: ${details.payload}");
     },
   );
 
   // 6. Foreground Notification Listener
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-    debugPrint("☀️ Foreground Message: ${message.notification?.title}");
+    AppLogger.d("☀️ Foreground Message: ${message.notification?.title}");
 
     // For iOS, the system handles foreground heads-up alerts if set in Info.plist
     // For Android, we manually show it.

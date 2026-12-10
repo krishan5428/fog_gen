@@ -9,6 +9,7 @@ import '../../utils/navigation.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 void showDestinationIPUpdateData(
   BuildContext context,
@@ -17,7 +18,7 @@ void showDestinationIPUpdateData(
   String title,
 ) {
   final List<String> extractedValues = getExtractedResponse(response);
-  debugPrint('extracted values list: $extractedValues');
+  AppLogger.d('extracted values list: $extractedValues');
 
   final Map<String, String> numberToLetter = {
     '1': 'DISABLE',
@@ -199,10 +200,10 @@ void showDestinationIPUpdateData(
                             confirmText: 'Yes',
                           );
 
-                          debugPrint('confirm: $confirm');
+                          AppLogger.d('confirm: $confirm');
 
                           if (confirm == true) {
-                            debugPrint('entered 1');
+                            AppLogger.d('entered 1');
                             final selectedNumber =
                                 letterToNumber[selectedLetter] ?? '1';
 
@@ -215,12 +216,12 @@ void showDestinationIPUpdateData(
                             } else if (title == "PUSH SERVER") {
                               type = "003";
                             }
-                            debugPrint('entered 2: $title');
-                            debugPrint('entered 3: $type');
+                            AppLogger.d('entered 2: $title');
+                            AppLogger.d('entered 3: $type');
 
                             if (!context.mounted) return;
                             if (type.isNotEmpty) {
-                              debugPrint('entered');
+                              AppLogger.d('entered');
                               ProgressDialog.show(
                                 context,
                                 message: 'Updating $title settings...',

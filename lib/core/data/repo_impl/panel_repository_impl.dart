@@ -9,6 +9,7 @@ import '../../responses/add_panel_response.dart';
 import '../../responses/delete_panel_response.dart';
 import '../../responses/panel_response.dart';
 import '../../responses/update_panel_response.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class PanelRepositoryImpl implements PanelRepo {
   final Dio _dio = ApiClient.dio;
@@ -95,7 +96,7 @@ class PanelRepositoryImpl implements PanelRepo {
       return AddPanelResponse.fromJson(response.data);
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error in addPanel: $e');
+        AppLogger.w('❌ Error in addPanel: $e');
       }
       rethrow;
     }
@@ -117,7 +118,7 @@ class PanelRepositoryImpl implements PanelRepo {
       return PanelResponse.fromJson(response.data);
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error in getPanels: $e');
+        AppLogger.w('❌ Error in getPanels: $e');
       }
       rethrow;
     }
@@ -144,7 +145,7 @@ class PanelRepositoryImpl implements PanelRepo {
       return DeletePanelResponse.fromJson(response.data);
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error in deletePanel: $e');
+        AppLogger.w('❌ Error in deletePanel: $e');
       }
       rethrow;
     }
@@ -183,7 +184,7 @@ class PanelRepositoryImpl implements PanelRepo {
       return UpdatePanelResponse.fromJson(response.data);
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error in updatePanelData: $e');
+        AppLogger.w('❌ Error in updatePanelData: $e');
       }
       rethrow;
     }
@@ -222,7 +223,7 @@ class PanelRepositoryImpl implements PanelRepo {
       return UpdatePanelResponse.fromJson(response.data);
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('❌ Error in updatePanelDataInList: $e');
+        AppLogger.w('❌ Error in updatePanelDataInList: $e');
       }
       rethrow;
     }

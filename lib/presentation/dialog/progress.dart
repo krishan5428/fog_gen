@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/constants/app_colors.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class ProgressDialog {
   static bool _isShowing = false;
@@ -49,7 +50,7 @@ class ProgressDialog {
     _safetyTimer?.cancel();
     _safetyTimer = Timer(_maxVisibleDuration, () {
       if (_isShowing && _generation == myGeneration) {
-        debugPrint(
+        AppLogger.d(
           'ProgressDialog: force-dismissing after ${_maxVisibleDuration.inSeconds}s safety timeout',
         );
         dismiss(context);

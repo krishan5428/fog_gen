@@ -12,6 +12,7 @@ import '../../core/data/pojo/panel_data.dart';
 import '../cubit/panel/panel_cubit.dart';
 import '../dialog/progress_with_message.dart';
 import '../widgets/form_section.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class AddNumberBottomSheet extends StatefulWidget {
   final PanelData panel;
@@ -44,14 +45,14 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
         }
         if (state is UpdatePanelsSuccess) {
           ProgressDialog.dismiss(context);
-          debugPrint('add number success');
+          AppLogger.d('add number success');
           CustomNavigation.instance.popWithResult(
             context: context,
             result: state.panelData,
           );
         } else if (state is UpdatePanelsFailure) {
           ProgressDialog.dismiss(context);
-          debugPrint('add number failure');
+          AppLogger.w('add number failure');
           SnackBarHelper.showSnackBar(context, state.message);
         }
       },

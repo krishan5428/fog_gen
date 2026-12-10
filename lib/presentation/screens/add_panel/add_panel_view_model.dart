@@ -5,6 +5,7 @@ import 'package:fog_gen_new/core/utils/packets.dart';
 import 'package:intl/intl.dart';
 
 import '../../../utils/auth_helper.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 enum ConnectionStatus { connected, failed, alreadyConnected }
 
@@ -114,14 +115,14 @@ class AddPanelViewModel extends ChangeNotifier {
       final response = await _socketRepo.sendPacketSR1(Packets.connectPacket());
 
       // LOG THE RAW RESPONSE
-      debugPrint("📡 Raw Socket Response from Panel: $response");
+      AppLogger.d("📡 Raw Socket Response from Panel: $response");
 
       // PARSE THE RESPONSE
       _parseHardwareInfo(response);
 
       return _handleSR1Response(response);
     } catch (e) {
-      debugPrint("❌ Socket Error during connection: $e");
+      AppLogger.w("❌ Socket Error during connection: $e");
       return ConnectionStatus.failed;
     } finally {
       setLoading(false);
@@ -139,12 +140,12 @@ class AddPanelViewModel extends ChangeNotifier {
         String accNoPart = parts[6]; // 999999*E
         _pnlAccNo = accNoPart.replaceAll('*E', ''); // 999999
 
-        debugPrint(
+        AppLogger.d(
           "✅ Parsed Info - Mac: $_pnlMac, Ver: $_pnlVer, Acc: $_pnlAccNo",
         );
       }
     } catch (e) {
-      debugPrint("⚠️ Failed to parse hardware info: $e");
+      AppLogger.w("⚠️ Failed to parse hardware info: $e");
     }
   }
 
@@ -164,7 +165,7 @@ class AddPanelViewModel extends ChangeNotifier {
       await _socketRepo.sendDisconnectPacket();
       return true;
     } catch (e) {
-      debugPrint("Disconnect Error: $e");
+      AppLogger.w("Disconnect Error: $e");
       return false;
     }
   }

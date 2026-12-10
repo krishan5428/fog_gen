@@ -12,6 +12,7 @@ import '../bottom_sheet_dialog/add_number.dart';
 import '../cubit/panel/panel_cubit.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class AddNumberSolitarePage extends StatefulWidget {
   final PanelData panelData;
@@ -213,13 +214,13 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
     return BlocListener<PanelCubit, PanelState>(
       listener: (context, state) {
         if (state is UpdatePanelsSuccess) {
-          debugPrint('delete number success');
+          AppLogger.d('delete number success');
           // _handleUpdateNumberSuccess(context, state.msg);
           setState(() {
             panelData = state.panelData;
           });
         } else if (state is UpdatePanelsFailure) {
-          debugPrint('delete number failure');
+          AppLogger.w('delete number failure');
           SnackBarHelper.showSnackBar(context, state.message);
         }
       },

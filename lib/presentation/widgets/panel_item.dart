@@ -24,6 +24,7 @@ import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../screens/panel_details/panel_details.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class PanelCard extends StatelessWidget {
   final PanelData panelData;
@@ -44,7 +45,7 @@ class PanelCard extends StatelessWidget {
     final fontSize = Responsive.fontSize(context);
     final spacing = Responsive.spacingBwtView(context);
     final smallTextSize = Responsive.smallTextSize(context);
-    debugPrint("PanelCard → Loaded panel: ${panelData.panelName}");
+    AppLogger.d("PanelCard → Loaded panel: ${panelData.panelName}");
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),

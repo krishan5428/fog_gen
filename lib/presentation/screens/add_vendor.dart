@@ -17,6 +17,7 @@ import '../widgets/app_bar.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/form_section.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class AddVendorPage extends StatelessWidget {
   const AddVendorPage({super.key});
@@ -136,13 +137,13 @@ class _AddVendorPageState extends State<AddVendorUI> {
     final String currentTime = DateFormat(
       'yyyy-MM-dd HH:mm:ss',
     ).format(DateTime.now());
-    debugPrint("Add Vendor Params:");
-    debugPrint("userId: $userId");
-    debugPrint("vendorName: $vendorName");
-    debugPrint("vendorMobile: $vendorMobileNumber");
-    debugPrint("vendorEmail: $vendorEmailAddress");
-    debugPrint("vendorAddress: $vendorAddress");
-    debugPrint("createdAt: $currentTime");
+    AppLogger.d("Add Vendor Params:");
+    AppLogger.d("userId: $userId");
+    AppLogger.d("vendorName: $vendorName");
+    AppLogger.d("vendorMobile: $vendorMobileNumber");
+    AppLogger.d("vendorEmail: $vendorEmailAddress");
+    AppLogger.d("vendorAddress: $vendorAddress");
+    AppLogger.d("createdAt: $currentTime");
 
     if (!mounted) return;
 

@@ -13,6 +13,7 @@ import '../dialog/progress.dart';
 import '../dialog/progress_with_message.dart';
 import '../widgets/form_section.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
   BuildContext context,
@@ -198,7 +199,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                               if (messages.isNotEmpty &&
                                   panel.panelSimNumber.trim().isNotEmpty &&
                                   device.isNotEmpty) {
-                                debugPrint('sms executed');
+                                AppLogger.d('sms executed');
                                 isSend = (await _trySendSms(
                                   context,
                                   device,

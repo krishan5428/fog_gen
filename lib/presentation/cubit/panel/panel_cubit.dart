@@ -96,7 +96,7 @@ class PanelCubit extends Cubit<PanelState> {
       return true;
     } catch (e) {
       if (kDebugMode) {
-        print("Cache load error: $e");
+        AppLogger.w("Cache load error: $e");
       }
     }
     return false;

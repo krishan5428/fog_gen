@@ -6,6 +6,7 @@ import '../../../utils/auth_helper.dart';
 import '../../cubit/mappings/panel_sim_number_cubit.dart';
 import '../../cubit/mappings/site_cubit.dart';
 import '../../cubit/panel/panel_cubit.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class PanelListViewModel extends ChangeNotifier {
   // State Variables
@@ -23,7 +24,7 @@ class PanelListViewModel extends ChangeNotifier {
   Future<void> initialLoad(BuildContext context) async {
     final fetchedId = await SharedPreferenceHelper.getUserId();
     if (fetchedId != null && context.mounted) {
-      debugPrint("used userId: $fetchedId");
+      AppLogger.d("used userId: $fetchedId");
       userId = fetchedId;
       fetchPanels(context);
     }

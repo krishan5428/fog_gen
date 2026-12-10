@@ -28,6 +28,7 @@ import '../core/data/repo_impl/vendor_repo_impl.dart';
 
 import '../utils/auth_helper.dart';
 import 'app_theme.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class FogShieldApp extends StatefulWidget {
   const FogShieldApp({super.key});
@@ -51,7 +52,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
 
     // Listen for Token Refreshes
     FirebaseMessaging.instance.onTokenRefresh.listen((newToken) {
-      debugPrint("⚠️ FCM Token Refreshed automatically!");
+      AppLogger.i("FCM token refreshed automatically");
       _updateTokenOnServer(newToken);
     });
   }
@@ -98,7 +99,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
   // 3. LISTEN FOR NOTIFICATIONS WHILE APP IS OPEN
   void _setupForegroundToast() {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      debugPrint("☀️ Foreground Notification Data: ${message.data}");
+      AppLogger.d("☀️ Foreground Notification Data: ${message.data}");
       // Keep it for the bell / Notifications screen.
       unawaited(AlertInbox.saveFromPush(message));
 
@@ -146,7 +147,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
           ),
           callbacks: ToastificationCallbacks(
             onTap: (toastItem) {
-              debugPrint("Toast clicked!");
+              AppLogger.d("Toast clicked!");
               // Add navigation logic here if needed
             },
           ),
@@ -165,7 +166,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
   }
 
   void _handleMessage(RemoteMessage message) {
-    debugPrint("🔔 Notification Clicked: ${message.data}");
+    AppLogger.d("🔔 Notification Clicked: ${message.data}");
     // iOS shows pushes itself, so a tapped one may not be saved yet.
     unawaited(AlertInbox.saveFromPush(message));
     // Home opens the panel's logs once its list is loaded (UI-1.2).

@@ -5,6 +5,7 @@ import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 /// Ensures camera access, then opens the IMEI barcode scanner bottom sheet.
 ///
@@ -138,7 +139,7 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
       // analysis stream dead.
       _recoveryTimer = Timer(const Duration(seconds: 5), _forceRestart);
     } catch (e) {
-      debugPrint('IMEI_SCAN: controller init failed: $e');
+      AppLogger.w('IMEI_SCAN: controller init failed: $e');
     }
   }
 
@@ -277,7 +278,7 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
                         controller: ctrl,
                         onDetect: _onDetect,
                         onDetectError: (error, stack) {
-                          debugPrint('IMEI_SCAN detect error: $error');
+                          AppLogger.w('IMEI_SCAN detect error: $error');
                         },
                         errorBuilder: (context, error) => _cameraUnavailable(
                           detail: error.errorDetails?.message,
