@@ -1163,8 +1163,9 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                         Container(
                           width: 44,
                           height: 44,
-                          decoration: const BoxDecoration(
-                            color: AppPalette.ink,
+                          decoration: BoxDecoration(
+                            // Light ring so the circle shows on the ink card.
+                            color: Colors.white.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(

@@ -287,7 +287,8 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
                       ),
                       if (_recovering)
                         Container(
-                          color: AppPalette.muted,
+                          // See-through, so the camera stays visible.
+                          color: AppPalette.media.withValues(alpha: 0.54),
                           child: const Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
