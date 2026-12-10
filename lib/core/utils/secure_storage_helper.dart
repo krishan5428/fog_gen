@@ -6,10 +6,29 @@ class SecureStorageHelper {
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 
+  // Auth session & profile
+  static const _keyAuthToken = 'auth_token';
+  static const _keyUserData = 'user_data';
+
+  // G4 MQTT certificates
   static const _keyRootCa = 'mqtt_cert_root_ca';
   static const _keyClientCert = 'mqtt_cert_client_cert';
   static const _keyPrivateKey = 'mqtt_cert_private_key';
   static const _keyVersion = 'mqtt_cert_version';
+
+  static Future<void> saveToken(String token) =>
+      _storage.write(key: _keyAuthToken, value: token);
+
+  static Future<String?> getToken() => _storage.read(key: _keyAuthToken);
+
+  static Future<void> clearToken() => _storage.delete(key: _keyAuthToken);
+
+  static Future<void> saveUserData(String userJson) =>
+      _storage.write(key: _keyUserData, value: userJson);
+
+  static Future<String?> getUserData() => _storage.read(key: _keyUserData);
+
+  static Future<void> clearUserData() => _storage.delete(key: _keyUserData);
 
   static Future<void> saveCertificates({
     required String rootCa,

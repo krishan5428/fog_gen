@@ -14,6 +14,8 @@ class WebUrlConstants {
 
   // Users (tbl_fogshield_users, tbl_fogshield_device_tokens)
   static const String loginUser = 'login.php';
+  static const String logout = 'logout.php';
+  static const String refreshDeviceToken = 'refresh_device_token.php';
   static const String signUpUser = 'signup.php';
   static const String forgetPass = 'forgot_password.php';
   static const String updateUser = 'update_user.php';
