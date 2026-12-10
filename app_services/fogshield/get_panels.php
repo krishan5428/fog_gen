@@ -5,6 +5,7 @@
 // No panel sharing in phase 1: every row is the user's own.
 include("../../common/db.php");
 require_once(__DIR__ . '/log_helper.php');
+require_once(__DIR__ . '/auth.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -12,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$usr_id = trim($_POST['usr_id'] ?? '');
+$usr_id = fogshield_resolve_user_id($con);
 if ($usr_id === '') {
     echo json_encode(["status" => false, "msg" => "usr_id is required"]);
     exit;

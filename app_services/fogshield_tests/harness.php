@@ -2,6 +2,9 @@
 // Runs one fogshield endpoint in this process. Called by run_tests.php.
 // argv: endpoint, json POST body
 $_SERVER['REQUEST_METHOD'] = getenv('FS_METHOD') ?: 'POST';
+if (getenv('FS_AUTH') !== false && getenv('FS_AUTH') !== '') {
+    $_SERVER['HTTP_AUTHORIZATION'] = getenv('FS_AUTH');
+}
 $_POST = json_decode($argv[2] ?? '{}', true) ?: [];
 
 // FS_RAW_INPUT stands in for the request body (php://input), which the CLI

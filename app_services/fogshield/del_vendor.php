@@ -4,6 +4,7 @@
 header('Content-Type: application/json');
 include("../../common/db.php");
 require_once(__DIR__ . '/log_helper.php');
+require_once(__DIR__ . '/auth.php');
 
 function logToFile($message, $data = []) {
     $timestamp = date('Y-m-d H:i:s');
@@ -20,9 +21,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$usr_id = $_POST['usr_id'] ?? null;
+$usr_id = fogshield_resolve_user_id($con);
 
-if (!$usr_id) {
+if ($usr_id === '') {
     echo json_encode(["status" => false, "msg" => "usr_id is required"]);
     exit;
 }

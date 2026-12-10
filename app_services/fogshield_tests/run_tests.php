@@ -315,21 +315,121 @@ check('Signup: existing mobile → re-activated and updated (FireNex behaviour)'
 [$r] = run_endpoint('signup.php', ['mobile' => '9000000001']);
 check('Signup: password required', $r['status'] === false);
 
-$user = ['usr_id' => 7, 'name' => 'A', 'email' => 'a@x.in', 'mobile' => '9000000001', 'status' => 'ACTIVE',
-         'dev_info' => null, 'enrolled_on' => '2026-11-27 10:00:00', 'c_on' => '2026-11-27 10:00:00', 'vendor_name' => null];
-[$r, $q, $raw] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'p1', 'dev_id' => 'fcm-1'], [
-    ['match' => 'FROM tbl_fogshield_users WHERE mobile = \\? AND password', 'rows' => [$user]],
+$user = [
+    'usr_id' => 7, 'name' => 'A', 'email' => 'a@x.in', 'mobile' => '9000000001',
+    'password' => 'p1', 'status' => 'ACTIVE', 'dev_info' => null,
+    'enrolled_on' => '2026-11-27 10:00:00', 'c_on' => '2026-11-27 10:00:00',
+    'vendor_name' => null, 'failed_logins' => 0, 'locked_until' => null,
+];
+[$r, $q, $raw] = run_endpoint('login.php', ['mobile' => '+91 90000 00001', 'pass' => 'p1', 'dev_id' => 'fcm-1', 'platform' => 'android'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [$user]],
+    ['match' => 'INSERT INTO tbl_fogshield_sessions', 'rows' => [['id' => 42]]],
+    ['match' => '^UPDATE tbl_fogshield_device_tokens', 'affected' => 0],
 ]);
-check('Login: returns data + token (the shape the app reads)', $r['status'] === true && $r['data']['usr_id'] === 7
-    && $r['token'] === 'jwt-for-7' && $r['data']['dev_info'] === '', $raw);
-$t = find_query($q, 'MERGE INTO tbl_fogshield_device_tokens');
-check('Login: phone token saved with c_on (NOT NULL on the server)', $t && $t['params'] === [7, 'fcm-1'] && str_contains($t['sql'], 'c_on'));
-check('Login: only ACTIVE users', ($l = find_query($q, 'AND password = \\?')) && str_contains($l['sql'], "status = 'ACTIVE'"));
+check('Login: returns data + real HS256 JWT + expires_at (password stripped)',
+    $r['status'] === true && $r['data']['usr_id'] === 7
+    && substr_count((string)($r['token'] ?? ''), '.') === 2
+    && !isset($r['data']['password']) && $r['data']['dev_info'] === '' && !empty($r['expires_at']), $raw);
+$sessIns = find_query($q, 'INSERT INTO tbl_fogshield_sessions');
+check('Login: creates tbl_fogshield_sessions row with SHA-256 token_hash',
+    $sessIns && $sessIns['params'][0] === 7 && strlen((string)$sessIns['params'][1]) === 64);
+$rehash = find_query($q, 'UPDATE tbl_fogshield_users SET password = CAST');
+check('Login: transparently upgrades legacy plaintext password to bcrypt hash',
+    $rehash && str_starts_with((string)$rehash['params'][0], '$2y$'));
+$tIns = find_query($q, 'INSERT INTO tbl_fogshield_device_tokens');
+check('Login: phone token saved with session_id=42 and platform',
+    $tIns && $tIns['params'] === [7, 42, 'fcm-1', 'android']);
 
-[$r] = run_endpoint('login.php', ['mobile' => '9000000009', 'pass' => 'x'], [['match' => 'COUNT\\(\\*\\)', 'rows' => [['cnt' => 0]]]]);
+$hashedUser = array_merge($user, ['password' => password_hash('p1', PASSWORD_DEFAULT)]);
+[$r, $q] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'p1'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [$hashedUser]],
+    ['match' => 'INSERT INTO tbl_fogshield_sessions', 'rows' => [['id' => 43]]],
+]);
+check('Login: verifies bcrypt password without re-hashing when current',
+    $r['status'] === true && find_query($q, 'UPDATE tbl_fogshield_users SET password') === null);
+
+[$r] = run_endpoint('login.php', ['mobile' => '9000000009', 'pass' => 'x'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => []],
+]);
 check('Login: unknown mobile → "User not registered"', $r['msg'] === 'User not registered');
-[$r] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'bad'], [['match' => 'COUNT\\(\\*\\)', 'rows' => [['cnt' => 1]]]]);
-check('Login: wrong password → "Invalid mobile or password"', $r['msg'] === 'Invalid mobile or password');
+
+[$r, $q] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'bad'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [array_merge($hashedUser, ['failed_logins' => 4])]],
+]);
+$lf = find_query($q, 'SET failed_logins = \\?, locked_until = \\?');
+check('Login: wrong password returns 401 and locks on 5th failure',
+    $r['status'] === false && ($r['code'] ?? null) === 401 && $r['msg'] === 'Invalid mobile or password'
+    && $lf && $lf['params'][0] === 5 && $lf['params'][1] !== null);
+
+[$r, $q] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'p1'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [array_merge($hashedUser, ['locked_until' => date('Y-m-d H:i:s', time() + 600)])]],
+]);
+check('Login: locked account returns code 429 and refuses login even with right password',
+    $r['status'] === false && ($r['code'] ?? null) === 429 && find_query($q, 'INSERT INTO tbl_fogshield_sessions') === null);
+
+[$r, $q] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'bad'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [array_merge($hashedUser,
+        ['failed_logins' => 5, 'locked_until' => date('Y-m-d H:i:s', time() - 60)])]],
+]);
+$lf = find_query($q, 'SET failed_logins = \\?, locked_until = \\?');
+check('Login: after a lock runs out, one wrong password starts a fresh count (no instant re-lock)',
+    ($r['code'] ?? null) === 401 && $lf && $lf['params'][0] === 1 && $lf['params'][1] === null);
+
+[$r, $q] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'bad'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [array_merge($hashedUser, ['failed_logins' => 2])]],
+]);
+$lf = find_query($q, 'SET failed_logins = \\?, locked_until = \\?');
+check('Login: failures below the limit keep counting',
+    $lf && $lf['params'][0] === 3 && $lf['params'][1] === null);
+
+[$r, $q] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'p1', 'dev_id' => 'fcm-1'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [$hashedUser]],
+    ['match' => 'INSERT INTO tbl_fogshield_sessions', 'rows' => []],
+]);
+check('Login: session row not created → clean 500, no token, no device token saved',
+    $r['status'] === false && ($r['code'] ?? null) === 500 && !isset($r['token'])
+    && find_query($q, 'INSERT INTO tbl_fogshield_device_tokens') === null);
+
+// Mint a valid HS256 JWT using the test config secret to test Bearer endpoints.
+putenv('FOGSHIELD_CONFIG=' . __DIR__ . '/fx/config.test.php');
+require_once __DIR__ . '/../fogshield/auth.php';
+$validJwt = fogshield_jwt_encode(['sub' => 7, 'jti' => 'test-jti-1', 'iat' => time(), 'exp' => time() + 3600]);
+$expiredJwt = fogshield_jwt_encode(['sub' => 7, 'jti' => 'test-jti-1', 'iat' => time() - 7200, 'exp' => time() - 60]);
+$parts = explode('.', $validJwt);
+$parts[2] = substr($parts[2], 0, -1) . (substr($parts[2], -1) === 'A' ? 'B' : 'A');
+$tamperedJwt = implode('.', $parts);
+
+check('JWT helper: valid token decodes, tampered and expired tokens fail',
+    fogshield_jwt_decode_verified($validJwt)['sub'] === 7
+    && fogshield_jwt_decode_verified($tamperedJwt) === null
+    && fogshield_jwt_decode_verified($expiredJwt) === null);
+check('Mobile normalizer: +91 / 0 / spaces normalized to 10 digits',
+    fogshield_normalize_mobile('+91 98765-43210') === '9876543210'
+    && fogshield_normalize_mobile('09876543210') === '9876543210');
+
+$validSessionRules = [
+    ['match' => 'FROM tbl_fogshield_sessions WHERE token_hash', 'rows' => [['id' => 42, 'usr_id' => 7]]],
+    ['match' => 'FROM tbl_fogshield_users WHERE usr_id', 'rows' => [$user]],
+];
+
+[$r, $q] = run_endpoint('get_panels.php', ['usr_id' => '999'], array_merge($validSessionRules, [
+    ['match' => 'FROM tbl_panel_fogshield', 'rows' => []],
+]), ['FS_AUTH' => "Bearer $validJwt"]);
+$sel = find_query($q, 'FROM tbl_panel_fogshield');
+check('Dual-auth: Bearer JWT overrides posted usr_id',
+    $r['status'] === true && $sel && $sel['params'] === ['7']);
+
+[$r] = run_endpoint('get_panels.php', ['usr_id' => '7'], [], ['FS_AUTH' => "Bearer $tamperedJwt"]);
+check('Dual-auth: invalid Bearer token rejected with code 401',
+    $r['status'] === false && ($r['code'] ?? null) === 401);
+
+[$r] = run_endpoint('get_panels.php', ['usr_id' => '7'], $validSessionRules, ['FS_AUTH' => "Bearer $validJwt"]);
+// Also verify revoked/missing session row yields 401
+[$r] = run_endpoint('get_panels.php', ['usr_id' => '7'], [
+    ['match' => 'FROM tbl_fogshield_sessions', 'rows' => []],
+], ['FS_AUTH' => "Bearer $validJwt"]);
+check('Dual-auth: revoked/missing DB session rejected with code 401',
+    $r['status'] === false && ($r['code'] ?? null) === 401);
 
 [$r, $q] = run_endpoint('update_user.php', ['usr_id' => '7', 'device_id' => 'fcm-2']);
 check('update_user: token via device_id (what the app\'s splash sends) → saved',
@@ -353,12 +453,47 @@ check('update_user: empty password rejected', $r['status'] === false);
 [$r] = run_endpoint('update_user.php', ['usr_id' => '7', 'role' => 'admin']);
 check('update_user: unknown fields only → "Nothing to update"', $r['status'] === false && $r['message'] === 'Nothing to update');
 
-[$r, $q] = run_endpoint('logout.php', ['user_id' => '7', 'device_token' => 'fcm-1'], [['match' => 'DELETE FROM tbl_fogshield_device_tokens', 'affected' => 1]]);
-check('Logout: removes only this phone\'s token', $r['status'] === true && ($d = find_query($q, 'DELETE FROM tbl_fogshield_device_tokens')) && $d['params'] === [7, 'fcm-1']);
+[$r, $q] = run_endpoint('logout.php', [], $validSessionRules, ['FS_AUTH' => "Bearer $validJwt"]);
+check('Logout (Bearer): revokes session 42 and removes session device tokens even without device_token',
+    $r['status'] === true
+    && ($rev = find_query($q, 'UPDATE tbl_fogshield_sessions SET revoked = 1')) && $rev['params'] === [42]
+    && ($dt = find_query($q, 'DELETE FROM tbl_fogshield_device_tokens WHERE session_id')) && $dt['params'] === [42]);
 
-[$r, $q] = run_endpoint('del_user.php', ['mobile' => '9000000001', 'pass' => 'p1'], [['match' => "SET status = 'STOP'", 'affected' => 1]]);
-check('Delete account: status STOP (row kept, login refuses it)', $r['status'] === true && find_query($q, "^UPDATE tbl_fogshield_users SET status = 'STOP'"));
-[$r] = run_endpoint('del_user.php', ['mobile' => '9000000001', 'pass' => 'bad'], [['match' => "SET status = 'STOP'", 'affected' => 0]]);
+[$r, $q] = run_endpoint('logout.php', ['user_id' => '7', 'device_token' => 'fcm-1'], [['match' => 'DELETE FROM tbl_fogshield_device_tokens', 'affected' => 1]]);
+check('Logout (legacy fallback): removes only this phone\'s token', $r['status'] === true && ($d = find_query($q, 'DELETE FROM tbl_fogshield_device_tokens')) && $d['params'] === [7, 'fcm-1']);
+
+$longToken = str_repeat('fcm_token_', 3); // >= 20 chars
+[$r] = run_endpoint('refresh_device_token.php', ['device_token' => $longToken]);
+check('refresh_device_token: missing Bearer token → 401', $r['status'] === false && ($r['code'] ?? null) === 401);
+
+[$r, $q] = run_endpoint('refresh_device_token.php', ['device_token' => $longToken, 'platform' => 'ios', 'old_token' => 'old_tok_123456789012345'],
+    array_merge($validSessionRules, [
+        ['match' => '^UPDATE tbl_fogshield_device_tokens', 'affected' => 0],
+    ]),
+    ['FS_AUTH' => "Bearer $validJwt"]);
+check('refresh_device_token: saves token under session 42 and deletes old_token',
+    $r['status'] === true
+    && ($ins = find_query($q, 'INSERT INTO tbl_fogshield_device_tokens')) && $ins['params'] === [7, 42, $longToken, 'ios']
+    && ($del = find_query($q, 'DELETE FROM tbl_fogshield_device_tokens WHERE device_token = \\? AND user_id = \\?')) && $del['params'][0] === 'old_tok_123456789012345');
+
+[$r, $q] = run_endpoint('refresh_device_token.php', ['device_token' => $longToken],
+    array_merge($validSessionRules, [
+        ['match' => 'SELECT TOP 1 1 AS found FROM tbl_fogshield_device_tokens', 'rows' => [['found' => 1]]],
+    ]),
+    ['FS_AUTH' => "Bearer $validJwt"]);
+check('refresh_device_token: refuses to steal token held by another live session (409)',
+    $r['status'] === false && ($r['code'] ?? null) === 409 && find_query($q, 'INSERT INTO tbl_fogshield_device_tokens') === null);
+
+[$r, $q] = run_endpoint('del_user.php', ['mobile' => '9000000001', 'pass' => 'p1'], [
+    ['match' => 'SELECT TOP 1 usr_id, password FROM tbl_fogshield_users', 'rows' => [['usr_id' => 7, 'password' => password_hash('p1', PASSWORD_DEFAULT)]]],
+    ['match' => "SET status = 'STOP'", 'affected' => 1],
+]);
+check('Delete account: status STOP + revokes sessions (bcrypt verified)',
+    $r['status'] === true && find_query($q, "UPDATE tbl_fogshield_users SET status = 'STOP'")
+    && find_query($q, 'UPDATE tbl_fogshield_sessions SET revoked = 1'));
+[$r] = run_endpoint('del_user.php', ['mobile' => '9000000001', 'pass' => 'bad'], [
+    ['match' => 'SELECT TOP 1 usr_id, password FROM tbl_fogshield_users', 'rows' => [['usr_id' => 7, 'password' => password_hash('p1', PASSWORD_DEFAULT)]]],
+]);
 check('Delete account: wrong password → refused', $r['status'] === false && $r['msg'] === 'Invalid Mobile or Password');
 
 $mailLog = tempnam(sys_get_temp_dir(), 'fsm');

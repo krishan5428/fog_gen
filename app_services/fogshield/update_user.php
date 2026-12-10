@@ -9,6 +9,7 @@
 // Response: { status, message }   (the key the app reads)
 include("../../common/db.php");
 require_once(__DIR__ . '/log_helper.php');
+require_once(__DIR__ . '/auth.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -16,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$usr_id = (int)($_POST['usr_id'] ?? 0);
+$usr_id = (int)fogshield_resolve_user_id($con);
 $dev_id = trim($_POST['dev_id'] ?? ($_POST['device_id'] ?? ''));
 if ($usr_id <= 0) {
     echo json_encode(["status" => false, "message" => "usr_id is required"]);
@@ -33,8 +34,13 @@ foreach ($profileFields as $f) {
         echo json_encode(["status" => false, "message" => "$f cannot be empty"]);
         exit;
     }
-    $updates[] = $f === 'password' ? "password = CAST(? AS VARCHAR(255))" : "$f = ?";
-    $params[] = $v;
+    if ($f === 'password') {
+        $updates[] = "password = CAST(? AS VARCHAR(255))";
+        $params[]  = fogshield_password_store($v);
+    } else {
+        $updates[] = "$f = ?";
+        $params[]  = $v;
+    }
 }
 
 if ($dev_id === '' && empty($updates)) {

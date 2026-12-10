@@ -9,6 +9,7 @@
 include("../../common/db.php");
 include("../../common/panel_id_lock.php");
 require_once(__DIR__ . '/log_helper.php');
+require_once(__DIR__ . '/auth.php');
 header('Content-Type: application/json');
 
 function fs_add_log($message, $data = []) {
@@ -25,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fs_add_fail(null, "Only POST allowed");
 }
 
-$usr_id     = trim($_POST['usr_id'] ?? '');
+$usr_id     = fogshield_resolve_user_id($con);
 $pnl_mac    = trim($_POST['pnl_mac'] ?? '');     // SR1: read from the panel; duplicate check only
 $panel_imei = trim($_POST['panel_imei'] ?? '');  // G4 only
 $pnl_type   = trim($_POST['pnl_type'] ?? '');

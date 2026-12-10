@@ -12,6 +12,7 @@
 // Response (unchanged for the app): { status, msg, logs: [{event_name, event_time "d-m-Y H:i:s", …}] }
 include("../../common/db.php");
 require_once(__DIR__ . '/log_helper.php');
+require_once(__DIR__ . '/auth.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -19,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$usr_id     = trim($_POST['usr_id'] ?? '');
+$usr_id     = fogshield_resolve_user_id($con);
 $pnl_acc_no = trim($_POST['pnl_acc_no'] ?? '');
 if ($usr_id === '' || $pnl_acc_no === '') {
     echo json_encode(["status" => false, "msg" => "usr_id and pnl_acc_no are required"]);

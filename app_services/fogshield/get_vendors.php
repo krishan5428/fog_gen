@@ -3,15 +3,16 @@
 // tbl_fogshield_users). Table and log helper renamed only.
 header('Content-Type: application/json');
 include("../../common/db.php");
+require_once(__DIR__ . '/auth.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(["status" => false, "msg" => "Only POST allowed"]);
     exit;
 }
 
-$usr_id = $_POST['usr_id'] ?? null;
+$usr_id = fogshield_resolve_user_id($con);
 
-if (!$usr_id) {
+if ($usr_id === '') {
     echo json_encode(["status" => false, "msg" => "usr_id is required"]);
     exit;
 }

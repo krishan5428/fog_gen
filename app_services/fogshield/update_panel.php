@@ -6,6 +6,7 @@
 //   data = FireNex name; panelData = what the FogShield app's repo checks.
 include("../../common/db.php");
 require_once(__DIR__ . '/log_helper.php');
+require_once(__DIR__ . '/auth.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -14,8 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $pnl_id = $_POST['pnl_id'] ?? null;
-$usr_id = $_POST['usr_id'] ?? null;
-if (!$pnl_id || !$usr_id) {
+$usr_id = fogshield_resolve_user_id($con);
+if (!$pnl_id || $usr_id === '') {
     echo json_encode(["status" => false, "msg" => "pnl_id and usr_id are required"]);
     exit;
 }

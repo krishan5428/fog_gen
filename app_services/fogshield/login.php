@@ -1,69 +1,129 @@
 <?php
-// fogshield/login.php — from firenex/login.php, on tbl_fogshield_users.
-// Stores this phone's FCM token (dev_id) in tbl_fogshield_device_tokens
-// (multi-device) and returns a JWT. Not copied: role (no such column).
-// Response: { status, msg, data: {usr_id, name, email, mobile, status, …}, token, vendor_added }
+// fogshield/login.php — authenticate against tbl_fogshield_users, verify
+// password (bcrypt/argon or transparent re-hash of legacy plaintext), enforce
+// 5-attempt / 15-min lockout (code 429), create tbl_fogshield_sessions row,
+// bind FCM token to the session, and issue an HS256 JWT.
 include("../../common/db.php");
 require_once(__DIR__ . '/log_helper.php');
+require_once(__DIR__ . '/auth.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(["status" => false, "msg" => "Invalid request method"]);
+    echo json_encode(["status" => false, "code" => 405, "msg" => "Invalid request method"]);
     exit;
 }
 
-$mobile = trim($_POST['mobile'] ?? '');
-$pass   = trim($_POST['pass']   ?? '');
-$dev_id = trim($_POST['dev_id'] ?? '');
+$rawMobile = trim((string)($_POST['mobile'] ?? ($_POST['login_id'] ?? '')));
+$pass      = trim((string)($_POST['pass']   ?? ($_POST['password'] ?? '')));
+$dev_id    = trim((string)($_POST['dev_id'] ?? ($_POST['device_token'] ?? ($_POST['device_id'] ?? ''))));
+$dev_info  = trim((string)($_POST['dev_info'] ?? ''));
+$platform  = trim((string)($_POST['platform'] ?? ($_POST['os'] ?? '')));
 
-if (empty($mobile) || empty($pass)) {
-    echo json_encode(["status" => false, "msg" => "Mobile and password are required"]);
+if ($rawMobile === '' || $pass === '') {
+    echo json_encode(["status" => false, "code" => 422, "msg" => "Mobile and password are required"]);
     exit;
 }
 
+$mobile = fogshield_normalize_mobile($rawMobile) ?? $rawMobile;
 fogshield_log('login', "Login attempt", ['mobile' => $mobile]);
 
-$stmt = sqlsrv_query($con,
-    "SELECT usr_id, name, email, mobile, status, dev_info, enrolled_on, c_on, vendor_name
-     FROM tbl_fogshield_users
-     WHERE mobile = ? AND password = ? AND status = 'ACTIVE'",
-    [$mobile, $pass]);
-
-if ($stmt && sqlsrv_has_rows($stmt)) {
-    $row     = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
-    $user_id = $row['usr_id'];
-    foreach ($row as $k => $v) {
-        if ($v instanceof DateTime) $row[$k] = $v->format('Y-m-d H:i:s');
-        elseif ($v === null) $row[$k] = '';
-    }
-
-    if (!empty($dev_id)) {
-        $tok = fogshield_store_device_token($con, $user_id, $dev_id);
-        fogshield_log('login', $tok ? "Device token stored" : "WARNING: Failed to store device token",
-            $tok ? ['user_id' => $user_id] : ['error' => sqlsrv_errors()]);
-    }
-
-    $jwtGenerator = new JwtGenerator();
-    $token = $jwtGenerator->generateToken($row);
-
-    fogshield_log('login', "Login successful", ['usr_id' => $user_id]);
-    echo json_encode([
-        "status"       => true,
-        "msg"          => "Login successful",
-        "data"         => $row,
-        "token"        => $token,
-        "vendor_added" => !empty($row['vendor_name']),
-    ]);
+if ($mobile !== $rawMobile) {
+    $stmt = sqlsrv_query(
+        $con,
+        "SELECT TOP 1 usr_id, name, email, mobile, password, status, dev_info, enrolled_on, c_on, vendor_name, failed_logins, locked_until
+         FROM tbl_fogshield_users
+         WHERE mobile = ? OR mobile = ?
+         ORDER BY CASE WHEN mobile = ? THEN 0 ELSE 1 END",
+        [$mobile, $rawMobile, $mobile]
+    );
 } else {
-    $chkStmt = sqlsrv_query($con, "SELECT COUNT(*) AS cnt FROM tbl_fogshield_users WHERE mobile = ?", [$mobile]);
-    $chkRow  = $chkStmt ? sqlsrv_fetch_array($chkStmt, SQLSRV_FETCH_ASSOC) : null;
-    if ($chkRow && (int)$chkRow['cnt'] === 0) {
-        fogshield_log('login', "Login failed - user not registered", ['mobile' => $mobile]);
-        echo json_encode(["status" => false, "msg" => "User not registered"]);
-    } else {
-        fogshield_log('login', "Login failed - invalid password or inactive", ['mobile' => $mobile]);
-        echo json_encode(["status" => false, "msg" => "Invalid mobile or password"]);
-    }
+    $stmt = sqlsrv_query(
+        $con,
+        "SELECT TOP 1 usr_id, name, email, mobile, password, status, dev_info, enrolled_on, c_on, vendor_name, failed_logins, locked_until
+         FROM tbl_fogshield_users
+         WHERE mobile = ?",
+        [$mobile]
+    );
 }
+
+$user = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
+
+if (!$user) {
+    fogshield_audit($con, null, null, 'login', 'failed', ['reason' => 'not registered', 'mobile' => $mobile]);
+    fogshield_log('login', "Login failed - user not registered", ['mobile' => $mobile]);
+    echo json_encode(["status" => false, "code" => 404, "msg" => "User not registered"]);
+    sqlsrv_close($con);
+    exit;
+}
+
+$user_id = (int)$user['usr_id'];
+if (strtoupper(trim((string)($user['status'] ?? ''))) !== 'ACTIVE') {
+    fogshield_audit($con, $user_id, null, 'login', 'denied', ['reason' => 'inactive']);
+    fogshield_log('login', "Login failed - inactive account", ['usr_id' => $user_id]);
+    echo json_encode(["status" => false, "code" => 403, "msg" => "Invalid mobile or password"]);
+    sqlsrv_close($con);
+    exit;
+}
+
+$lockSeconds = fogshield_login_lock_seconds($user);
+if ($lockSeconds > 0) {
+    $minutes = max(1, (int)ceil($lockSeconds / 60));
+    fogshield_audit($con, $user_id, null, 'login', 'denied', ['reason' => 'locked']);
+    fogshield_log('login', "Login locked", ['usr_id' => $user_id, 'minutes' => $minutes]);
+    echo json_encode([
+        "status" => false,
+        "code"   => 429,
+        "msg"    => "Too many wrong passwords. Try again in $minutes minute(s).",
+    ]);
+    sqlsrv_close($con);
+    exit;
+}
+
+if (!fogshield_password_check($user['password'] ?? null, $pass)) {
+    fogshield_login_failed($con, $user);
+    fogshield_audit($con, $user_id, null, 'login', 'failed', ['reason' => 'wrong password']);
+    fogshield_log('login', "Login failed - invalid password", ['usr_id' => $user_id]);
+    echo json_encode(["status" => false, "code" => 401, "msg" => "Invalid mobile or password"]);
+    sqlsrv_close($con);
+    exit;
+}
+
+fogshield_password_upgrade($con, $user_id, (string)$user['password'], $pass);
+fogshield_login_succeeded($con, $user_id);
+
+try {
+    $session = fogshield_issue_session($con, $user, $dev_info !== '' ? $dev_info : ($user['dev_info'] ?? null), fogshield_client_ip());
+} catch (RuntimeException $e) {
+    fogshield_log('login', "ERROR: Could not issue session", ['error' => $e->getMessage(), 'db' => sqlsrv_errors()]);
+    echo json_encode(["status" => false, "code" => 500, "msg" => "Server configuration error"]);
+    sqlsrv_close($con);
+    exit;
+}
+
+if ($dev_id !== '') {
+    $tok = fogshield_save_session_device_token(
+        $con,
+        $user_id,
+        $dev_id,
+        $session['session_id'] > 0 ? $session['session_id'] : null,
+        $platform !== '' ? $platform : null
+    );
+    fogshield_log('login', $tok ? "Device token stored" : "WARNING: Failed to store device token",
+        $tok ? ['user_id' => $user_id] : ['error' => sqlsrv_errors()]);
+}
+
+$publicRow = fogshield_public_user($user);
+fogshield_audit($con, $user_id, null, 'login', 'ok');
+fogshield_log('login', "Login successful", ['usr_id' => $user_id]);
+
+echo json_encode([
+    "status"       => true,
+    "code"         => 200,
+    "msg"          => "Login successful",
+    "data"         => $publicRow,
+    "token"        => $session['token'],
+    "expires_at"   => $session['expires_at'],
+    "vendor_added" => !empty($publicRow['vendor_name']),
+]);
 
 sqlsrv_close($con);
