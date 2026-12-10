@@ -62,6 +62,20 @@ void main() {
     expect(eventCode['code'], '1401');
   });
 
+  test('redacts MQTT client private key in certificate response', () {
+    final cert = redactForLog({
+      'status': 'success',
+      'message': 'Certificates fetched',
+      'private_key': '-----BEGIN RSA PRIVATE KEY-----abc',
+      'client_key': 'client-key-pem',
+    }) as Map;
+
+    expect(cert['private_key'], '•••');
+    expect(cert['client_key'], '•••');
+    expect(cert['status'], 'success');
+    expect(cert['message'], 'Certificates fetched');
+  });
+
   test('redacts FormData fields', () {
     final form = FormData.fromMap({
       'mobile': '9876543210',

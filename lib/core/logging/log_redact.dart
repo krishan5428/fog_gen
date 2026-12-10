@@ -22,6 +22,10 @@ const _secretKeys = {
   'dev_id',
   'device_id',
   'secret',
+  // G4 MQTT client key (get_mqtt_certificates.php answer).
+  'private_key',
+  'privatekey',
+  'client_key',
 };
 
 const _hidden = '•••';

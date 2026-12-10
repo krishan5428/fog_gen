@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_client.dart';
 import '../api/web_url_constants.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/logging/log_redact.dart';
 
 class LogsService {
   final Dio _dio = ApiClient.dio;
@@ -64,7 +65,8 @@ class LogsService {
     } catch (e) {
       if (e is DioException) {
         AppLogger.w("❌ DIO ERROR: ${e.response?.statusCode} - ${e.message}");
-        AppLogger.w("❌ RESPONSE: ${e.response?.data}");
+        // Body only in debug builds, secrets masked.
+        AppLogger.d("RESPONSE: ${redactForLog(e.response?.data)}");
       } else {
         AppLogger.w("❌ UNKNOWN ERROR: $e");
       }

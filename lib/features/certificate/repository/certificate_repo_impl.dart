@@ -7,6 +7,7 @@ import 'package:fog_gen_new/core/api/web_url_constants.dart';
 import 'package:fog_gen_new/features/certificate/repository/certificate_repo.dart';
 import 'package:fog_gen_new/features/certificate/responses/get_certificate_response.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/logging/log_redact.dart';
 
 class CertificateRepoImpl implements CertificateRepo {
   final Dio _dio = ApiClient.dio;
@@ -21,7 +22,8 @@ class CertificateRepoImpl implements CertificateRepo {
       return GetCertificateResponse.fromJson(json);
     } on DioException catch (e) {
       AppLogger.d(
-        "❌ DioException in fetchCertificates: ${e.message}, ${e.response?.data}",
+        "❌ DioException in fetchCertificates: ${e.message}, "
+        "${redactForLog(e.response?.data)}",
       );
       return GetCertificateResponse(status: false, msg: _handleDioError(e));
     } catch (e) {
