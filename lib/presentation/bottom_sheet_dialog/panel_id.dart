@@ -151,6 +151,7 @@ void showPanelIdDialog(
                             confirmText: 'Yes',
                           );
 
+                          if (!context.mounted) return;
                           if (result == true) {
                             ProgressDialog.show(
                               context,
@@ -163,6 +164,7 @@ void showPanelIdDialog(
                                     args: ["001", rValue, lValue, panelId],
                                   ),
                                 );
+                            if (!context.mounted) return;
                             ProgressDialog.dismiss(context);
                             if (response == 'S*001#0*E') {
                               CustomNavigation.instance.pop(context);

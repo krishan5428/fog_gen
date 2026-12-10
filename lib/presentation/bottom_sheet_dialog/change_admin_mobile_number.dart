@@ -186,6 +186,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                               String device =
                                   await SharedPreferenceHelper.getDeviceType();
                               final smsPermission = await Permission.sms.status;
+                              if (!context.mounted) return;
 
                               final messages = getAdminMobileNumberMessages(
                                 newAdminMobileNumber: newAdminMobileNumber,
@@ -207,6 +208,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                                 ))!;
                               }
 
+                              if (!context.mounted) return;
                               if (isSend) {
                                 context.read<PanelCubit>().updatePanelData(
                                   userId: panel.usrId,

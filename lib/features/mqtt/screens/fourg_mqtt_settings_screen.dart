@@ -1,4 +1,3 @@
-// ignore_for_file: deprecated_member_use, unused_field, use_build_context_synchronously
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
 import 'package:fog_gen_new/constants/app_colors.dart';
@@ -183,8 +182,9 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         imei: widget.panelData.panelImei,
         passcode: widget.panelData.pass,
       );
+      if (!context.mounted) return;
+      ProgressDialog.dismiss(context);
       if (mounted) {
-        ProgressDialog.dismiss(context);
         setState(() {
           _panelIdResponse = response;
         });
@@ -318,8 +318,9 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         imei: widget.panelData.panelImei,
         passcode: widget.panelData.pass,
       );
+      if (!context.mounted) return;
+      ProgressDialog.dismiss(context);
       if (mounted) {
-        ProgressDialog.dismiss(context);
         setState(() {
           _destinationIPResponse = response;
         });

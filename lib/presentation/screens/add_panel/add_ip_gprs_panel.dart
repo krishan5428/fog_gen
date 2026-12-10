@@ -139,6 +139,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
 
     ProgressDialog.show(context);
     final connectionStatus = await vm.connectToPanel();
+    if (!context.mounted) return;
     ProgressDialog.dismiss(context);
 
     bool proceedToSave = false;
@@ -154,6 +155,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
         cancelText: "Cancel",
         confirmText: "Save Offline",
       );
+      if (!context.mounted) return;
 
       if (!saveOffline!) return;
       proceedToSave = true;
@@ -167,7 +169,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
       proceedToSave = true;
     }
 
-    if (!proceedToSave) return;
+    if (!proceedToSave || !context.mounted) return;
 
     final smsSent = await _handleNeuronPanels(
       context,
@@ -175,11 +177,10 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
       adminNumber: vm.adminNumberController.text,
       address: vm.addressController.text,
     );
+    if (!context.mounted) return;
 
     if (!smsSent) {
-      if (mounted) {
-        showInfoDialog(context: context, message: 'SMS operation Cancelled');
-      }
+      showInfoDialog(context: context, message: 'SMS operation Cancelled');
       return;
     }
 
@@ -188,7 +189,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
       panelName: widget.panelName,
     );
 
-    if (panelData != null && mounted) {
+    if (panelData != null && context.mounted) {
       ProgressDialog.show(context);
 
       // FIXED: Standardized keys and use ?? "" to prevent null errors

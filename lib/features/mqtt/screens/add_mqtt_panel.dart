@@ -1,4 +1,3 @@
-// ignore_for_file: use_build_context_synchronously
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
@@ -323,10 +322,9 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
     }
 
     final userId = await SharedPreferenceHelper.getUserId();
+    if (!mounted) return;
 
-    if (mounted) {
-      ProgressDialog.show(context, message: "Saving device details...");
-    }
+    ProgressDialog.show(context, message: "Saving device details...");
 
     context.read<PanelCubit>().addPanel(
       userId: userId.toString(),

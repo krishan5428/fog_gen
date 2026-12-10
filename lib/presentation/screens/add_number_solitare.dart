@@ -53,9 +53,9 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
   }
 
   List<String> getExistingNumbers(PanelData panel) {
-    return getNumbers(
-      panel,
-    ).where((num) => num.trim().isNotEmpty && num != "0000000000").toList();
+    return getNumbers(panel)
+        .where((number) => number.trim().isNotEmpty && number != "0000000000")
+        .toList();
   }
 
   Future<void> _sendDeleteMsg(
@@ -71,6 +71,7 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
 
     String device = await getDevice();
     final smsPermission = await Permission.sms.status;
+    if (!context.mounted) return;
     bool? isSend = false;
 
     if (confirm == true) {
@@ -186,6 +187,7 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
         panel.panelSimNumber,
         [message],
       );
+      if (!context.mounted) return;
 
       if (isSend!) {
         context.read<PanelCubit>().updatePanelData(

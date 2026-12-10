@@ -76,7 +76,9 @@ class PanelDetailsViewModel extends ChangeNotifier {
           Packets.getPacket(isReadPacket: false, args: ["012", "2"]),
         );
 
-        ProgressDialog.dismiss(context);
+        if (context.mounted) {
+          ProgressDialog.dismiss(context);
+        }
 
         if (response == "S*012#0*E") {
           if (context.mounted) {
@@ -98,7 +100,9 @@ class PanelDetailsViewModel extends ChangeNotifier {
           }
         }
       } catch (e) {
-        ProgressDialog.dismiss(context);
+        if (context.mounted) {
+          ProgressDialog.dismiss(context);
+        }
 
         final msg = e.toString().toLowerCase();
         final connectionFailed =

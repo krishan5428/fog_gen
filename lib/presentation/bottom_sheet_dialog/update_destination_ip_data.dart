@@ -218,6 +218,7 @@ void showDestinationIPUpdateData(
                             debugPrint('entered 2: $title');
                             debugPrint('entered 3: $type');
 
+                            if (!context.mounted) return;
                             if (type.isNotEmpty) {
                               debugPrint('entered');
                               ProgressDialog.show(
@@ -237,6 +238,7 @@ void showDestinationIPUpdateData(
                                       ],
                                     ),
                                   );
+                              if (!context.mounted) return;
                               ProgressDialog.dismiss(context);
 
                               CustomNavigation.instance.pop(context);

@@ -201,7 +201,7 @@ void showLocalIpSettings(
                             confirmText: 'Yes',
                           );
 
-                          if (result == true) {
+                          if (result == true && context.mounted) {
                             ProgressDialog.show(
                               context,
                               message: 'Updating Local IP data...',
@@ -223,6 +223,7 @@ void showLocalIpSettings(
                                   ),
                                 );
 
+                            if (!context.mounted) return;
                             ProgressDialog.dismiss(context);
                             CustomNavigation.instance.pop(context);
                             if (response.contains('#0*E')) {

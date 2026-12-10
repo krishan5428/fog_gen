@@ -88,7 +88,7 @@ class _LogsView extends StatelessWidget {
       cancelText: "Cancel",
     );
 
-    if (confirm == true) {
+    if (confirm == true && context.mounted) {
       vm.exportPdf(context);
     }
   }

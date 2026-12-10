@@ -42,12 +42,22 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
               ),
             ),
             const SizedBox(height: 10),
-            Column(
-              children: [
-                _radioTile("ALL"),
-                _radioTile("FIRE PANEL"),
-                _radioTile("FIRE DIALER"),
-              ],
+            RadioGroup<String>(
+              groupValue: _selected,
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    _selected = value;
+                  });
+                }
+              },
+              child: Column(
+                children: [
+                  _radioTile("ALL"),
+                  _radioTile("FIRE PANEL"),
+                  _radioTile("FIRE DIALER"),
+                ],
+              ),
             ),
             const SizedBox(height: 15),
             CustomButton(
@@ -65,7 +75,6 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
   Widget _radioTile(String label) {
     return RadioListTile<String>(
       value: label,
-      groupValue: _selected,
       activeColor: AppColors.colorPrimary,
       title: Text(
         label,
@@ -75,11 +84,6 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
           color: Colors.black,
         ),
       ),
-      onChanged: (value) {
-        setState(() {
-          _selected = value!;
-        });
-      },
     );
   }
 }

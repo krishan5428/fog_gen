@@ -74,11 +74,11 @@ class _FogShieldAppState extends State<FogShieldApp> {
       );
 
       // We use the Navigator Key to get the current context safely
-      final context = _navigatorKey.currentContext;
+      final navContext = _navigatorKey.currentContext;
 
-      if (context != null) {
+      if (navContext != null && navContext.mounted) {
         toastification.show(
-          context: context,
+          context: navContext,
           type: ToastificationType.info,
           style: ToastificationStyle.flat,
           // 2. Use the formatted variables here

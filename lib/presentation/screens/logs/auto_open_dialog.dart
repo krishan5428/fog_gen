@@ -7,7 +7,7 @@ class AutoOpenDialog extends StatefulWidget {
   const AutoOpenDialog({super.key});
 
   @override
-  _AutoOpenDialogState createState() => _AutoOpenDialogState();
+  State<AutoOpenDialog> createState() => _AutoOpenDialogState();
 }
 
 class _AutoOpenDialogState extends State<AutoOpenDialog> {

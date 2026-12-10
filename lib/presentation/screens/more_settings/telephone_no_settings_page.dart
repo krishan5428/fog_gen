@@ -406,8 +406,9 @@ class _TelephoneRowState extends State<_TelephoneRow> {
                   Expanded(
                     flex: 6,
                     child: DropdownButtonFormField<AlertType>(
+                      key: ValueKey(widget.setting.type),
                       isExpanded: true,
-                      value: widget.setting.type,
+                      initialValue: widget.setting.type,
                       items: AlertType.values.map((type) {
                         return DropdownMenuItem(
                           value: type,

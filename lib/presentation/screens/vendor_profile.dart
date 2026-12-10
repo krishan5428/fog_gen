@@ -89,7 +89,7 @@ class VendorProfilePage extends StatelessWidget {
             foregroundColor: AppColors.white,
             onPressed: () async {
               final vendor = await SharedPreferenceHelper.getVendorData();
-              if (vendor != null) {
+              if (vendor != null && context.mounted) {
                 _confirmDelete(context, vendor.vendor_mobile);
               }
             },

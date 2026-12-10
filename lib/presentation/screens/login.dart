@@ -60,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
       } catch (e) {
         debugPrint("Failed to get FCM token: $e");
       }
-      if (mounted) {
+      if (context.mounted) {
         context.read<UserCubit>().login(mobile, pass, fcmToken ?? "");
       }
     } else {
@@ -104,6 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
             // As FireNex: no vendor yet → vendor setup first. With a vendor,
             // cache it for the vendor profile screen, then the panel list.
             if (!state.vendorAdded) {
+              if (!context.mounted) return;
               ProgressDialog.dismiss(context);
               CustomNavigation.instance.pushAndRemove(
                 context: context,

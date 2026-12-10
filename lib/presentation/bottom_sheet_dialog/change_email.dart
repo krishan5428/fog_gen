@@ -58,14 +58,15 @@ class _ChangeEmailAddressBottomSheetState
           );
 
           if (confirmed == true && context.mounted) {
-            final navContext = context;
-            CustomNavigation.instance.pop(navContext);
-            SnackBarHelper.showSnackBar(navContext, 'Updated Successfully');
+            final navigator = Navigator.of(context);
+            SnackBarHelper.showSnackBar(context, 'Updated Successfully');
+            navigator.pop();
 
             Future.microtask(() {
-              CustomNavigation.instance.pushAndRemove(
-                context: navContext,
-                screen: LoginScreen(),
+              if (!navigator.mounted) return;
+              navigator.pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                (route) => false,
               );
             });
           }

@@ -19,7 +19,7 @@ class PanelListViewModel extends ChangeNotifier {
 
   Future<void> initialLoad(BuildContext context) async {
     final fetchedId = await SharedPreferenceHelper.getUserId();
-    if (fetchedId != null) {
+    if (fetchedId != null && context.mounted) {
       debugPrint("used userId: $fetchedId");
       userId = fetchedId;
       fetchPanels(context);

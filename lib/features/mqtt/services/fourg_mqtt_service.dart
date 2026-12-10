@@ -1,5 +1,3 @@
-// ignore_for_file: unused_import
-import 'package:flutter/foundation.dart';
 import 'dart:async';
 
 import 'package:fog_gen_new/constants/mqtt_constants.dart';

@@ -1,4 +1,3 @@
-// ignore_for_file: use_build_context_synchronously
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
 import 'dart:io';
@@ -387,6 +386,7 @@ class _FourGMqttAudioSettingsScreenState
 
       // Handle remote file downloading to local cache first
       if (isRemote) {
+        if (!mounted) return;
         ProgressDialog.show(context, message: "Caching cloud audio...");
         final dio = Dio();
         final docDir = await getApplicationDocumentsDirectory();
@@ -435,7 +435,7 @@ class _FourGMqttAudioSettingsScreenState
           }
         }
 
-        ProgressDialog.dismiss(context);
+        if (mounted) ProgressDialog.dismiss(context);
         if (!downloadSuccess) {
           throw Exception("Failed to cache remote audio file.");
         }
@@ -504,9 +504,11 @@ class _FourGMqttAudioSettingsScreenState
           "Audio slot updated locally.",
           type: ToastificationType.success,
         );
-        setState(() {
-          _selectedFilePath = null;
-        });
+        if (mounted) {
+          setState(() {
+            _selectedFilePath = null;
+          });
+        }
       }
     } catch (e) {
       _showToast(
@@ -514,8 +516,10 @@ class _FourGMqttAudioSettingsScreenState
         type: ToastificationType.error,
       );
     } finally {
-      ProgressDialog.dismiss(context);
-      _initializeData();
+      if (mounted) {
+        ProgressDialog.dismiss(context);
+        _initializeData();
+      }
     }
   }
 
@@ -574,15 +578,19 @@ class _FourGMqttAudioSettingsScreenState
         "Uploaded $successCount files successfully.",
         type: ToastificationType.success,
       );
-      setState(() {
-        _selectedIndices.clear();
-      });
-      await _fetchVoicesHttp();
+      if (mounted) {
+        setState(() {
+          _selectedIndices.clear();
+        });
+        await _fetchVoicesHttp();
+      }
     } catch (e) {
       _showToast("Cloud upload failed: $e", type: ToastificationType.error);
     } finally {
-      ProgressDialog.dismiss(context);
-      setState(() => _isUploading = false);
+      if (mounted) {
+        ProgressDialog.dismiss(context);
+        setState(() => _isUploading = false);
+      }
     }
   }
 
@@ -622,6 +630,7 @@ class _FourGMqttAudioSettingsScreenState
         downloadMask: downloadMask,
       );
 
+      if (!mounted) return;
       if (response != null) {
         _showToast(
           "Download command accepted.",
@@ -652,10 +661,12 @@ class _FourGMqttAudioSettingsScreenState
         );
       }
     } catch (e) {
-      setState(() => _isDownloading = false);
+      if (mounted) {
+        setState(() => _isDownloading = false);
+      }
       _showToast("MQTT write error: $e", type: ToastificationType.error);
     } finally {
-      ProgressDialog.dismiss(context);
+      if (mounted) ProgressDialog.dismiss(context);
     }
   }
 

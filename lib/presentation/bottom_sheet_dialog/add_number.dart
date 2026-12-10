@@ -167,11 +167,13 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
 
     final device = await SharedPreferenceHelper.getDeviceType();
     final smsPermission = await Permission.sms.status;
+    if (!mounted) return;
 
     final confirm = await showConfirmationDialog(
       context: context,
       message: 'Do you want to add/update this number?',
     );
+    if (!mounted) return;
 
     if (confirm != true) {
       CustomNavigation.instance.popWithResult(context: context, result: false);
@@ -199,6 +201,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
           [message],
         )) ??
         false;
+    if (!mounted) return;
 
     if (result) {
       context.read<PanelCubit>().updatePanelData(

@@ -1,8 +1,6 @@
-// ignore_for_file: unused_element, use_build_context_synchronously
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
@@ -35,12 +33,6 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
   late final TextEditingController panelSimController;
   late final TextEditingController adminSimController;
 
-  DateTime? startDate;
-  DateTime? endDate;
-  int daysUsed = 0;
-  int daysRemaining = 365;
-  double progress = 0.0;
-
   String _userRole = 'customer';
 
   @override
@@ -58,7 +50,6 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
       text: widget.panelData.adminMobileNumber,
     );
 
-    _calculateWarranty();
     _loadUserRole();
   }
 
@@ -79,41 +70,6 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
     panelSimController.dispose();
     adminSimController.dispose();
     super.dispose();
-  }
-
-  void _calculateWarranty() {
-    try {
-      if (widget.panelData.cOn.isNotEmpty) {
-        startDate = DateTime.tryParse(widget.panelData.cOn);
-      }
-    } catch (_) {}
-
-    startDate ??= DateTime.now();
-    endDate = DateTime(
-      startDate!.year + 1,
-      startDate!.month,
-      startDate!.day,
-      startDate!.hour,
-      startDate!.minute,
-      startDate!.second,
-    );
-
-    final now = DateTime.now();
-    if (now.isAfter(startDate!)) {
-      daysUsed = now.difference(startDate!).inDays;
-    } else {
-      daysUsed = 0;
-    }
-
-    if (endDate!.isAfter(now)) {
-      daysRemaining = endDate!.difference(now).inDays;
-    } else {
-      daysRemaining = 0;
-    }
-
-    daysUsed = daysUsed.clamp(0, 365);
-    daysRemaining = daysRemaining.clamp(0, 365);
-    progress = (daysUsed / 365).clamp(0.0, 1.0);
   }
 
   void _showToast({
@@ -378,7 +334,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
           ? 'Are you sure you want to release this device to market?'
           : 'Are you sure you want to delete this device?',
     );
-    if (firstConfirm != true) return;
+    if (firstConfirm != true || !mounted) return;
 
     final secondConfirm = await showConfirmationDialog(
       context: context,
@@ -389,7 +345,8 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
     if (secondConfirm != true) return;
 
     final loggedInUserId = await SharedPreferenceHelper.getUserId();
-    if (loggedInUserId == null && mounted) {
+    if (!mounted) return;
+    if (loggedInUserId == null) {
       _showToast(
         message: "Failed to retrieve User ID",
         type: ToastificationType.error,
@@ -397,13 +354,11 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
       return;
     }
 
-    if (mounted) {
-      ProgressDialog.show(context);
-      context.read<PanelCubit>().deletePanel(
-        userId: loggedInUserId.toString(),
-        panelId: widget.panelData.pnlId,
-      );
-    }
+    ProgressDialog.show(context);
+    context.read<PanelCubit>().deletePanel(
+      userId: loggedInUserId.toString(),
+      panelId: widget.panelData.pnlId,
+    );
   }
 
   @override
@@ -726,229 +681,6 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
             width: readOnly ? 1 : 1.5,
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildWarrantyCard() {
-    final startDayStr = startDate != null
-        ? DateFormat('dd/MM/yyyy').format(startDate!)
-        : '-';
-    final startTimeStr = startDate != null
-        ? DateFormat('HH:mm:ss').format(startDate!)
-        : '-';
-    final endDayStr = endDate != null
-        ? DateFormat('dd/MM/yyyy').format(endDate!)
-        : '-';
-    final endTimeStr = endDate != null
-        ? DateFormat('HH:mm:ss').format(endDate!)
-        : '-';
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8F5E9),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header of Warranty details card
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.shield_outlined, color: Colors.green, size: 20),
-                    SizedBox(width: 8),
-                    Text(
-                      "Warranty Details",
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.green,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Icon(Icons.check_circle, color: Colors.green, size: 16),
-                    SizedBox(width: 4),
-                    Text(
-                      "WARRANTY VALID",
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.green,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Date widgets row
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.play_circle_outline,
-                              color: Colors.blue,
-                              size: 14,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              "START DATE",
-                              style: TextStyle(
-                                fontFamily: 'Montserrat',
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.blue,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          startDayStr,
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        Text(
-                          startTimeStr,
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.outlined_flag,
-                              color: Colors.red,
-                              size: 14,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              "END DATE",
-                              style: TextStyle(
-                                fontFamily: 'Montserrat',
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.red,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          endDayStr,
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        Text(
-                          endTimeStr,
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Progress line
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 6,
-                backgroundColor: Colors.grey.shade300,
-                color: Colors.green,
-              ),
-            ),
-          ),
-
-          // Days labels row
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  "$daysUsed days used",
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey,
-                  ),
-                ),
-                Text(
-                  "$daysRemaining days remaining",
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.green,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -289,9 +289,9 @@ void _logout(BuildContext context) async {
 
   await Future.delayed(const Duration(seconds: 2));
 
-  ProgressDialog.dismiss(context);
-
   if (!context.mounted) return;
+
+  ProgressDialog.dismiss(context);
 
   CustomNavigation.instance.pushAndRemove(
     context: context,

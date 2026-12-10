@@ -140,6 +140,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                               cancelText: 'No',
                               confirmText: 'Yes',
                             );
+                            if (!context.mounted) return;
 
                             if (confirm != true) {
                               SnackBarHelper.showSnackBar(context, 'Cancelled');
@@ -164,6 +165,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                                         args: ["021", newAddress],
                                       ),
                                     );
+                                if (!context.mounted) return;
 
                                 if (response == "S*007#0*E") {
                                   // Success via IP
@@ -182,6 +184,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                                   );
                                 }
                               } catch (e) {
+                                if (!context.mounted) return;
                                 // IP Connection Failed (Socket Error) -> Attempt Fallback
                                 await _handleIpFailure(
                                   context,
@@ -191,6 +194,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                               }
                             }
 
+                            if (!context.mounted) return;
                             /// 2. Handle GSM Only Panels else {
                             _sendSMSCommand(newAddress, panelData, context);
                           },
@@ -221,7 +225,7 @@ Future<void> _handleIpFailure(
       context: context,
       message: 'Unable to connect via IP!\nDo you want to send SMS command?',
     );
-    if (confirm == true) {
+    if (confirm == true && context.mounted) {
       _sendSMSCommand(newAddress, panelData, context);
     }
   } else if (panelData.isIpPanel) {
@@ -259,7 +263,7 @@ void _sendSMSCommand(
     panelSimNumber: simNumber,
   );
 
-  if (isSent == true) {
+  if (isSent == true && context.mounted) {
     context.read<PanelCubit>().updatePanelData(
       userId: panelData.usrId,
       panelId: panelData.pnlId,
