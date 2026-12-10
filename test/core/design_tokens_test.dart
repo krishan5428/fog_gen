@@ -42,6 +42,24 @@ void main() {
     );
   });
 
+  // The line scan above misses `Color(` and the hex on different lines
+  // (as dart format splits long ones); read whole files too.
+  test('no hex colours split across lines either', () {
+    final split = RegExp(r'Color\(\s*0x[0-9A-Fa-f]{6,8}', multiLine: true);
+    final offenders = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      final path = f.path.replaceAll(r'\', '/');
+      if (path == 'lib/app/design_tokens.dart') continue;
+      final code = f
+          .readAsLinesSync()
+          .where((l) => !l.trimLeft().startsWith('//'))
+          .join('\n');
+      if (split.hasMatch(code)) offenders.add(path);
+    }
+    expect(offenders, isEmpty, reason: 'use an AppPalette token');
+  });
+
   // UI-2.1 Batch B: Material shades (grey.shade300, red, black54 …) became
   // tokens. Plain white and transparent stay allowed.
   test('no Material Colors.* shades in lib/ outside the token file', () {

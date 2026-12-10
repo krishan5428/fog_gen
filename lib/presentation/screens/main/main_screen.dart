@@ -16,6 +16,9 @@ import '../../../core/responses/socket_repository.dart';
 import '../../widgets/app_bar.dart';
 import 'main_viewmodel.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
+import 'package:fog_gen_new/presentation/screens/more_settings/more_settings.dart';
+import 'package:fog_gen_new/presentation/widgets/control/control_layout.dart';
 
 class MainScreen extends StatelessWidget {
   const MainScreen({super.key, required this.panelData});
@@ -627,444 +630,98 @@ class _MainViewState extends State<_MainView> {
             isProfile: false,
             onBack: () => _leave(context),
           ),
-          body: Column(
-            children: [
-              Expanded(child: _buildMainContentWrapper(viewModel, context)),
-            ],
-          ),
+          body: _buildDashboard(viewModel, context),
         ),
       ),
     );
   }
 
-  Widget _buildInitializingState() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(color: AppPalette.ink),
-          SizedBox(height: 24),
-          Text(
-            'Initializing Panel...',
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppPalette.muted,
-            ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Fetching latest status and controls.',
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 14,
-              color: AppPalette.muted,
-            ),
-          ),
-        ],
-      ),
-    );
+  ControlLink _link(MainViewModel vm) {
+    if (vm.isForceCooldownActive) return ControlLink.waiting;
+    if (vm.isConnecting) return ControlLink.connecting;
+    if (vm.isConnected) return ControlLink.connected;
+    return ControlLink.disconnected;
   }
 
-  Widget _buildMainContentWrapper(
-    MainViewModel viewModel,
-    BuildContext context,
-  ) {
-    if (viewModel.isConnected && viewModel.isInitializing) {
-      return _buildInitializingState();
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        Widget content = _buildFullContent(viewModel, context);
-        return SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 110),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: content,
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildFullContent(MainViewModel viewModel, BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  /// UI-2.4 layout, same as the G4 dashboard: header, STATUS / INPUTS /
+  /// OUTPUTS, then LOGS · SETTINGS. The buttons send the same commands as
+  /// before.
+  Widget _buildDashboard(MainViewModel viewModel, BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        Column(
-          children: [
-            _buildControlPanel(viewModel),
-            _buildFragmentContainer(viewModel),
-          ],
+        ControlHeader(
+          siteName: viewModel.panel.siteName,
+          panelName: viewModel.panel.panelName,
+          link: _link(viewModel),
+          onConnectToggle: () {
+            if (viewModel.isConnected) {
+              viewModel.disconnect();
+              viewModel.socketRepository.stopAllActivity();
+            } else {
+              viewModel.connect();
+            }
+          },
+          onSounderOff: () {
+            HapticFeedback.lightImpact();
+            viewModel.sendSounderOffAckCommand();
+          },
         ),
-        viewModel.isConnected
-            ? _buildControlCentre(viewModel, context)
-            : _buildDisconnectedControlCentre(),
-      ],
-    );
-  }
-
-  Widget _buildFragmentContainer(MainViewModel viewModel) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 500),
-      transitionBuilder: (child, animation) =>
-          FadeTransition(opacity: animation, child: child),
-      child: viewModel.isConnected
-          ? _buildPanelFragment(viewModel)
-          : _buildDisconnectedState(),
-    );
-  }
-
-  Widget _buildPanelFragment(MainViewModel viewModel) {
-    return ChangeNotifierProvider.value(
-      value: viewModel.panelSR1ViewModel!,
-      child: PanelSR1Fragment(isUserEvent: viewModel.isUserEvent),
-    );
-  }
-
-  Widget _buildCard({Key? key, required Widget child}) {
-    return Container(
-      key: key,
-      padding: const EdgeInsets.all(24.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppPalette.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppPalette.shadow,
-            spreadRadius: 2,
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildDisconnectedState() => Padding(
-    padding: const EdgeInsets.only(left: 8, right: 8, top: 8),
-    child: _buildCard(
-      key: const ValueKey('disconnected'),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Icon(Icons.wifi_off, size: 48, color: AppPalette.borderStrong),
-          const SizedBox(height: 16),
-          const Text(
-            'Panel Disconnected',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-              color: AppPalette.muted,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Select a panel and press CONNECT to see its status.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.w400,
-              fontSize: 14,
-              color: AppPalette.muted,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _buildControlPanel(MainViewModel viewModel) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(10),
-    margin: const EdgeInsets.only(left: 7, right: 7, top: 7),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppPalette.border),
-      boxShadow: [
-        BoxShadow(
-          color: AppPalette.shadow,
-          spreadRadius: 2,
-          blurRadius: 5,
-          offset: const Offset(0, 2),
-        ),
-      ],
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                viewModel.isConnected ? "Selected Panel" : "Select Panel",
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontFamily: 'Montserrat',
-                  fontWeight: FontWeight.w600,
-                  color: AppPalette.muted,
+        if (viewModel.isConnected && viewModel.isInitializing)
+          const ControlLoading(message: 'Fetching latest status and controls…')
+        else if (viewModel.isConnected)
+          ChangeNotifierProvider.value(
+            value: viewModel.panelSR1ViewModel!,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ControlSection(
+                  title: 'Status',
+                  child: PanelSR1Fragment(isUserEvent: viewModel.isUserEvent),
                 ),
-              ),
-              const SizedBox(height: 8),
-              _buildPanelSelector(viewModel),
-              const SizedBox(height: 12),
-              _buildConnectionStatus(viewModel),
-            ],
+                const ControlSection(
+                  title: 'Inputs',
+                  child: InputControlsWidget(),
+                ),
+                const ControlSection(
+                  title: 'Outputs',
+                  child: OutputControlsWidget(),
+                ),
+              ],
+            ),
+          )
+        else
+          const ControlOffline(),
+        ControlFooter(
+          onLogs: () => CustomNavigation.instance.push(
+            context: context,
+            screen: LogsScreen(panelData: viewModel.panel),
           ),
+          onSettings: () => _openSettings(viewModel),
         ),
-        const SizedBox(width: 20),
-        Expanded(child: _buildButtonPanel(viewModel)),
       ],
-    ),
-  );
-
-  Widget _buildPanelSelector(MainViewModel viewModel) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 5.0),
-      decoration: BoxDecoration(
-        color: AppPalette.ink.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(8.0),
-        border: Border.all(color: AppPalette.border),
-      ),
-      child: Text(
-        viewModel.panel.siteName,
-        style: TextStyle(
-          color: AppPalette.ink,
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
     );
   }
-}
 
-Widget _buildButtonPanel(MainViewModel viewModel) => Column(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  children: [
-    _buildActionButtons(viewModel),
-    const SizedBox(height: 10),
-    OutlinedButton.icon(
-      icon: const Icon(Icons.volume_off, size: 16),
-      label: const Text('SOUNDER OFF', style: TextStyle(fontSize: 12)),
-      onPressed: () {
-        HapticFeedback.lightImpact();
-        viewModel.sendSounderOffAckCommand();
-      },
-      style: OutlinedButton.styleFrom(
-        shape: const StadiumBorder(),
-        foregroundColor: AppPalette.inkSoft,
-        side: const BorderSide(color: AppPalette.inkSoft, width: 1.5),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-        textStyle: const TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    ),
-  ],
-);
-
-Widget _buildActionButtons(MainViewModel viewModel) {
-  return SizedBox(
-    width: double.infinity,
-    child: FilledButton.icon(
-      onPressed: viewModel.isConnecting || viewModel.isForceCooldownActive
-          ? null
-          : () {
-              if (viewModel.isConnected) {
-                viewModel.disconnect();
-                viewModel.socketRepository.stopAllActivity();
-              } else {
-                viewModel.connect();
-              }
-            },
-      icon: viewModel.isConnecting
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          : Icon(viewModel.isConnected ? Icons.link_off : Icons.link),
-      label: Text(
-        viewModel.isForceCooldownActive
-            ? "WAITING..."
-            : viewModel.isConnected
-            ? "DISCONNECT"
-            : "CONNECT",
-        style: const TextStyle(fontSize: 12),
-      ),
-      style: FilledButton.styleFrom(
-        backgroundColor: AppPalette.ink,
-        textStyle: const TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w800,
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        shape: const StadiumBorder(),
-      ),
-    ),
-  );
-}
-
-Widget _buildConnectionStatus(MainViewModel viewModel) {
-  final statusColor = viewModel.isConnected
-      ? AppPalette.success
-      : AppPalette.danger.withValues(alpha: 0.5);
-
-  return Row(
-    children: [
-      Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: statusColor,
-          boxShadow: [
-            BoxShadow(
-              color: statusColor.withValues(alpha: 0.5),
-              blurRadius: 8.0,
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(width: 8),
-      Text(
-        viewModel.isConnected ? "CONNECTED" : "DISCONNECTED",
-        style: TextStyle(
-          fontSize: 12,
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w700,
-          color: statusColor,
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _buildControlCentre(MainViewModel viewModel, BuildContext context) {
-  // Using .value ensures we use the existing connected VM, not a new disconnected one
-  return ChangeNotifierProvider.value(
-    value: viewModel.panelSR1ViewModel!,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InputControlsWidget(),
-        OutputControlsWidget(),
-        _buildButtons(context, viewModel, viewModel.panel),
-      ],
-    ),
-  );
-}
-
-Widget _buildButtons(
-  BuildContext context,
-  MainViewModel viewModel,
-  PanelData panelData,
-) {
-  return Padding(
-    padding: EdgeInsets.all(10),
-    child: Row(
-      children: [
-        Expanded(
-          child: _CommandButton(
-            icon: Icons.history,
-            label: "LOGS",
-            onTap: () {
-              CustomNavigation.instance.push(
-                context: context,
-                screen: LogsScreen(panelData: panelData),
-              );
-            },
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _CommandButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _CommandButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 18, color: Colors.white),
-      label: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppPalette.ink,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-        elevation: 2,
-      ),
+  /// Panel settings talk to the panel themselves, so the dashboard's live
+  /// link is closed first (asked, when connected).
+  Future<void> _openSettings(MainViewModel viewModel) async {
+    if (viewModel.isConnected) {
+      final ok = await showConfirmationDialog(
+        context: context,
+        title: 'Open settings?',
+        message: 'This disconnects the dashboard from the panel first.',
+        confirmText: 'OPEN',
+        cancelText: 'CANCEL',
+      );
+      if (ok != true || !mounted) return;
+      viewModel.disconnect();
+      viewModel.socketRepository.stopAllActivity();
+    }
+    if (!mounted) return;
+    await CustomNavigation.instance.push(
+      context: context,
+      screen: MoreSettingsScreen(panelData: viewModel.panel),
     );
   }
-}
-
-Widget _buildDisconnectedControlCentre() {
-  return SizedBox(
-    height: 200,
-    child: Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.settings_input_component_outlined,
-            size: 48,
-            color: AppPalette.borderStrong,
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Controls Unavailable',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-              color: AppPalette.muted,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Connect to a panel to access the Control Centre.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.w400,
-              fontSize: 14,
-              color: AppPalette.muted,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

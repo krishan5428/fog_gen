@@ -80,32 +80,9 @@ class InputControlsWidget extends StatelessWidget {
     final viewModel = context.watch<PanelSR1ViewModel>();
 
     if (viewModel.inputStatuses.length < 4) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(color: AppPalette.shadow, spreadRadius: 1, blurRadius: 4),
-          ],
-        ),
-        child: const Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              "System Status",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-                color: AppPalette.ink,
-              ),
-            ),
-            Divider(height: 24),
-            Expanded(child: Center(child: CircularProgressIndicator())),
-          ],
-        ),
+      return const SizedBox(
+        height: 80,
+        child: Center(child: CircularProgressIndicator(color: AppPalette.ink)),
       );
     }
 
@@ -129,84 +106,49 @@ class InputControlsWidget extends StatelessWidget {
     // Input 3 (Index 2): Low Fluid - Shows LOW only when ARM ALERT
     final bool isLowFluid = viewModel.inputStatuses[2] == "ALARM";
 
-    return Container(
-      padding: const EdgeInsets.all(10),
-      margin: const EdgeInsets.only(left: 7, right: 7, top: 7),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: AppPalette.shadow, spreadRadius: 1, blurRadius: 4),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            "System Status",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-              color: AppPalette.ink,
+    // The card and "Inputs" title come from ControlSection (UI-2.4). Two
+    // items per row, sized from the card's width.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final itemWidth = (constraints.maxWidth - 10) / 2;
+        Widget item(Widget child) => SizedBox(
+          width: itemWidth,
+          height: 36,
+          child: Align(alignment: Alignment.center, child: child),
+        );
+        return Wrap(
+          spacing: 10,
+          runSpacing: 20,
+          alignment: WrapAlignment.start,
+          children: [
+            item(
+              ElevatedButton(
+                style: panicButtonStyle,
+                onPressed: () {
+                  _showConfirmationDialog(
+                    context: context,
+                    title: "Trigger Panic Alarm?",
+                    content: "Are you sure you want to send a panic pulse?",
+                    onConfirm: () {
+                      HapticFeedback.lightImpact();
+                      viewModel.sendInputPulseCommand(1);
+                    },
+                  );
+                },
+                child: const Text("PANIC ALARM"),
+              ),
             ),
-          ),
-          const Divider(height: 20, thickness: 0.5),
-          Wrap(
-            spacing: 10,
-            runSpacing: 20,
-            alignment: WrapAlignment.start,
-            children: [
-              _buildControlItem(
-                context,
-                child: ElevatedButton(
-                  style: panicButtonStyle,
-                  onPressed: () {
-                    _showConfirmationDialog(
-                      context: context,
-                      title: "Trigger Panic Alarm?",
-                      content: "Are you sure you want to send a panic pulse?",
-                      onConfirm: () {
-                        HapticFeedback.lightImpact();
-                        viewModel.sendInputPulseCommand(1);
-                      },
-                    );
-                  },
-                  child: const Text("PANIC ALARM"),
-                ),
+            item(_SystemErrorIndicator(viewModel: viewModel)),
+            item(
+              _BlinkingStatusIndicator(
+                size: buttonSize,
+                isLowFluid: isLowFluid,
               ),
-              _buildControlItem(
-                context,
-                child: _SystemErrorIndicator(viewModel: viewModel),
-              ),
-              _buildControlItem(
-                context,
-                child: _BlinkingStatusIndicator(
-                  size: buttonSize,
-                  isLowFluid: isLowFluid,
-                ),
-              ),
-              _buildControlItem(
-                context,
-                child: _MainsStatusIndicator(viewModel: viewModel),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildControlItem(BuildContext context, {required Widget child}) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final itemWidth = (screenWidth - 50) / 2;
-
-    return SizedBox(
-      width: itemWidth,
-      height: 36,
-      child: Align(alignment: Alignment.center, child: child),
+            ),
+            item(_MainsStatusIndicator(viewModel: viewModel)),
+          ],
+        );
+      },
     );
   }
 }

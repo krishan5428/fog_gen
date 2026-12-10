@@ -132,138 +132,131 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
     final viewModel = context.watch<PanelSR1ViewModel>();
     final signalData = _getSignalData(viewModel.signalStrengthLevel);
 
-    return Container(
-      margin: const EdgeInsets.only(left: 7, right: 7, top: 7),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.0),
-        boxShadow: [
-          BoxShadow(
-            color: AppPalette.shadow,
-            spreadRadius: 2,
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(10.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHeader(viewModel),
-          const Divider(height: 16, thickness: 0.5),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const Text(
-                      "Signal Strength",
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
-                        color: AppPalette.ink,
+    // The card and "Status" title come from ControlSection (UI-2.4).
+    return Column(
+      children: [
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeader(viewModel),
+            const Divider(height: 16, thickness: 0.5),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Text(
+                        "Signal Strength",
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                          color: AppPalette.ink,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Icon(signalData.icon, color: signalData.color, size: 30),
-                    const SizedBox(height: 4),
-                    Text(
-                      signalData.text,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                        color: signalData.color,
+                      const SizedBox(height: 6),
+                      Icon(signalData.icon, color: signalData.color, size: 30),
+                      const SizedBox(height: 4),
+                      Text(
+                        signalData.text,
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                          color: signalData.color,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Container(
-                height: LayoutConfig.headerVerticalDividerHeight,
-                width: 1,
-                color: AppPalette.border,
-              ),
-              const SizedBox(width: LayoutConfig.spaceBetweenTimerAndDivider),
+                Container(
+                  height: LayoutConfig.headerVerticalDividerHeight,
+                  width: 1,
+                  color: AppPalette.border,
+                ),
+                const SizedBox(width: LayoutConfig.spaceBetweenTimerAndDivider),
 
-              // Expanded(
-              //   flex: 2,
-              //   child: Column(
-              //     crossAxisAlignment: CrossAxisAlignment.center,
-              //     children: [
-              //       const Padding(
-              //         padding: EdgeInsets.only(bottom: 6.0),
-              //         child: Text(
-              //           'Quick Controls',
-              //           style: TextStyle(
-              //             fontFamily: 'Montserrat',
-              //             fontSize: 15,
-              //             fontWeight: FontWeight.w600,
-              //             color: AppPalette.ink,
-              //           ),
-              //         ),
-              //       ),
-              //       _buildActionButtons(viewModel),
-              //     ],
-              //   ),
-              // ),
-              Expanded(
-                child: Stack(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        left: LayoutConfig.spaceBetweenDividerAndContent,
-                      ),
-                      child: Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 15.0),
-                            child: Text(
-                              widget.isUserEvent
-                                  ? "User Status"
-                                  : "Fog Machine Status",
-                              style: const TextStyle(
-                                fontFamily: 'Montserrat',
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                                color: AppPalette.ink,
+                // Expanded(
+                //   flex: 2,
+                //   child: Column(
+                //     crossAxisAlignment: CrossAxisAlignment.center,
+                //     children: [
+                //       const Padding(
+                //         padding: EdgeInsets.only(bottom: 6.0),
+                //         child: Text(
+                //           'Quick Controls',
+                //           style: TextStyle(
+                //             fontFamily: 'Montserrat',
+                //             fontSize: 15,
+                //             fontWeight: FontWeight.w600,
+                //             color: AppPalette.ink,
+                //           ),
+                //         ),
+                //       ),
+                //       _buildActionButtons(viewModel),
+                //     ],
+                //   ),
+                // ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: LayoutConfig.spaceBetweenDividerAndContent,
+                        ),
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 15.0),
+                              child: Text(
+                                widget.isUserEvent
+                                    ? "User Status"
+                                    : "Fog Machine Status",
+                                style: const TextStyle(
+                                  fontFamily: 'Montserrat',
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: AppPalette.ink,
+                                ),
                               ),
                             ),
-                          ),
-                          widget.isUserEvent
-                              ? SizedBox(
-                                  width: 120.0,
-                                  height: 36.0,
-                                  child: Text(
-                                    viewModel.userStatus,
-                                    style: TextStyle(
-                                      fontFamily: 'Montserrat',
-                                      color: viewModel.userStatus == "ARMED"
-                                          ? AppPalette.success
-                                          : AppPalette.danger,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
+                            widget.isUserEvent
+                                ? SizedBox(
+                                    width: 120.0,
+                                    height: 36.0,
+                                    child: Text(
+                                      viewModel.userStatus,
+                                      style: TextStyle(
+                                        fontFamily: 'Montserrat',
+                                        color: viewModel.userStatus == "ARMED"
+                                            ? AppPalette.success
+                                            : AppPalette.danger,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
                                     ),
+                                  )
+                                : FittedBox(
+                                    // Narrow phones: shrink, don't overflow.
+                                    fit: BoxFit.scaleDown,
+                                    child: _buildFoggerStatusToggle(viewModel),
                                   ),
-                                )
-                              : _buildFoggerStatusToggle(viewModel),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
-      ),
+              ],
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -272,7 +265,12 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _buildDateTime(viewModel),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: _buildDateTime(viewModel),
+          ),
+        ),
         // const SizedBox(width: LayoutConfig.spaceBetweenTimerAndDivider),
         // Container(
         //   height: LayoutConfig.headerVerticalDividerHeight,

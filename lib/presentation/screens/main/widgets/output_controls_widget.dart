@@ -111,136 +111,114 @@ class OutputControlsWidget extends StatelessWidget {
       textStyle: buttonTextStyle,
     );
 
-    return Container(
-      margin: const EdgeInsets.only(left: 7, right: 7, top: 7),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: AppPalette.shadow, spreadRadius: 1, blurRadius: 4),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            "Output Controls",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-              color: AppPalette.ink,
+    // The card and "Outputs" title come from ControlSection (UI-2.4).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ✅ First row
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton(
+                style: sounderButtonStyle,
+                onPressed: () {
+                  _showConfirmationDialog(
+                    context: context,
+                    title: isSounderOn
+                        ? "Turn Sounder OFF?"
+                        : "Turn Sounder ON?",
+                    content:
+                        "Are you sure you want to turn the sounder ${isSounderOn ? "OFF" : "ON"}?",
+                    onConfirm: () {
+                      HapticFeedback.lightImpact();
+                      if (isSounderOn) {
+                        viewModel.sendSounderOffAckCommand();
+                      } else {
+                        viewModel.sendSounderOnCommand();
+                      }
+                    },
+                  );
+                },
+                child: Text(sounderButtonText),
+              ),
             ),
-          ),
-          const Divider(height: 16, thickness: 0.5),
-
-          // ✅ First row
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  style: sounderButtonStyle,
-                  onPressed: () {
-                    _showConfirmationDialog(
-                      context: context,
-                      title: isSounderOn
-                          ? "Turn Sounder OFF?"
-                          : "Turn Sounder ON?",
-                      content:
-                          "Are you sure you want to turn the sounder ${isSounderOn ? "OFF" : "ON"}?",
-                      onConfirm: () {
-                        HapticFeedback.lightImpact();
-                        if (isSounderOn) {
-                          viewModel.sendSounderOffAckCommand();
-                        } else {
-                          viewModel.sendSounderOnCommand();
-                        }
-                      },
-                    );
-                  },
-                  child: Text(sounderButtonText),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ElevatedButton(
+                style: triggerButtonStyle,
+                onPressed: () {
+                  _showConfirmationDialog(
+                    context: context,
+                    title: "Trigger Fogger?",
+                    content:
+                        "Are you sure you want to trigger the fogger (pulse)?",
+                    onConfirm: () {
+                      HapticFeedback.lightImpact();
+                      viewModel.sendAutomationPulseCommand(2);
+                    },
+                  );
+                },
+                child: const Text(
+                  "FOGGER TRIGGER",
+                  style: TextStyle(fontSize: 11),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton(
-                  style: triggerButtonStyle,
-                  onPressed: () {
-                    _showConfirmationDialog(
-                      context: context,
-                      title: "Trigger Fogger?",
-                      content:
-                          "Are you sure you want to trigger the fogger (pulse)?",
-                      onConfirm: () {
-                        HapticFeedback.lightImpact();
-                        viewModel.sendAutomationPulseCommand(2);
-                      },
-                    );
-                  },
-                  child: const Text(
-                    "FOGGER TRIGGER",
-                    style: TextStyle(fontSize: 11),
-                  ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton(
+                style: fanButtonStyle,
+                onPressed: () {
+                  _showConfirmationDialog(
+                    context: context,
+                    title: isFanOn
+                        ? "Turn Exhaust Fan OFF?"
+                        : "Turn Exhaust Fan ON?",
+                    content:
+                        "Are you sure you want to turn the exhaust fan ${isFanOn ? "OFF" : "ON"}?",
+                    onConfirm: () {
+                      HapticFeedback.lightImpact();
+                      viewModel.sendAutomationToggleCommand(3, !isFanOn);
+                    },
+                  );
+                },
+                child: Text(
+                  fanButtonText,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  style: fanButtonStyle,
-                  onPressed: () {
-                    _showConfirmationDialog(
-                      context: context,
-                      title: isFanOn
-                          ? "Turn Exhaust Fan OFF?"
-                          : "Turn Exhaust Fan ON?",
-                      content:
-                          "Are you sure you want to turn the exhaust fan ${isFanOn ? "OFF" : "ON"}?",
-                      onConfirm: () {
-                        HapticFeedback.lightImpact();
-                        viewModel.sendAutomationToggleCommand(3, !isFanOn);
-                      },
-                    );
-                  },
-                  child: Text(
-                    fanButtonText,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                  ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () {
+                  _showConfirmationDialog(
+                    context: context,
+                    title: "Reset Alarms?",
+                    content: "Are you sure you want to reset all alarms?",
+                    onConfirm: () {
+                      HapticFeedback.lightImpact();
+                      viewModel.sendAlarmResetCommand();
+                    },
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppPalette.success,
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(),
+                  textStyle: buttonTextStyle,
                 ),
+                child: const Text('ALARM RESET'),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
-                    _showConfirmationDialog(
-                      context: context,
-                      title: "Reset Alarms?",
-                      content: "Are you sure you want to reset all alarms?",
-                      onConfirm: () {
-                        HapticFeedback.lightImpact();
-                        viewModel.sendAlarmResetCommand();
-                      },
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppPalette.success,
-                    foregroundColor: Colors.white,
-                    shape: const StadiumBorder(),
-                    textStyle: buttonTextStyle,
-                  ),
-                  child: const Text('ALARM RESET'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

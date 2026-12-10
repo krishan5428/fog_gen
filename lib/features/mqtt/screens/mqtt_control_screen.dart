@@ -14,6 +14,7 @@ import 'package:fog_gen_new/features/mqtt/screens/fourg_mqtt_settings_screen.dar
 import 'package:logger/logger.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/control/control_layout.dart';
 
 class MqttControlScreen extends StatefulWidget {
   final String panelName;
@@ -1130,303 +1131,34 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                 ]
               : null,
         ),
-        body: SingleChildScrollView(
+        // UI-2.4 layout, same as the SR1 dashboard: header, STATUS /
+        // INPUTS / OUTPUTS, then LOGS · SETTINGS. Buttons send the same
+        // MQTT commands as before.
+        body: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-          child: Column(
-            children: [
-              /// SELECTED PANEL CARD
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: AppPalette.ink,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppPalette.shadowStrong,
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Top Row: Circular Icon + Site Name & Panel Name Column
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            // Light ring so the circle shows on the ink card.
-                            color: Colors.white.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.router,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.siteName,
-                                style: TextStyle(
-                                  fontFamily: 'Montserrat',
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                widget.panelName.toUpperCase(),
-                                style: TextStyle(
-                                  fontFamily: 'Montserrat',
-                                  fontSize: 10.5.sp,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppPalette.onInkMuted,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Middle Row: Buttons side-by-side
-                    Row(
-                      children: [
-                        // Sounder Off Button
-                        if (!_isCommunicatorOrDialer) ...[
-                          Expanded(
-                            child: InkWell(
-                              onTap: () {
-                                if (!_checkConnected()) return;
-                                _showConfirmationDialog(
-                                  title: "Silence Sounder",
-                                  message:
-                                      "Are you sure you want to silence the sounder?",
-                                  onConfirm: () async {
-                                    await _pulseOutput("SOUNDER_OFF", 3);
-                                  },
-                                );
-                              },
-                              borderRadius: BorderRadius.circular(30),
-                              child: Container(
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.volume_off,
-                                      color: AppPalette.muted,
-                                      size: 15,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      "SOUNDER OFF",
-                                      style: TextStyle(
-                                        fontFamily: 'Montserrat',
-                                        color: AppPalette.muted,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 10.5.sp,
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                        ],
-                        // Disconnect Button
-                        Expanded(
-                          child: InkWell(
-                            onTap: _isConnecting || _isReconnecting
-                                ? null
-                                : () async {
-                                    if (_isConnected) {
-                                      _showConfirmationDialog(
-                                        title: "Disconnect Device",
-                                        message:
-                                            "Are you sure you want to disconnect from this device?",
-                                        onConfirm: () async {
-                                          _connectAttemptId++;
-                                          _wantConnected = false;
-                                          await _sendDisconnectAndCleanup();
-                                          if (!mounted) return;
-                                          setState(() {
-                                            _isConnected = false;
-                                            _isConnecting = false;
-                                            _connectionFailed = true;
-                                            _hasDashboardData = false;
-                                          });
-                                          _showFeedback("Device Disconnected");
-                                        },
-                                      );
-                                    } else {
-                                      _connectPanel();
-                                    }
-                                  },
-                            borderRadius: BorderRadius.circular(30),
-                            child: Container(
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: _isConnected
-                                    ? AppPalette.danger
-                                    : AppPalette.muted,
-                                borderRadius: BorderRadius.circular(30),
-                              ),
-                              child: _isConnecting || _isReconnecting
-                                  ? Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        SizedBox(
-                                          width: 14,
-                                          height: 14,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                                  Colors.white,
-                                                ),
-                                          ),
-                                        ),
-                                        SizedBox(width: 8),
-                                        Text(
-                                          _isReconnecting
-                                              ? "RECONNECTING..."
-                                              : "CONNECTING...",
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 10.5.sp,
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          _isConnected
-                                              ? Icons.link_off
-                                              : Icons.link,
-                                          color: Colors.white,
-                                          size: 15,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          _isConnected
-                                              ? "DISCONNECT"
-                                              : "CONNECT",
-                                          style: TextStyle(
-                                            fontFamily: 'Montserrat',
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 10.5.sp,
-                                            letterSpacing: 0.5,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Bottom Row: Status Dot + Connection text
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PulsingStatusDot(
-                          isConnected: _isConnected,
-                          color: _isReconnecting ? AppPalette.warning : null,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _isReconnecting
-                              ? "RECONNECTING"
-                              : _isConnected
-                              ? "CONNECTED"
-                              : "DISCONNECTED",
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            color: _isReconnecting
-                                ? AppPalette.warning
-                                : _isConnected
-                                ? AppPalette.success
-                                : AppPalette.danger,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 11.sp,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              if (_isRefreshing) ...[
-                SizedBox(
-                  height: MediaQuery.of(context).size.height - 300,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppPalette.success,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          "Refreshing dashboard...",
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ] else if (_hasDashboardData) ...[
-                const SizedBox(height: 10),
-
-                /// SIGNAL STRENGTH & MAINS SIDE-BY-SIDE CARDS
-                Row(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            ControlHeader(
+              siteName: widget.siteName,
+              panelName: widget.panelName,
+              link: _link,
+              onConnectToggle: _onConnectToggle,
+              onSounderOff: _isCommunicatorOrDialer ? null : _onSounderOff,
+            ),
+            if (_isRefreshing)
+              const ControlLoading(message: 'Refreshing dashboard…')
+            else if (_hasDashboardData) ...[
+              ControlSection(
+                title: 'Status',
+                padding: const EdgeInsets.all(12),
+                child: Row(
                   children: [
                     // Left: Signal Strength Card
                     Expanded(
                       child: Container(
                         padding: const EdgeInsets.all(14.0),
                         height: 110,
-                        decoration: _cardDecoration(),
+                        decoration: _tileDecoration(),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1492,7 +1224,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                       child: Container(
                         padding: const EdgeInsets.all(14.0),
                         height: 110,
-                        decoration: _cardDecoration(),
+                        decoration: _tileDecoration(),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1521,12 +1253,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                           ? Icons.power
                                           : Icons.battery_alert,
                                       color: mainsStatus == "MAINS ON"
-                                          ? const Color(
-                                              0xFF27AE60,
-                                            ).withValues(alpha: 0.28)
-                                          : const Color(
-                                              0xFFF2994A,
-                                            ).withValues(alpha: 0.28),
+                                          ? AppPalette.success.withValues(alpha: 0.28)
+                                          : AppPalette.warning.withValues(alpha: 0.28),
                                       size: 30,
                                     ),
                                   ),
@@ -1582,454 +1310,324 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 10),
-
-                /// ZONE STATUS CARD
-                Container(
-                  padding: const EdgeInsets.all(16.0),
-                  decoration: _cardDecoration(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              ControlSection(
+                title: 'Inputs',
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildZoneCard(zoneNames[0], zoneStatus[0]),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildZoneCard(zoneNames[1], zoneStatus[1]),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildZoneCard(zoneNames[2], zoneStatus[2]),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildZoneCard(zoneNames[3], zoneStatus[3]),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (!_isCommunicatorOrDialer)
+                ControlSection(
+                  title: 'Outputs',
+                  child: Row(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Zone Status",
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.bold,
-                              color: AppPalette.ink,
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            if (!_checkConnected()) return;
+                            _showConfirmationDialog(
+                              title: "Alarm Reset",
+                              message:
+                                  "Are you sure you want to reset the alarm?",
+                              onConfirm: () async {
+                                await _pulseOutput("ALARM_RESET", 2);
+                              },
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(30),
+                          child: Container(
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppPalette.success,
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                            child: Text(
+                              "ALARM RESET",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.sp,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildZoneCard(zoneNames[0], zoneStatus[0]),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            if (!_checkConnected()) return;
+                            _showConfirmationDialog(
+                              title: "Trigger Fogger",
+                              message:
+                                  "WARNING: This will trigger the fogger on the device. Are you sure you want to proceed?",
+                              onConfirm: () async {
+                                await _pulseOutput("TRIGGER FOGGER", 1);
+                              },
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(30),
+                          child: Container(
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppPalette.danger,
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                            child: Text(
+                              "TRIGGER FOGGER",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.sp,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildZoneCard(zoneNames[1], zoneStatus[1]),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildZoneCard(zoneNames[2], zoneStatus[2]),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildZoneCard(zoneNames[3], zoneStatus[3]),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
-
-                if (!_isCommunicatorOrDialer) ...[
-                  /// OUTPUT CONTROLS CARD
-                  Container(
-                    padding: const EdgeInsets.all(16.0),
-                    decoration: _cardDecoration(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Output Controls",
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                            color: AppPalette.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: InkWell(
-                                onTap: () {
-                                  if (!_checkConnected()) return;
-                                  _showConfirmationDialog(
-                                    title: "Alarm Reset",
-                                    message:
-                                        "Are you sure you want to reset the alarm?",
-                                    onConfirm: () async {
-                                      await _pulseOutput("ALARM_RESET", 2);
-                                    },
-                                  );
-                                },
-                                borderRadius: BorderRadius.circular(30),
-                                child: Container(
-                                  height: 48,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: AppPalette.success,
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  child: Text(
-                                    "ALARM RESET",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13.sp,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: InkWell(
-                                onTap: () {
-                                  if (!_checkConnected()) return;
-                                  _showConfirmationDialog(
-                                    title: "Trigger Fogger",
-                                    message:
-                                        "WARNING: This will trigger the fogger on the device. Are you sure you want to proceed?",
-                                    onConfirm: () async {
-                                      await _pulseOutput("TRIGGER FOGGER", 1);
-                                    },
-                                  );
-                                },
-                                borderRadius: BorderRadius.circular(30),
-                                child: Container(
-                                  height: 48,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: AppPalette.danger,
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  child: Text(
-                                    "TRIGGER FOGGER",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13.sp,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
-                /// LOGS & SETTINGS BOTTOM BUTTONS (Outside Card)
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          if (!_checkConnected()) return;
-                          final PanelData logsPanelData =
-                              widget.panelData ??
-                              PanelData(
-                                pnlId: int.tryParse(widget.panelId) ?? 0,
-                                usrId: "",
-                                appType: "",
-                                pnlAccNo: widget.panelId,
-                                panelName: widget.panelName,
-                                panelType: "",
-                                siteName: widget.siteName,
-                                siteAddress: "",
-                                pnlMac: "",
-                                pnlVer: "",
-                                pnlLineNo: "",
-                                pnlRcvrNo: "",
-                                ipAdd: "",
-                                portNo: "",
-                                staticIp: "",
-                                staticPort: "",
-                                pass: widget.passcode,
-                                adminCode: "",
-                                cOn: "",
-                                usr1: "",
-                                usr2: "",
-                                usr3: "",
-                                usr4: "",
-                                panelSimNumber: "",
-                                adminMobileNumber: "",
-                                mobileNumberSubId: "",
-                                mobileNumber1: "",
-                                mobileNumber2: "",
-                                mobileNumber3: "",
-                                mobileNumber4: "",
-                                mobileNumber5: "",
-                                mobileNumber6: "",
-                                mobileNumber7: "",
-                                mobileNumber8: "",
-                                mobileNumber9: "",
-                                mobileNumber10: "",
-                                isIpPanel: false,
-                                panelImei: widget.imei,
-                                isIpGsmPanel: false,
-                              );
-
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  LogsScreen(panelData: logsPanelData),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(30),
-                        child: Container(
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: AppPalette.ink,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.history,
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                "LOGS",
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5.sp,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () async {
-                          final isGuest =
-                              widget.panelData?.shareStatus.toLowerCase() ==
-                              'accepted';
-                          if (isGuest) {
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.warning,
-                              style: ToastificationStyle.fillColored,
-                              alignment: Alignment.bottomCenter,
-                              title: Text(
-                                'Permission Denied',
-                                style: TextStyle(
-                                  fontFamily: 'Montserrat',
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14.sp,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              description: Text(
-                                'You do not have permission to view device settings. Please contact the owner/admin.',
-                                style: TextStyle(
-                                  fontFamily: 'Montserrat',
-                                  fontSize: 12.sp,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              autoCloseDuration: const Duration(seconds: 4),
-                            );
-                            return;
-                          }
-
-                          if (!_checkConnected()) return;
-                          final PanelData settingsPanelData =
-                              widget.panelData ??
-                              PanelData(
-                                pnlId: int.tryParse(widget.panelId) ?? 0,
-                                usrId: "",
-                                appType: "",
-                                pnlAccNo: widget.panelId,
-                                panelName: widget.panelName,
-                                panelType: "",
-                                siteName: widget.siteName,
-                                siteAddress: "",
-                                pnlMac: "",
-                                pnlVer: "",
-                                pnlLineNo: "",
-                                pnlRcvrNo: "",
-                                ipAdd: "",
-                                portNo: "",
-                                staticIp: "",
-                                staticPort: "",
-                                pass: widget.passcode,
-                                adminCode: "",
-                                cOn: "",
-                                usr1: "",
-                                usr2: "",
-                                usr3: "",
-                                usr4: "",
-                                panelSimNumber: "",
-                                adminMobileNumber: "",
-                                mobileNumberSubId: "",
-                                mobileNumber1: "",
-                                mobileNumber2: "",
-                                mobileNumber3: "",
-                                mobileNumber4: "",
-                                mobileNumber5: "",
-                                mobileNumber6: "",
-                                mobileNumber7: "",
-                                mobileNumber8: "",
-                                mobileNumber9: "",
-                                mobileNumber10: "",
-                                isIpPanel: false,
-                                panelImei: widget.imei,
-                                isIpGsmPanel: false,
-                              );
-
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => FourGMqttSettingsScreen(
-                                panelData: settingsPanelData,
-                                fourGRepository: fourGRepository,
-                              ),
-                            ),
-                          );
-
-                          // Settings (e.g. renaming a zone/input) writes changes
-                          // straight to the panel, so pull fresh dashboard data
-                          // on return instead of leaving stale values on screen.
-                          if (mounted && _isConnected) {
-                            _onRefresh();
-                          }
-                        },
-                        borderRadius: BorderRadius.circular(30),
-                        child: Container(
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: AppPalette.ink,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.settings,
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                "SETTINGS",
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5.sp,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ] else if (!_hasDashboardData && !_connectionFailed) ...[
-                SizedBox(
-                  height: MediaQuery.of(context).size.height - 300,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppPalette.success,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _isConnected
-                              ? "Fetching data from device..."
-                              : "Connecting to device...",
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ] else if (_connectionFailed) ...[
-                SizedBox(
-                  height: MediaQuery.of(context).size.height - 300,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.cloud_off,
-                          color: AppPalette.danger,
-                          size: 48,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          "Device Disconnected",
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                            color: AppPalette.danger,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          "Unable to establish connection with the device.",
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: AppPalette.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+            ] else if (!_connectionFailed)
+              ControlLoading(
+                message: _isConnected
+                    ? 'Fetching data from device…'
+                    : 'Connecting to device…',
+              )
+            else
+              const ControlOffline(
+                title: 'Device disconnected',
+                message: 'Unable to establish connection with the device.',
+              ),
+            ControlFooter(onLogs: _openLogs, onSettings: _openSettings),
+          ],
         ),
       ),
     );
   }
 
-  BoxDecoration _cardDecoration() {
-    return BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      boxShadow: [
-        BoxShadow(
-          color: AppPalette.shadow,
-          blurRadius: 8,
-          offset: const Offset(0, 3),
-        ),
-      ],
+  ControlLink get _link {
+    if (_isReconnecting) return ControlLink.reconnecting;
+    if (_isConnecting) return ControlLink.connecting;
+    if (_isConnected) return ControlLink.connected;
+    return ControlLink.disconnected;
+  }
+
+  void _onSounderOff() {
+    if (!_checkConnected()) return;
+    _showConfirmationDialog(
+      title: "Silence Sounder",
+      message: "Are you sure you want to silence the sounder?",
+      onConfirm: () async {
+        await _pulseOutput("SOUNDER_OFF", 3);
+      },
     );
   }
+
+  Future<void> _onConnectToggle() async {
+    if (_isConnected) {
+      _showConfirmationDialog(
+        title: "Disconnect Device",
+        message: "Are you sure you want to disconnect from this device?",
+        onConfirm: () async {
+          _connectAttemptId++;
+          _wantConnected = false;
+          await _sendDisconnectAndCleanup();
+          if (!mounted) return;
+          setState(() {
+            _isConnected = false;
+            _isConnecting = false;
+            _connectionFailed = true;
+            _hasDashboardData = false;
+          });
+          _showFeedback("Device Disconnected");
+        },
+      );
+    } else {
+      _connectPanel();
+    }
+  }
+
+  void _openLogs() {
+    if (!_checkConnected()) return;
+    final PanelData logsPanelData =
+        widget.panelData ??
+        PanelData(
+          pnlId: int.tryParse(widget.panelId) ?? 0,
+          usrId: "",
+          appType: "",
+          pnlAccNo: widget.panelId,
+          panelName: widget.panelName,
+          panelType: "",
+          siteName: widget.siteName,
+          siteAddress: "",
+          pnlMac: "",
+          pnlVer: "",
+          pnlLineNo: "",
+          pnlRcvrNo: "",
+          ipAdd: "",
+          portNo: "",
+          staticIp: "",
+          staticPort: "",
+          pass: widget.passcode,
+          adminCode: "",
+          cOn: "",
+          usr1: "",
+          usr2: "",
+          usr3: "",
+          usr4: "",
+          panelSimNumber: "",
+          adminMobileNumber: "",
+          mobileNumberSubId: "",
+          mobileNumber1: "",
+          mobileNumber2: "",
+          mobileNumber3: "",
+          mobileNumber4: "",
+          mobileNumber5: "",
+          mobileNumber6: "",
+          mobileNumber7: "",
+          mobileNumber8: "",
+          mobileNumber9: "",
+          mobileNumber10: "",
+          isIpPanel: false,
+          panelImei: widget.imei,
+          isIpGsmPanel: false,
+        );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => LogsScreen(panelData: logsPanelData),
+      ),
+    );
+  }
+
+  Future<void> _openSettings() async {
+    final isGuest = widget.panelData?.shareStatus.toLowerCase() == 'accepted';
+    if (isGuest) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.warning,
+        style: ToastificationStyle.fillColored,
+        alignment: Alignment.bottomCenter,
+        title: Text(
+          'Permission Denied',
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            fontWeight: FontWeight.bold,
+            fontSize: 14.sp,
+            color: Colors.white,
+          ),
+        ),
+        description: Text(
+          'You do not have permission to view device settings. Please contact the owner/admin.',
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            fontSize: 12.sp,
+            color: Colors.white,
+          ),
+        ),
+        autoCloseDuration: const Duration(seconds: 4),
+      );
+      return;
+    }
+
+    if (!_checkConnected()) return;
+    final PanelData settingsPanelData =
+        widget.panelData ??
+        PanelData(
+          pnlId: int.tryParse(widget.panelId) ?? 0,
+          usrId: "",
+          appType: "",
+          pnlAccNo: widget.panelId,
+          panelName: widget.panelName,
+          panelType: "",
+          siteName: widget.siteName,
+          siteAddress: "",
+          pnlMac: "",
+          pnlVer: "",
+          pnlLineNo: "",
+          pnlRcvrNo: "",
+          ipAdd: "",
+          portNo: "",
+          staticIp: "",
+          staticPort: "",
+          pass: widget.passcode,
+          adminCode: "",
+          cOn: "",
+          usr1: "",
+          usr2: "",
+          usr3: "",
+          usr4: "",
+          panelSimNumber: "",
+          adminMobileNumber: "",
+          mobileNumberSubId: "",
+          mobileNumber1: "",
+          mobileNumber2: "",
+          mobileNumber3: "",
+          mobileNumber4: "",
+          mobileNumber5: "",
+          mobileNumber6: "",
+          mobileNumber7: "",
+          mobileNumber8: "",
+          mobileNumber9: "",
+          mobileNumber10: "",
+          isIpPanel: false,
+          panelImei: widget.imei,
+          isIpGsmPanel: false,
+        );
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FourGMqttSettingsScreen(
+          panelData: settingsPanelData,
+          fourGRepository: fourGRepository,
+        ),
+      ),
+    );
+
+    // Settings (e.g. renaming a zone/input) writes changes
+    // straight to the panel, so pull fresh dashboard data
+    // on return instead of leaving stale values on screen.
+    if (mounted && _isConnected) {
+      _onRefresh();
+    }
+  }
+
+  /// Small tile inside a section card (signal, power).
+  BoxDecoration _tileDecoration() => BoxDecoration(
+    color: AppPalette.page,
+    borderRadius: BorderRadius.circular(AppRadius.md),
+  );
 
   // Widget buildSignalBars() {
   //   return Row(
