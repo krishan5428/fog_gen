@@ -117,6 +117,25 @@ void main() {
   });
 
   group('Add Vendor', () {
+    for (final height in [640.0, 568.0]) {
+      testWidgets('small phone (320x$height) with the keyboard open: '
+          'nothing cut off, Skip still reachable', (tester) async {
+        tester.view.physicalSize = Size(320, height);
+        tester.view.devicePixelRatio = 1;
+        tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(harness(const AddVendorPage()));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        await tester.ensureVisible(find.text('Skip for now'));
+        await tester.tap(find.text('Skip for now'));
+        await settle(tester);
+        expect(find.byType(PanelListPage), findsOneWidget);
+        await leave(tester);
+      });
+    }
+
     testWidgets('right after login (nothing below): Skip for now → Home', (
       tester,
     ) async {

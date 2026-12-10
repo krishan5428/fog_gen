@@ -255,59 +255,63 @@ class _AddVendorPageState extends State<AddVendorUI> {
               ),
             ),
 
+            // Scrolls, so a small phone with the keyboard open can still
+            // reach every button.
             Expanded(
-              child: Container(
-                padding: EdgeInsets.all(spacingBwtView * 2.5),
-                margin: EdgeInsets.only(top: spacingBwtView * 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    FormSection(
-                      label: currentStepData['label'],
-                      keyboardType: currentStepData['keyboardType'],
-                      controller: currentStepData['controller'],
-                      maxLength: currentStepData['maxLength'],
-                    ),
-                    VerticalSpace(height: spacingBwtView),
-                    Row(
-                      children: [
-                        if (_currentStep > 0)
+              child: SingleChildScrollView(
+                child: Container(
+                  padding: EdgeInsets.all(spacingBwtView * 2.5),
+                  margin: EdgeInsets.only(top: spacingBwtView * 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FormSection(
+                        label: currentStepData['label'],
+                        keyboardType: currentStepData['keyboardType'],
+                        controller: currentStepData['controller'],
+                        maxLength: currentStepData['maxLength'],
+                      ),
+                      VerticalSpace(height: spacingBwtView),
+                      Row(
+                        children: [
+                          if (_currentStep > 0)
+                            Expanded(
+                              child: CustomButton(
+                                buttonText: "BACK",
+                                buttonTextSize: fontSize,
+                                backgroundColor: AppColors.litePrimary,
+                                foregroundColor: AppColors.colorPrimary,
+                                onPressed: _goToPreviousStep,
+                              ),
+                            ),
+                          if (_currentStep > 0) const SizedBox(width: 10),
                           Expanded(
                             child: CustomButton(
-                              buttonText: "BACK",
+                              buttonText: _currentStep == _steps.length - 1
+                                  ? "SUBMIT"
+                                  : "NEXT",
                               buttonTextSize: fontSize,
-                              backgroundColor: AppColors.litePrimary,
-                              foregroundColor: AppColors.colorPrimary,
-                              onPressed: _goToPreviousStep,
+                              backgroundColor: AppColors.colorPrimary,
+                              foregroundColor: AppColors.white,
+                              onPressed: _goToNext,
                             ),
                           ),
-                        if (_currentStep > 0) const SizedBox(width: 10),
-                        Expanded(
-                          child: CustomButton(
-                            buttonText: _currentStep == _steps.length - 1
-                                ? "SUBMIT"
-                                : "NEXT",
-                            buttonTextSize: fontSize,
-                            backgroundColor: AppColors.colorPrimary,
-                            foregroundColor: AppColors.white,
-                            onPressed: _goToNext,
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: () => _leave(context, added: false),
+                        child: Text(
+                          'Skip for now',
+                          style: TextStyle(
+                            color: AppColors.colorPrimary,
+                            fontSize: fontSize,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    TextButton(
-                      onPressed: () => _leave(context, added: false),
-                      child: Text(
-                        'Skip for now',
-                        style: TextStyle(
-                          color: AppColors.colorPrimary,
-                          fontSize: fontSize,
-                          fontWeight: FontWeight.w600,
-                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
