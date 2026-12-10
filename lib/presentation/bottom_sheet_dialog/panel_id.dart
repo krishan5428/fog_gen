@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import '../../utils/navigation.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
-import '../widgets/form_section.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 void showPanelIdDialog(
   BuildContext context,
@@ -72,7 +72,7 @@ void showPanelIdDialog(
                     ),
                   ),
                   VerticalSpace(height: 20),
-                  FormSection(
+                  AppTextField(
                     label: 'R Value',
                     controller: rvalueController,
                     keyboardType: TextInputType.number,
@@ -80,9 +80,10 @@ void showPanelIdDialog(
                     validator: (value) => value == null || value.length < 6
                         ? 'Enter valid R Value'
                         : null,
+                    showCounter: true,
                   ),
                   VerticalSpace(),
-                  FormSection(
+                  AppTextField(
                     label: 'L Value',
                     controller: lvalueController,
                     keyboardType: TextInputType.number,
@@ -90,9 +91,10 @@ void showPanelIdDialog(
                     validator: (value) => value == null || value.length < 6
                         ? 'Enter valid L Value'
                         : null,
+                    showCounter: true,
                   ),
                   VerticalSpace(),
-                  FormSection(
+                  AppTextField(
                     label: 'Panel ID',
                     controller: panelIdController,
                     keyboardType: TextInputType.number,
@@ -100,6 +102,7 @@ void showPanelIdDialog(
                     validator: (value) => value == null || value.length < 6
                         ? 'Enter valid Panel ID'
                         : null,
+                    showCounter: true,
                   ),
                   if (errorText != null)
                     Padding(

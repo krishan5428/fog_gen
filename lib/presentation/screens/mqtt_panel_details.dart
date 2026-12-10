@@ -9,13 +9,13 @@ import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
-import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
 import '../cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import '../cubit/mappings/panel_sim_number_cubit.dart';
 import '../cubit/mappings/site_cubit.dart';
 import '../../core/data/pojo/user_data.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class MqttPanelDetailsScreen extends StatefulWidget {
   final PanelData panelData;
@@ -566,12 +566,9 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
 
               // Actions Block
               if (!isGuest) ...[
-                CustomButton(
-                  buttonText: 'UPDATE DEVICE',
+                AppButton.primary(
+                  label: 'UPDATE DEVICE',
                   onPressed: _savePanel,
-                  borderRadius: 12,
-                  backgroundColor: AppPalette.ink,
-                  foregroundColor: Colors.white,
                 ),
                 const SizedBox(height: 12),
               ],

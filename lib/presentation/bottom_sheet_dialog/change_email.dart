@@ -8,8 +8,8 @@ import '../cubit/user/user_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../screens/login.dart';
-import '../widgets/custom_text_field.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class ChangeEmailAddressBottomSheet extends StatefulWidget {
   final String userId;
@@ -104,10 +104,10 @@ class _ChangeEmailAddressBottomSheetState
 
             SizedBox(height: spacingBwtView * 2),
 
-            CustomTextField(
-              hintText: 'Enter new email address',
+            AppTextField(
+              label: 'Enter new email address',
               controller: _addressController,
-              isEmail: true,
+              keyboardType: TextInputType.emailAddress,
               errorText: _errorText,
             ),
             SizedBox(height: spacingBwtView * 2),

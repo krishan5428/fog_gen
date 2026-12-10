@@ -6,14 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
-import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
-import 'package:fog_gen_new/presentation/widgets/form_section.dart';
 import 'package:fog_gen_new/presentation/widgets/vertical_gap.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/cubit/mappings/panel_sim_number_cubit.dart';
 import 'package:fog_gen_new/presentation/cubit/mappings/site_cubit.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class AddMqttPanelPage extends StatefulWidget {
   final String panelType;
@@ -87,10 +86,7 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
                   SizedBox(width: 5),
                   Text(
                     'Please add the device with Specific Device Details...',
-                    style: TextStyle(
-                      color: AppPalette.ink,
-                      fontSize: 11.sp,
-                    ),
+                    style: TextStyle(color: AppPalette.ink, fontSize: 11.sp),
                   ),
                 ],
               ),
@@ -102,15 +98,16 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                   child: Column(
                     children: [
-                      FormSection(
+                      AppTextField(
                         label: "Site Name",
                         controller: siteController,
                         maxLength: 15,
+                        showCounter: true,
                       ),
 
                       const VerticalSpace(height: 10),
 
-                      FormSection(
+                      AppTextField(
                         label: "Device IMEI",
                         controller: imeiController,
                         maxLength: 15,
@@ -129,47 +126,52 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
                             }
                           },
                         ),
+                        showCounter: true,
                       ),
 
                       const VerticalSpace(height: 10),
 
-                      FormSection(
+                      AppTextField(
                         label: "Password",
                         controller: passwordController,
                         maxLength: 4,
                         keyboardType: TextInputType.number,
+                        showCounter: true,
                       ),
 
                       const VerticalSpace(height: 10),
 
-                      FormSection(
+                      AppTextField(
                         label: "Admin SIM Number",
                         controller: adminNumberController,
                         maxLength: 10,
                         keyboardType: TextInputType.number,
+                        showCounter: true,
                       ),
 
                       const VerticalSpace(height: 10),
 
-                      FormSection(
+                      AppTextField(
                         label: "Device SIM Number",
                         controller: simNumberController,
                         maxLength: 13,
                         keyboardType: TextInputType.number,
+                        showCounter: true,
                       ),
 
                       const VerticalSpace(height: 10),
 
-                      FormSection(
+                      AppTextField(
                         label: "Address",
                         controller: addressController,
                         maxLength: 40,
+                        showCounter: true,
                       ),
 
                       const VerticalSpace(height: 15),
 
-                      CustomButton(
-                        buttonText: "SAVE DEVICE",
+                      AppButton.primary(
+                        label: "SAVE DEVICE",
                         onPressed: _submit,
                       ),
                     ],

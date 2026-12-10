@@ -6,8 +6,6 @@ import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/dialog/progress_with_message.dart';
-import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
-import 'package:fog_gen_new/presentation/widgets/custom_text_field.dart';
 import 'package:provider/provider.dart';
 
 import '../../../utils/responsive.dart';
@@ -16,6 +14,7 @@ import '../../cubit/panel/panel_cubit.dart';
 import '../../widgets/app_bar.dart';
 import 'add_panel_view_model.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class AddPanelFormScreen extends StatelessWidget {
   const AddPanelFormScreen({
@@ -93,10 +92,8 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
                         SizedBox(height: spacingBwtView * 2.5),
                         _buildMandatoryNote(smallTextSize, spacingBwtView),
                         Center(
-                          child: CustomButton(
-                            buttonText: 'Save Panel',
-                            backgroundColor: AppPalette.ink,
-                            foregroundColor: Colors.white,
+                          child: AppButton.primary(
+                            label: 'Save Panel',
                             onPressed: () => _onSavePressed(context, vm),
                           ),
                         ),
@@ -340,14 +337,14 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
         children: [
           _buildSectionTitle('General Details', fontSize),
           SizedBox(height: spacing),
-          CustomTextField(
-            hintText: 'Site Name',
+          AppTextField(
+            label: 'Site Name',
             controller: vm.siteNameController,
             maxLength: 25,
           ),
           SizedBox(height: spacing),
-          CustomTextField(
-            hintText: 'Site Address',
+          AppTextField(
+            label: 'Site Address',
             controller: vm.addressController,
             maxLength: 40,
           ),
@@ -366,17 +363,17 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
       initiallyExpanded: true,
       children: [
         SizedBox(height: spacing),
-        CustomTextField(
-          hintText: 'Panel SIM Number',
+        AppTextField(
+          label: 'Panel SIM Number',
           controller: vm.panelSimNumberController,
-          isNumber: true,
+          keyboardType: AppTextField.numeric,
           maxLength: 13,
         ),
         SizedBox(height: spacing),
-        CustomTextField(
-          hintText: 'Admin SIM Number',
+        AppTextField(
+          label: 'Admin SIM Number',
           controller: vm.adminNumberController,
-          isNumber: true,
+          keyboardType: AppTextField.numeric,
           maxLength: 10,
         ),
         SizedBox(height: spacing),
@@ -394,39 +391,39 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
       initiallyExpanded: true,
       children: [
         SizedBox(height: spacing),
-        CustomTextField(
-          hintText: 'IP Address',
-          isNumber: true,
+        AppTextField(
+          label: 'IP Address',
+          keyboardType: AppTextField.numeric,
           controller: vm.ipAddressController,
           maxLength: 15,
         ),
         SizedBox(height: spacing),
-        CustomTextField(
-          hintText: 'Port Number',
+        AppTextField(
+          label: 'Port Number',
           controller: vm.portNumberController,
           maxLength: 5,
-          isNumber: true,
+          keyboardType: AppTextField.numeric,
         ),
         SizedBox(height: spacing),
-        CustomTextField(
-          hintText: 'Static IP Address',
-          isNumber: true,
+        AppTextField(
+          label: 'Static IP Address',
+          keyboardType: AppTextField.numeric,
           controller: vm.staticIpController,
           maxLength: 15,
         ),
         SizedBox(height: spacing),
-        CustomTextField(
-          hintText: 'Static Port Number',
+        AppTextField(
+          label: 'Static Port Number',
           controller: vm.staticPortController,
           maxLength: 5,
-          isNumber: true,
+          keyboardType: AppTextField.numeric,
         ),
         SizedBox(height: spacing),
-        CustomTextField(
-          hintText: 'Password',
+        AppTextField(
+          label: 'Password',
           controller: vm.passwordController,
           maxLength: 4,
-          isNumber: true,
+          keyboardType: AppTextField.numeric,
         ),
         SizedBox(height: spacing),
       ],

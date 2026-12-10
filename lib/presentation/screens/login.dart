@@ -17,9 +17,9 @@ import '../../utils/get_device_type.dart';
 import '../cubit/user/user_cubit.dart';
 import '../dialog/forgot_password_dialog.dart';
 import '../dialog/progress.dart';
-import '../widgets/custom_button.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -190,10 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     labelStyle: TextStyle(color: AppPalette.ink),
                     focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(
-                        color: AppPalette.ink,
-                        width: 1.5,
-                      ),
+                      borderSide: BorderSide(color: AppPalette.ink, width: 1.5),
                     ),
                   ),
                 ),
@@ -222,10 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     labelStyle: TextStyle(color: AppPalette.ink),
                     focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(
-                        color: AppPalette.ink,
-                        width: 1.5,
-                      ),
+                      borderSide: BorderSide(color: AppPalette.ink, width: 1.5),
                     ),
                   ),
                 ),
@@ -261,8 +255,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 10),
 
-                CustomButton(
-                  buttonText: 'Login',
+                AppButton.primary(
+                  label: 'Login',
                   onPressed: () {
                     _handleLogin(context);
                   },

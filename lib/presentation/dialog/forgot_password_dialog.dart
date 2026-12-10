@@ -6,8 +6,8 @@ import '../../core/repo/user_repo.dart';
 import '../../utils/snackbar_helper.dart';
 import '../cubit/forgotPass/forget_pswd_cubit.dart';
 import '../cubit/forgotPass/forgot_pass_state.dart';
-import '../widgets/form_section.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 void forgotPasswordDialog(BuildContext context) {
   final mobileController = TextEditingController();
@@ -45,7 +45,7 @@ void forgotPasswordDialog(BuildContext context) {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      FormSection(
+                      AppTextField(
                         label: 'Enter Mobile Number',
                         controller: mobileController,
                         keyboardType: TextInputType.number,
@@ -56,6 +56,7 @@ void forgotPasswordDialog(BuildContext context) {
                           }
                           return null;
                         },
+                        showCounter: true,
                       ),
                       const SizedBox(height: 16),
                       Row(

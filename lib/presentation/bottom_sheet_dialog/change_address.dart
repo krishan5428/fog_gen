@@ -12,9 +12,9 @@ import '../dialog/confirmation_dialog.dart';
 import '../dialog/ok_dialog.dart';
 import '../dialog/progress.dart';
 import '../dialog/progress_with_message.dart';
-import '../widgets/form_section.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 Future<PanelData?> showChangeAddressBottomSheet(
   BuildContext context,
@@ -82,7 +82,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                     ),
                     const VerticalSpace(height: 20),
 
-                    FormSection(
+                    AppTextField(
                       label: 'New Address',
                       controller: newAddressController,
                       keyboardType: TextInputType.text,
@@ -91,6 +91,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                           value == null || value.trim().isEmpty
                           ? 'Enter a valid address'
                           : null,
+                      showCounter: true,
                     ),
 
                     if (errorText != null)
@@ -195,6 +196,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                             }
 
                             if (!context.mounted) return;
+
                             /// 2. Handle GSM Only Panels else {
                             _sendSMSCommand(newAddress, panelData, context);
                           },

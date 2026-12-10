@@ -9,9 +9,9 @@ import '../../constants/urls.dart';
 import '../cubit/user/user_cubit.dart';
 import '../dialog/progress.dart';
 import '../dialog/url_dialog.dart';
-import '../widgets/custom_button.dart';
 import 'login.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -207,7 +207,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ],
                 ),
                 SizedBox(height: 20),
-                CustomButton(buttonText: 'Sign up', onPressed: _handleSignUp),
+                AppButton.primary(label: 'Sign up', onPressed: _handleSignUp),
                 const SizedBox(height: 15),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,

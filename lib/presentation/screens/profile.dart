@@ -14,10 +14,9 @@ import '../cubit/user/user_cubit.dart';
 import '../dialog/progress.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_item.dart';
-import '../widgets/custom_button.dart';
-import '../widgets/form_section.dart';
 import 'login.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -184,10 +183,8 @@ class _ProfilePageState extends State<ProfilePage> {
             spacingBwtView * 2,
             spacingBwtView,
           ),
-          child: CustomButton(
-            buttonText: 'Delete Profile',
-            foregroundColor: Colors.white,
-            backgroundColor: AppPalette.ink,
+          child: AppButton.primary(
+            label: 'Delete Profile',
             onPressed: _confirmDelete,
           ),
         ),
@@ -257,7 +254,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       SizedBox(height: spacing),
 
                       if (isProceedStep) ...[
-                        FormSection(
+                        AppTextField(
                           label: 'Enter Password',
                           controller: passwordController,
                           validator: (value) => value == null || value.isEmpty

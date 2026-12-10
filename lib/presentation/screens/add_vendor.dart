@@ -13,11 +13,10 @@ import '../cubit/vendor/vendor_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/app_bar.dart';
-import '../widgets/custom_button.dart';
-import '../widgets/form_section.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class AddVendorPage extends StatelessWidget {
   const AddVendorPage({super.key});
@@ -239,11 +238,7 @@ class _AddVendorPageState extends State<AddVendorUI> {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.info,
-                    size: fontSize,
-                    color: AppPalette.ink,
-                  ),
+                  Icon(Icons.info, size: fontSize, color: AppPalette.ink),
                   SizedBox(width: spacingBwtView * 0.5),
                   Text(
                     'Please add the Vendor details...',
@@ -266,34 +261,29 @@ class _AddVendorPageState extends State<AddVendorUI> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      FormSection(
+                      AppTextField(
                         label: currentStepData['label'],
                         keyboardType: currentStepData['keyboardType'],
                         controller: currentStepData['controller'],
                         maxLength: currentStepData['maxLength'],
+                        showCounter: true,
                       ),
                       VerticalSpace(height: spacingBwtView),
                       Row(
                         children: [
                           if (_currentStep > 0)
                             Expanded(
-                              child: CustomButton(
-                                buttonText: "BACK",
-                                buttonTextSize: fontSize,
-                                backgroundColor: AppPalette.borderStrong,
-                                foregroundColor: AppPalette.ink,
+                              child: AppButton.secondary(
+                                label: "BACK",
                                 onPressed: _goToPreviousStep,
                               ),
                             ),
                           if (_currentStep > 0) const SizedBox(width: 10),
                           Expanded(
-                            child: CustomButton(
-                              buttonText: _currentStep == _steps.length - 1
+                            child: AppButton.primary(
+                              label: _currentStep == _steps.length - 1
                                   ? "SUBMIT"
                                   : "NEXT",
-                              buttonTextSize: fontSize,
-                              backgroundColor: AppPalette.ink,
-                              foregroundColor: Colors.white,
                               onPressed: _goToNext,
                             ),
                           ),

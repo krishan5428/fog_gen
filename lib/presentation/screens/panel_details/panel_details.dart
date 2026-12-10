@@ -12,10 +12,10 @@ import '../../cubit/mappings/site_cubit.dart';
 import '../../cubit/panel/panel_cubit.dart';
 import '../../dialog/ok_dialog.dart';
 import '../../widgets/app_bar.dart';
-import '../../widgets/custom_button.dart';
 import '../more_settings/more_settings.dart';
 import 'panel_details_view_model.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 /// IP panel (MG4I, older FogShield) details, laid out like the G4 details
 /// page (mqtt_panel_details.dart). Site name, SIM and IP fields are edited
@@ -338,12 +338,9 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
               ),
               const SizedBox(height: 28),
 
-              CustomButton(
-                buttonText: 'UPDATE DEVICE',
+              AppButton.primary(
+                label: 'UPDATE DEVICE',
                 onPressed: () => _savePanel(panel),
-                borderRadius: 12,
-                backgroundColor: AppPalette.ink,
-                foregroundColor: Colors.white,
               ),
               const SizedBox(height: 12),
               _outlinedButton(
@@ -467,9 +464,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
         fontFamily: 'Montserrat',
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
-        color: readOnly && onEdit == null
-            ? AppPalette.muted
-            : AppPalette.ink,
+        color: readOnly && onEdit == null ? AppPalette.muted : AppPalette.ink,
       ),
       decoration: InputDecoration(
         labelText: label,

@@ -8,10 +8,10 @@ import '../cubit/user/user_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../screens/login.dart';
-import '../widgets/custom_text_field.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class ChangeUserMobileBottomSheet extends StatefulWidget {
   final String userId;
@@ -113,18 +113,18 @@ class _ChangeUserMobileBottomSheetState
               ),
             ),
             SizedBox(height: spacingBwtView * 2),
-            CustomTextField(
-              hintText: 'New Number',
+            AppTextField(
+              label: 'New Number',
               controller: newController,
-              isNumber: true,
+              keyboardType: AppTextField.numeric,
               maxLength: 10,
               errorText: newError,
             ),
             const VerticalSpace(),
-            CustomTextField(
-              hintText: 'Re-enter Number',
+            AppTextField(
+              label: 'Re-enter Number',
               controller: reenterController,
-              isNumber: true,
+              keyboardType: AppTextField.numeric,
               maxLength: 10,
               errorText: newError,
             ),

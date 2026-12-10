@@ -1,6 +1,5 @@
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
-import 'package:fog_gen_new/presentation/widgets/custom_text_field.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
@@ -10,6 +9,7 @@ import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 void showDestinationIPUpdateData(
   BuildContext context,
@@ -140,17 +140,17 @@ void showDestinationIPUpdateData(
                     ),
                   ),
                   VerticalSpace(),
-                  CustomTextField(
-                    hintText: '$title Server IP',
+                  AppTextField(
+                    label: '$title Server IP',
                     controller: ip1Controller,
                     maxLength: 15,
-                    isNumber: true,
+                    keyboardType: AppTextField.numeric,
                   ),
                   VerticalSpace(),
-                  CustomTextField(
-                    hintText: '$title Port Number',
+                  AppTextField(
+                    label: '$title Port Number',
                     controller: port1Controller,
-                    isNumber: true,
+                    keyboardType: AppTextField.numeric,
                     maxLength: 5,
                   ),
                   VerticalSpace(),

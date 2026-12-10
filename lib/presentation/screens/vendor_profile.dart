@@ -11,9 +11,9 @@ import '../cubit/vendor/vendor_cubit.dart';
 import '../dialog/progress.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_item.dart';
-import '../widgets/custom_button.dart';
 import 'login.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class VendorProfilePage extends StatelessWidget {
   const VendorProfilePage({super.key});
@@ -34,11 +34,15 @@ class VendorProfilePage extends StatelessWidget {
         future: SharedPreferenceHelper.getVendorData(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const StateView.loading();
           }
 
           if (snapshot.hasError || snapshot.data == null) {
-            return const Center(child: Text('Vendor data not available'));
+            return const StateView.empty(
+              icon: Icons.storefront_outlined,
+              title: 'No vendor added',
+              message: 'Vendor details will appear here once added.',
+            );
           }
 
           final vendor = snapshot.data!;
@@ -84,10 +88,8 @@ class VendorProfilePage extends StatelessWidget {
             spacingBwtView * 2,
             spacingBwtView,
           ),
-          child: CustomButton(
-            buttonText: 'Delete Vendor',
-            backgroundColor: AppPalette.ink,
-            foregroundColor: Colors.white,
+          child: AppButton.primary(
+            label: 'Delete Vendor',
             onPressed: () async {
               final vendor = await SharedPreferenceHelper.getVendorData();
               if (vendor != null && context.mounted) {

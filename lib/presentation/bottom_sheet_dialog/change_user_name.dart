@@ -8,8 +8,8 @@ import '../cubit/user/user_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../screens/login.dart';
-import '../widgets/custom_text_field.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class ChangeUserName extends StatefulWidget {
   final String userId;
@@ -102,8 +102,8 @@ class _ChangeUserNameBottomSheetState extends State<ChangeUserName> {
 
             SizedBox(height: spacingBwtView * 2),
 
-            CustomTextField(
-              hintText: 'Enter Name',
+            AppTextField(
+              label: 'Enter Name',
               controller: _nameController,
               errorText: _errorText,
             ),

@@ -1,6 +1,6 @@
-import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class PanelFilterDialog extends StatefulWidget {
   final String initialFilter;
@@ -60,8 +60,8 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
               ),
             ),
             const SizedBox(height: 15),
-            CustomButton(
-              buttonText: 'DONE',
+            AppButton.primary(
+              label: 'DONE',
               onPressed: () {
                 Navigator.of(context).pop(_selected);
               },

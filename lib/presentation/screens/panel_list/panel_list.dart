@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
-import '../../../utils/responsive.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../cubit/panel/panel_cubit.dart';
 import '../../cubit/vendor/vendor_cubit.dart';
@@ -14,7 +13,6 @@ import '../../dialog/panel_type.dart';
 import '../../dialog/progress.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/app_drawer.dart';
-import '../../widgets/custom_button.dart';
 import '../../widgets/panel_item.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../utils/navigation.dart';
@@ -24,6 +22,7 @@ import '../../../core/notifications/push_tap.dart';
 import '../../../core/notifications/alert_inbox.dart';
 import 'panel_list_view_model.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class PanelListPage extends StatelessWidget {
   const PanelListPage({super.key});
@@ -140,7 +139,6 @@ class _PanelListUIState extends State<PanelListUI> {
 
   @override
   Widget build(BuildContext context) {
-    final spacing = Responsive.spacingBwtView(context);
     final viewModel = context.watch<PanelListViewModel>();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -235,7 +233,7 @@ class _PanelListUIState extends State<PanelListUI> {
           child: Column(
             children: [
               if (_needsVendor) _VendorBanner(onTap: _openAddVendor),
-              Expanded(child: _buildContent(context, viewModel, spacing)),
+              Expanded(child: _buildContent(context, viewModel)),
             ],
           ),
         ),
@@ -251,83 +249,24 @@ class _PanelListUIState extends State<PanelListUI> {
     _isSwipeRefreshing = false;
   }
 
-  Widget _buildContent(
-    BuildContext context,
-    PanelListViewModel vm,
-    double spacing,
-  ) {
+  Widget _buildContent(BuildContext context, PanelListViewModel vm) {
     // 1. Handle Failure
     if (vm.loadFailed) {
-      return RefreshIndicator(
+      return StateView.error(
+        title: 'Could not load panels',
+        onRetry: () => vm.fetchPanels(context),
         onRefresh: _onRefresh,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height * 0.8,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Failed to load panel data.',
-                    style: TextStyle(fontSize: 16, color: AppPalette.danger),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: spacing * 30,
-                    child: CustomButton(
-                      buttonText: 'RETRY LOADING',
-                      borderRadius: 12,
-                      onPressed: () => vm.fetchPanels(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       );
     }
 
     // 2. Handle Empty List
     if (vm.filteredPanelList.isEmpty) {
-      return RefreshIndicator(
+      return StateView.empty(
+        icon: Icons.shield_outlined,
+        title: 'No panels yet',
+        message:
+            'Tap "Add new panel" below to add your first FogShield device.',
         onRefresh: _onRefresh,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height * 0.8,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'No panels yet',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Tap "Add new panel" below to add your first FogShield device.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 13,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
       );
     }
 

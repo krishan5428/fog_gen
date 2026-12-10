@@ -10,9 +10,9 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../core/data/pojo/panel_data.dart';
 import '../cubit/panel/panel_cubit.dart';
 import '../dialog/progress_with_message.dart';
-import '../widgets/form_section.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class AddNumberBottomSheet extends StatefulWidget {
   final PanelData panel;
@@ -90,11 +90,12 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
                 ),
               ),
               const SizedBox(height: 20),
-              FormSection(
+              AppTextField(
                 label: 'Add new Number',
                 controller: _controller,
                 keyboardType: TextInputType.number,
                 maxLength: 10,
+                showCounter: true,
               ),
               if (_errorText != null)
                 Padding(

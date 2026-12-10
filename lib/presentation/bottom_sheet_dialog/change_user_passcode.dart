@@ -8,9 +8,9 @@ import '../cubit/user/user_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../screens/login.dart';
-import '../widgets/custom_text_field.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class ChangeUserPasswordBottomSheet extends StatefulWidget {
   final String userId;
@@ -112,20 +112,20 @@ class _ChangeUserPasswordBottomSheetState
               ),
             ),
             SizedBox(height: spacingBwtView * 2),
-            CustomTextField(
-              hintText: 'Current Password',
+            AppTextField(
+              label: 'Current Password',
               controller: currentCodeController,
               errorText: currentCodeError,
             ),
             const VerticalSpace(),
-            CustomTextField(
-              hintText: 'New Password',
+            AppTextField(
+              label: 'New Password',
               controller: newCodeController,
               errorText: newCodeError,
             ),
             const VerticalSpace(),
-            CustomTextField(
-              hintText: 'Re-enter Password',
+            AppTextField(
+              label: 'Re-enter Password',
               controller: reenterCodeController,
               errorText: newCodeError,
             ),

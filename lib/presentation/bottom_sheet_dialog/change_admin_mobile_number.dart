@@ -10,10 +10,10 @@ import '../cubit/panel/panel_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../dialog/progress_with_message.dart';
-import '../widgets/form_section.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
   BuildContext context,
@@ -86,7 +86,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                       ),
                     ),
                     VerticalSpace(height: 20),
-                    FormSection(
+                    AppTextField(
                       label: 'Current Admin Mobile Number',
                       controller: currentAdminMobileNumberController,
                       keyboardType: TextInputType.number,
@@ -94,9 +94,10 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                       validator: (value) => value == null || value.length < 10
                           ? 'Enter valid current admin mobile number'
                           : null,
+                      showCounter: true,
                     ),
                     VerticalSpace(),
-                    FormSection(
+                    AppTextField(
                       label: 'New Admin Mobile Number',
                       controller: newAdminMobileNumberController,
                       keyboardType: TextInputType.number,
@@ -104,9 +105,10 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                       validator: (value) => value == null || value.length < 10
                           ? 'Enter valid new admin mobile number'
                           : null,
+                      showCounter: true,
                     ),
                     VerticalSpace(),
-                    FormSection(
+                    AppTextField(
                       label: 'Re-enter Admin Mobile Number',
                       controller: reenterAdminMobileNumberController,
                       keyboardType: TextInputType.number,
@@ -114,6 +116,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                       validator: (value) => value == null || value.length < 10
                           ? 'Enter valid re-entered admin mobile number'
                           : null,
+                      showCounter: true,
                     ),
                     if (errorText != null)
                       Padding(

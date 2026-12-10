@@ -8,6 +8,7 @@ import '../../widgets/app_bar.dart';
 import 'log_entry.dart';
 import 'logs_viewmodel.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class LogsScreen extends StatelessWidget {
   final PanelData panelData;
@@ -63,13 +64,18 @@ class _LogsView extends StatelessWidget {
         builder: (context, vm, _) {
           switch (vm.state) {
             case LogsState.loading:
-              return const Center(
-                child: CircularProgressIndicator(color: AppPalette.ink),
-              );
+              return const StateView.loading();
             case LogsState.error:
-              return _errorState(vm);
+              return StateView.error(
+                title: 'Could not load logs',
+                onRetry: vm.fetchLogs,
+              );
             case LogsState.empty:
-              return const Center(child: Text("No logs found"));
+              return const StateView.empty(
+                icon: Icons.receipt_long_outlined,
+                title: 'No logs yet',
+                message: 'Events from this panel will appear here.',
+              );
             case LogsState.success:
               return _tableState(vm.logs);
           }
@@ -91,19 +97,6 @@ class _LogsView extends StatelessWidget {
     if (confirm == true && context.mounted) {
       vm.exportPdf(context);
     }
-  }
-
-  Widget _errorState(LogsViewModel vm) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.error_outline, size: 40, color: AppPalette.danger),
-          const Text("Failed to fetch logs"),
-          ElevatedButton(onPressed: vm.fetchLogs, child: const Text("Retry")),
-        ],
-      ),
-    );
   }
 
   // UPDATED LOGS SCREEN AS A THREE-COLUMN TABLE

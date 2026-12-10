@@ -7,6 +7,7 @@ import '../../../utils/navigation.dart';
 import '../../widgets/app_bar.dart';
 import '../logs/logs_screen.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 /// Alerts received on this phone for the signed-in user (newest 100),
 /// opened from the bell on Home. Opening it marks them read; tapping one
@@ -80,36 +81,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ],
       ),
       body: items == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const StateView.loading()
           : items.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'No notifications yet',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Alerts from your panels will appear here.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 13,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          ? const StateView.empty(
+              icon: Icons.notifications_none,
+              title: 'No notifications yet',
+              message: 'Alerts from your panels will appear here.',
             )
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -122,67 +99,58 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _tile(AlertItem item) {
     final time = DateFormat('dd MMM yyyy, hh:mm a').format(item.time);
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _open(item),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Unread: a small brand-red dot.
-              Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.only(top: 6, right: 10),
-                decoration: BoxDecoration(
-                  color: item.isRead ? Colors.transparent : AppPalette.brand,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 14,
-                        fontWeight: item.isRead
-                            ? FontWeight.w600
-                            : FontWeight.w800,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.body,
-                      style: const TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 13,
-                        height: 1.35,
-                        color: AppPalette.inkSoft,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      time,
-                      style: const TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 11.5,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    return AppCard(
+      onTap: () => _open(item),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Unread: a small brand-red dot.
+          Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.only(top: 6, right: 10),
+            decoration: BoxDecoration(
+              color: item.isRead ? Colors.transparent : AppPalette.brand,
+              shape: BoxShape.circle,
+            ),
           ),
-        ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 14,
+                    fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w800,
+                    color: AppPalette.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  item.body,
+                  style: const TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 13,
+                    height: 1.35,
+                    color: AppPalette.inkSoft,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  time,
+                  style: const TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 11.5,
+                    color: AppPalette.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

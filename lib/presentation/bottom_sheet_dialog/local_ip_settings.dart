@@ -1,6 +1,5 @@
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
-import 'package:fog_gen_new/presentation/widgets/custom_text_field.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
@@ -9,6 +8,7 @@ import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 void showLocalIpSettings(
   BuildContext context,
@@ -112,45 +112,45 @@ void showLocalIpSettings(
                     ),
                   ),
                   VerticalSpace(height: 20),
-                  CustomTextField(
-                    hintText: 'Device IP',
+                  AppTextField(
+                    label: 'Device IP',
                     controller: deviceIPController,
-                    isNumber: true,
+                    keyboardType: AppTextField.numeric,
                     maxLength: 15,
                   ),
                   VerticalSpace(),
-                  CustomTextField(
-                    hintText: 'Subnet Mask',
+                  AppTextField(
+                    label: 'Subnet Mask',
                     controller: subnetMaskController,
                     maxLength: 15,
-                    isNumber: true,
+                    keyboardType: AppTextField.numeric,
                   ),
                   VerticalSpace(),
-                  CustomTextField(
-                    hintText: 'Default Gateway',
+                  AppTextField(
+                    label: 'Default Gateway',
                     controller: defaultGatewayController,
-                    isNumber: true,
+                    keyboardType: AppTextField.numeric,
                     maxLength: 15,
                   ),
                   VerticalSpace(),
-                  CustomTextField(
-                    hintText: 'DNS 1',
+                  AppTextField(
+                    label: 'DNS 1',
                     controller: dns1Controller,
-                    isNumber: true,
+                    keyboardType: AppTextField.numeric,
                     maxLength: 15,
                   ),
                   VerticalSpace(),
-                  CustomTextField(
-                    hintText: 'DNS 2',
+                  AppTextField(
+                    label: 'DNS 2',
                     controller: dns2Controller,
-                    isNumber: true,
+                    keyboardType: AppTextField.numeric,
                     maxLength: 15,
                   ),
                   VerticalSpace(),
-                  CustomTextField(
-                    hintText: 'Port Number',
+                  AppTextField(
+                    label: 'Port Number',
                     controller: portController,
-                    isNumber: true,
+                    keyboardType: AppTextField.numeric,
                     maxLength: 5,
                   ),
                   // Error display at bottom
