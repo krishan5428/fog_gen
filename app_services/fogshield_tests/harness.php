@@ -31,5 +31,11 @@ if (getenv('FS_RAW_INPUT') !== false) {
     stream_wrapper_unregister('php');
     stream_wrapper_register('php', 'FsRawInput');
 }
-chdir(__DIR__ . '/fx/run/here'); // so include("../../common/…") finds the fakes
+// so include("../../common/…") finds the fakes. git keeps no empty folders,
+// so a fresh checkout (CI) has to create it.
+$fsRunDir = __DIR__ . '/fx/run/here';
+if (!is_dir($fsRunDir)) {
+    mkdir($fsRunDir, 0777, true);
+}
+chdir($fsRunDir);
 require __DIR__ . '/../fogshield/' . $argv[1];
