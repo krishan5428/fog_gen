@@ -78,7 +78,7 @@ Tester: ____  Date: ____  App version: ____  Android device: ____  iPhone: ____
 
 ## 8. G4 (4G / MQTT) devices
 
-Full flow and expected commands: [G4_MQTT_FLOW.md](G4_MQTT_FLOW.md); details in [PLAN_G4_IMPORT.md](PLAN_G4_IMPORT.md) Steps 1.7, 2.2, 3.1.
+Full flow and expected commands: [G4_MQTT_FLOW.md](G4_MQTT_FLOW.md).
 
 | # | Do | Expected | Android | iOS |
 |---|---|---|---|---|

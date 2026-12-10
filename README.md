@@ -72,7 +72,4 @@ Before a release: bump `version:` in `pubspec.yaml`, add an entry to [CHANGELOG.
 
 ## How work is done
 
-Every change follows [docs/WORKING_WITH_CLAUDE.md](docs/WORKING_WITH_CLAUDE.md): 5W+H, read-only investigation, a plan, tests, local verification, then live verification. Bigger work has a plan file in `docs/` with phases, gates and sign-offs:
-
-- [docs/PLAN_APP_FLOW_COMPLIANCE.md](docs/PLAN_APP_FLOW_COMPLIANCE.md) — tests, analyzer and safety for the whole app
-- [docs/PLAN_G4_IMPORT.md](docs/PLAN_G4_IMPORT.md) — importing the G4 flow from FireNex
+Every change follows [docs/WORKING_WITH_CLAUDE.md](docs/WORKING_WITH_CLAUDE.md): 5W+H, read-only investigation, a plan, tests, local verification, then live verification. Open tasks and checklists live in [docs/PENDING_TASKS.md](docs/PENDING_TASKS.md) and [docs/MANUAL_TEST_CHECKLIST.md](docs/MANUAL_TEST_CHECKLIST.md).
