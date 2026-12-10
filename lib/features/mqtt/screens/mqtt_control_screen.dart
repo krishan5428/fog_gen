@@ -14,6 +14,7 @@ import 'package:fog_gen_new/features/mqtt/screens/fourg_mqtt_settings_screen.dar
 import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:logger/logger.dart';
 import 'package:toastification/toastification.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class MqttControlScreen extends StatefulWidget {
   final String panelName;
@@ -490,7 +491,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               child: const Text(
                 "YES, EXIT",
                 style: TextStyle(
-                  color: Color(0xFFD32F2F),
+                  color: AppPalette.danger,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
                 ),
@@ -1013,7 +1014,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
         lowerMsg.contains("saved")) {
       toastType = ToastificationType.success;
       toastTitle = "Success";
-      toastColor = const Color(0xFF2ECC71);
+      toastColor = AppPalette.success;
       toastIcon = Icons.check_circle_outline;
     } else if (lowerMsg.contains("failed") ||
         lowerMsg.contains("timeout") ||
@@ -1021,7 +1022,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
         lowerMsg.contains("not connected")) {
       toastType = ToastificationType.error;
       toastTitle = "Error";
-      toastColor = const Color(0xFFD32F2F);
+      toastColor = AppPalette.danger;
       toastIcon = Icons.error_outline;
     } else if (lowerMsg.contains("disconnect")) {
       toastType = ToastificationType.info;
@@ -1031,18 +1032,18 @@ class _MqttControlScreenState extends State<MqttControlScreen>
     } else if (lowerMsg.contains("reset")) {
       toastType = ToastificationType.success;
       toastTitle = "Reset Command";
-      toastColor = const Color(0xFF27AE60);
+      toastColor = AppPalette.success;
       toastIcon = Icons.refresh;
     } else if (lowerMsg.contains("fogger") || lowerMsg.contains("panic")) {
       toastType = ToastificationType.warning;
       toastTitle = "Trigger Fogger";
-      toastColor = const Color(0xFFD32F2F);
+      toastColor = AppPalette.danger;
       toastIcon = Icons.warning_amber_outlined;
     } else if (lowerMsg.contains("sounder off") ||
         lowerMsg.contains("silence")) {
       toastType = ToastificationType.info;
       toastTitle = "Sounder Silenced";
-      toastColor = const Color(0xFFF2994A);
+      toastColor = AppPalette.warning;
       toastIcon = Icons.volume_off;
     }
 
@@ -1099,7 +1100,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xffF3F3F3),
+        backgroundColor: AppPalette.page,
         appBar: CustomAppBar(
           pageName: "Dashboard",
           isFilter: false,
@@ -1142,7 +1143,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2C2C2C),
+                  color: AppPalette.ink,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
@@ -1234,7 +1235,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                   children: [
                                     const Icon(
                                       Icons.volume_off,
-                                      color: Color(0xFF616161),
+                                      color: AppPalette.muted,
                                       size: 15,
                                     ),
                                     const SizedBox(width: 6),
@@ -1242,7 +1243,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                       "SOUNDER OFF",
                                       style: TextStyle(
                                         fontFamily: 'Montserrat',
-                                        color: const Color(0xFF616161),
+                                        color: AppPalette.muted,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 10.5.sp,
                                         letterSpacing: 0.5,
@@ -1289,8 +1290,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                               height: 40,
                               decoration: BoxDecoration(
                                 color: _isConnected
-                                    ? const Color(0xFFD32F2F)
-                                    : const Color(0xFF757575),
+                                    ? AppPalette.danger
+                                    : AppPalette.muted,
                                 borderRadius: BorderRadius.circular(30),
                               ),
                               child: _isConnecting || _isReconnecting
@@ -1361,9 +1362,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                       children: [
                         PulsingStatusDot(
                           isConnected: _isConnected,
-                          color: _isReconnecting
-                              ? const Color(0xFFF2994A)
-                              : null,
+                          color: _isReconnecting ? AppPalette.warning : null,
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -1375,10 +1374,10 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                           style: TextStyle(
                             fontFamily: 'Montserrat',
                             color: _isReconnecting
-                                ? const Color(0xFFF2994A)
+                                ? AppPalette.warning
                                 : _isConnected
-                                ? const Color(0xFF2ECC71)
-                                : const Color(0xFFD32F2F),
+                                ? AppPalette.success
+                                : AppPalette.danger,
                             fontWeight: FontWeight.w900,
                             fontSize: 11.sp,
                             letterSpacing: 0.5,
@@ -1400,7 +1399,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                       children: [
                         const CircularProgressIndicator(
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            Color(0xFF27AE60),
+                            AppPalette.success,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -1478,8 +1477,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                   fontSize: 13.5.sp,
                                   fontWeight: FontWeight.bold,
                                   color: signalValue > 0
-                                      ? const Color(0xFF27AE60)
-                                      : const Color(0xFFD32F2F),
+                                      ? AppPalette.success
+                                      : AppPalette.danger,
                                 ),
                               ),
                             ),
@@ -1556,8 +1555,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                         ? Icons.power
                                         : Icons.battery_alert,
                                     color: mainsStatus == "MAINS ON"
-                                        ? const Color(0xFF27AE60)
-                                        : const Color(0xFFF2994A),
+                                        ? AppPalette.success
+                                        : AppPalette.warning,
                                     size: 30,
                                   ),
                                 ],
@@ -1572,8 +1571,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                   fontSize: 13.5.sp,
                                   fontWeight: FontWeight.bold,
                                   color: mainsStatus == "MAINS ON"
-                                      ? const Color(0xFF27AE60)
-                                      : const Color(0xFFF2994A),
+                                      ? AppPalette.success
+                                      : AppPalette.warning,
                                 ),
                               ),
                             ),
@@ -1672,7 +1671,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                   height: 48,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF1E824C),
+                                    color: AppPalette.success,
                                     borderRadius: BorderRadius.circular(30),
                                   ),
                                   child: Text(
@@ -1706,7 +1705,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                   height: 48,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFD32F2F),
+                                    color: AppPalette.danger,
                                     borderRadius: BorderRadius.circular(30),
                                   ),
                                   child: Text(
@@ -1792,7 +1791,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                         child: Container(
                           height: 46,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E1F24),
+                            color: AppPalette.ink,
                             borderRadius: BorderRadius.circular(30),
                           ),
                           child: Row(
@@ -1919,7 +1918,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                         child: Container(
                           height: 46,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E1F24),
+                            color: AppPalette.ink,
                             borderRadius: BorderRadius.circular(30),
                           ),
                           child: Row(
@@ -1958,7 +1957,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                       children: [
                         const CircularProgressIndicator(
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            Color(0xFF27AE60),
+                            AppPalette.success,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -1986,7 +1985,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                       children: [
                         const Icon(
                           Icons.cloud_off,
-                          color: Color(0xFFD32F2F),
+                          color: AppPalette.danger,
                           size: 48,
                         ),
                         const SizedBox(height: 16),
@@ -1995,7 +1994,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFD32F2F),
+                            color: AppPalette.danger,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -2045,8 +2044,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
   //         height: heights[index],
   //         decoration: BoxDecoration(
   //           color: index < signalValue
-  //               ? const Color(0xFF27AE60)
-  //               : const Color(0xFFE0E0E0),
+  //               ? AppPalette.success
+  //               : AppPalette.border,
   //           borderRadius: BorderRadius.circular(3),
   //           boxShadow: [
   //             BoxShadow(
@@ -2056,7 +2055,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
   //             ),
   //             if (index < signalValue)
   //               BoxShadow(
-  //                 color: const Color(0xFF27AE60).withValues(alpha: 0.18),
+  //                 color: AppPalette.success.withValues(alpha: 0.18),
   //                 offset: Offset.zero,
   //                 blurRadius: 6,
   //                 spreadRadius: 0.5,
@@ -2084,8 +2083,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               height: heights[index],
               decoration: BoxDecoration(
                 color: index < signalValue
-                    ? const Color(0xFF27AE60)
-                    : const Color(0xFFE0E0E0),
+                    ? AppPalette.success
+                    : AppPalette.border,
                 borderRadius: BorderRadius.circular(3),
                 boxShadow: [
                   BoxShadow(
@@ -2095,7 +2094,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                   ),
                   if (index < signalValue)
                     BoxShadow(
-                      color: const Color(0xFF27AE60).withValues(alpha: 0.18),
+                      color: AppPalette.success.withValues(alpha: 0.18),
                       offset: Offset.zero,
                       blurRadius: 6,
                       spreadRadius: 0.5,
@@ -2112,9 +2111,9 @@ class _MqttControlScreenState extends State<MqttControlScreen>
             right: -14,
             child: Icon(
               Icons.close_rounded,
-              color: const Color(0xFFE53935),
+              color: AppPalette.danger,
               size: 18,
-              shadows: [Shadow(color: Color(0x40E53935), blurRadius: 4)],
+              shadows: [Shadow(color: AppPalette.dangerGlow, blurRadius: 4)],
             ),
           ),
       ],
@@ -2127,10 +2126,10 @@ class _MqttControlScreenState extends State<MqttControlScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
       decoration: BoxDecoration(
-        color: isFire ? const Color(0xFFFDF2F2) : const Color(0xFFF1F8F5),
+        color: isFire ? AppPalette.dangerTint : AppPalette.successTint,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isFire ? const Color(0xFFFFCDD2) : Colors.transparent,
+          color: isFire ? AppPalette.dangerBorder : Colors.transparent,
           width: 1.0,
         ),
       ),
@@ -2155,13 +2154,13 @@ class _MqttControlScreenState extends State<MqttControlScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: isFire ? const Color(0xFFD32F2F) : const Color(0xFFE8F5E9),
+              color: isFire ? AppPalette.danger : AppPalette.successTint,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               status,
               style: TextStyle(
-                color: isFire ? Colors.white : const Color(0xFF2E7D32),
+                color: isFire ? Colors.white : AppPalette.success,
                 fontWeight: FontWeight.bold,
                 fontSize: 9.5.sp,
               ),
@@ -2208,9 +2207,7 @@ class _PulsingStatusDotState extends State<PulsingStatusDot>
   Widget build(BuildContext context) {
     final Color color =
         widget.color ??
-        (widget.isConnected
-            ? const Color(0xFF2ECC71)
-            : const Color(0xFFE74C3C));
+        (widget.isConnected ? AppPalette.success : AppPalette.danger);
 
     return AnimatedBuilder(
       animation: _controller,

@@ -16,6 +16,7 @@ import '../../widgets/app_bar.dart';
 import '../../widgets/custom_button.dart';
 import '../more_settings/more_settings.dart';
 import 'panel_details_view_model.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 /// IP panel (MG4I, older FogShield) details, laid out like the G4 details
 /// page (mqtt_panel_details.dart). Site name, SIM and IP fields are edited
@@ -220,7 +221,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
           isDash: false,
           onBack: () => CustomNavigation.instance.pop(context),
         ),
-        backgroundColor: const Color(0xFFF5F6F8),
+        backgroundColor: AppPalette.page,
         body: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
@@ -342,14 +343,14 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
                 buttonText: 'UPDATE DEVICE',
                 onPressed: () => _savePanel(panel),
                 borderRadius: 12,
-                backgroundColor: const Color(0xFF232323),
+                backgroundColor: AppPalette.ink,
                 foregroundColor: Colors.white,
               ),
               const SizedBox(height: 12),
               _outlinedButton(
                 text: "MORE SETTINGS",
                 icon: Icons.tune,
-                color: const Color(0xFF232323),
+                color: AppPalette.ink,
                 onPressed: () => CustomNavigation.instance.push(
                   context: context,
                   screen: MoreSettingsScreen(panelData: panel),
@@ -375,7 +376,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F1F3),
+        color: AppPalette.surfaceMuted,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade300, width: 1.2),
       ),
@@ -476,7 +477,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
         counterText: "",
         filled: true,
         fillColor: readOnly && onEdit == null
-            ? const Color(0xFFF0F1F3)
+            ? AppPalette.surfaceMuted
             : Colors.white,
         labelStyle: TextStyle(
           color: readOnly ? Colors.grey.shade400 : Colors.grey,

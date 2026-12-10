@@ -15,6 +15,7 @@ import '../../core/repo/user_repo.dart';
 import '../../utils/auth_helper.dart';
 import '../dialog/panel_type.dart';
 import '../screens/login.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AppDrawer extends StatefulWidget {
   const AppDrawer({super.key});
@@ -27,12 +28,6 @@ class _AddDrawerState extends State<AppDrawer> {
   String _version = '';
   String _name = '';
   String _mobile = '';
-
-  // Design N (minimal): greys + one brand accent.
-  static const _ink = Color(0xFF17171A);
-  static const _muted = Color(0xFF6B7280);
-  static const _hairline = Color(0xFFECECEC);
-  static const _soft = Color(0xFFF2F2F3);
 
   @override
   void initState() {
@@ -71,7 +66,7 @@ class _AddDrawerState extends State<AppDrawer> {
                 24,
                 22,
               ),
-              decoration: const BoxDecoration(color: _ink),
+              decoration: const BoxDecoration(color: AppPalette.ink),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -94,7 +89,7 @@ class _AddDrawerState extends State<AppDrawer> {
                         fontFamily: 'Montserrat',
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xB3FFFFFF),
+                        color: AppPalette.onInkMuted,
                       ),
                     ),
                   ],
@@ -184,7 +179,7 @@ class _AddDrawerState extends State<AppDrawer> {
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 24, 16),
               decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: _hairline)),
+                border: Border(top: BorderSide(color: AppPalette.border)),
               ),
               child: Row(
                 children: [
@@ -212,7 +207,7 @@ class _AddDrawerState extends State<AppDrawer> {
                     style: const TextStyle(
                       fontFamily: 'Montserrat',
                       fontSize: 12,
-                      color: _muted,
+                      color: AppPalette.muted,
                     ),
                   ),
                 ],
@@ -233,7 +228,7 @@ class _AddDrawerState extends State<AppDrawer> {
       decoration: first
           ? null
           : const BoxDecoration(
-              border: Border(top: BorderSide(color: _hairline)),
+              border: Border(top: BorderSide(color: AppPalette.border)),
             ),
       child: Text(
         title.toUpperCase(),
@@ -256,7 +251,7 @@ class _AddDrawerState extends State<AppDrawer> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
       child: Material(
-        color: selected ? _soft : Colors.transparent,
+        color: selected ? AppPalette.surfaceMuted : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -271,7 +266,7 @@ class _AddDrawerState extends State<AppDrawer> {
                 fontFamily: 'Montserrat',
                 fontSize: 14.5,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: _ink,
+                color: AppPalette.ink,
               ),
             ),
           ),

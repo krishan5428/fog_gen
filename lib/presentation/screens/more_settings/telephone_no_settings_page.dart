@@ -8,6 +8,7 @@ import '../../../constants/app_colors.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/responses/socket_repository.dart';
 import '../../widgets/app_bar.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class TelephoneNoSettingsPage extends StatelessWidget {
   final PanelData panelData;
@@ -384,7 +385,7 @@ class _TelephoneRowState extends State<_TelephoneRow> {
                       ],
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: const Color(0xFFF8F9FD),
+                        fillColor: AppPalette.page,
                         hintText: "10-digit number",
                         suffixIcon: widget.controller.text.isNotEmpty
                             ? IconButton(
@@ -424,7 +425,7 @@ class _TelephoneRowState extends State<_TelephoneRow> {
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: _dropdownEnabled
-                            ? const Color(0xFFF8F9FD)
+                            ? AppPalette.page
                             : Colors.grey.shade200,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),

@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class FourGMqttSettingsScreen extends StatefulWidget {
   final PanelData panelData;
@@ -515,7 +516,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         labelText: label,
         counterText: "",
         filled: true,
-        fillColor: readOnly ? const Color(0xFFF0F1F3) : Colors.white,
+        fillColor: readOnly ? AppPalette.surfaceMuted : Colors.white,
         labelStyle: TextStyle(
           color: readOnly ? Colors.grey.shade400 : Colors.grey,
           fontFamily: 'Montserrat',

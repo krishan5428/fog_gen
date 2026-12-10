@@ -16,6 +16,7 @@ import '../../../constants/app_colors.dart';
 import '../../../core/responses/socket_repository.dart';
 import '../../widgets/app_bar.dart';
 import 'main_viewmodel.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class MainScreen extends StatelessWidget {
   const MainScreen({super.key, required this.panelData});
@@ -273,7 +274,7 @@ class _MainViewState extends State<_MainView> {
           title: 'FOGGER TRIGGERED',
           description: 'Fogger command sent.',
           alignment: Alignment.center,
-          primaryColor: const Color(0xFFA42E2F),
+          primaryColor: AppPalette.brand,
           icon: Icons.local_fire_department,
         );
         break;

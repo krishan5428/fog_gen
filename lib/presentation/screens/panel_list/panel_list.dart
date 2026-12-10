@@ -24,6 +24,7 @@ import '../../../core/notifications/push_tap.dart';
 import '../../../constants/app_colors.dart';
 import '../../../core/notifications/alert_inbox.dart';
 import 'panel_list_view_model.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class PanelListPage extends StatelessWidget {
   const PanelListPage({super.key});
@@ -150,7 +151,7 @@ class _PanelListUIState extends State<PanelListUI> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: _N.page,
+        backgroundColor: AppPalette.page,
         drawer: const AppDrawer(),
         appBar: CustomAppBar(
           pageName: 'Home',
@@ -164,7 +165,7 @@ class _PanelListUIState extends State<PanelListUI> {
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
             color: Colors.white,
-            border: Border(top: BorderSide(color: _N.hairline)),
+            border: Border(top: BorderSide(color: AppPalette.border)),
           ),
           child: SafeArea(
             top: false,
@@ -175,7 +176,7 @@ class _PanelListUIState extends State<PanelListUI> {
                 child: FilledButton(
                   onPressed: () => _showPanelTypeDialog(context),
                   style: FilledButton.styleFrom(
-                    backgroundColor: _N.ink,
+                    backgroundColor: AppPalette.ink,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -309,7 +310,7 @@ class _PanelListUIState extends State<PanelListUI> {
                         fontFamily: 'Montserrat',
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: _N.ink,
+                        color: AppPalette.ink,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -319,7 +320,7 @@ class _PanelListUIState extends State<PanelListUI> {
                       style: const TextStyle(
                         fontFamily: 'Montserrat',
                         fontSize: 13,
-                        color: _N.muted,
+                        color: AppPalette.muted,
                       ),
                     ),
                   ],
@@ -334,7 +335,7 @@ class _PanelListUIState extends State<PanelListUI> {
     // 3. Handle Main Content
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      color: _N.ink,
+      color: AppPalette.ink,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -374,7 +375,7 @@ class _VendorBanner extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontSize: 13,
-                  color: _N.ink,
+                  color: AppPalette.ink,
                 ),
               ),
             ),
@@ -394,14 +395,6 @@ class _VendorBanner extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Design N colours (minimal: greys + one brand accent).
-class _N {
-  static const page = Color(0xFFF7F7F8);
-  static const ink = Color(0xFF17171A);
-  static const muted = Color(0xFF6B7280);
-  static const hairline = Color(0xFFECECEC);
 }
 
 /// Bell (top right) with the unread count; opens Notifications.

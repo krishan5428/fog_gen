@@ -7,6 +7,7 @@ import '../../../core/notifications/alert_inbox.dart';
 import '../../../utils/navigation.dart';
 import '../../widgets/app_bar.dart';
 import '../logs/logs_screen.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 /// Alerts received on this phone for the signed-in user (newest 100),
 /// opened from the bell on Home. Opening it marks them read; tapping one
@@ -22,9 +23,6 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  static const _ink = Color(0xFF17171A);
-  static const _muted = Color(0xFF6B7280);
-
   List<AlertItem>? _items;
 
   @override
@@ -97,7 +95,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         fontFamily: 'Montserrat',
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: _ink,
+                        color: AppPalette.ink,
                       ),
                     ),
                     SizedBox(height: 6),
@@ -107,7 +105,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       style: TextStyle(
                         fontFamily: 'Montserrat',
                         fontSize: 13,
-                        color: _muted,
+                        color: AppPalette.muted,
                       ),
                     ),
                   ],
@@ -158,7 +156,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         fontWeight: item.isRead
                             ? FontWeight.w600
                             : FontWeight.w800,
-                        color: _ink,
+                        color: AppPalette.ink,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -168,7 +166,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         fontFamily: 'Montserrat',
                         fontSize: 13,
                         height: 1.35,
-                        color: Color(0xFF374151),
+                        color: AppPalette.inkSoft,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -177,7 +175,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       style: const TextStyle(
                         fontFamily: 'Montserrat',
                         fontSize: 11.5,
-                        color: _muted,
+                        color: AppPalette.muted,
                       ),
                     ),
                   ],

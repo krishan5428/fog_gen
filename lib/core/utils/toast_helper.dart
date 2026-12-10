@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 
 import 'package:fog_gen_new/constants/app_colors.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 /// Single place for showing user feedback toasts across the app.
 ///
@@ -75,21 +76,21 @@ class ToastHelper {
         return _Resolved(
           type,
           title ?? 'Success',
-          const Color(0xFF2ECC71),
+          AppPalette.success,
           Icons.check_circle_outline,
         );
       case ToastificationType.error:
         return _Resolved(
           type,
           title ?? 'Error',
-          const Color(0xFFD32F2F),
+          AppPalette.danger,
           Icons.error_outline,
         );
       case ToastificationType.warning:
         return _Resolved(
           type,
           title ?? 'Notice',
-          const Color(0xFFF2994A),
+          AppPalette.warning,
           Icons.warning_amber_outlined,
         );
       default:
@@ -118,7 +119,7 @@ class ToastHelper {
       return _Resolved(
         ToastificationType.success,
         title ?? 'Success',
-        const Color(0xFF2ECC71),
+        AppPalette.success,
         Icons.check_circle_outline,
       );
     }
@@ -133,7 +134,7 @@ class ToastHelper {
       return _Resolved(
         ToastificationType.error,
         title ?? 'Error',
-        const Color(0xFFD32F2F),
+        AppPalette.danger,
         Icons.error_outline,
       );
     }

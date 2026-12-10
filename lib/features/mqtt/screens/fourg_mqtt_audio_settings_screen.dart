@@ -17,6 +17,7 @@ import 'package:fog_gen_new/features/mqtt/models/voice_model.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class FourGMqttAudioSettingsScreen extends StatefulWidget {
   final PanelData panelData;
@@ -706,7 +707,7 @@ class _FourGMqttAudioSettingsScreenState
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD1D5DB),
+                      color: AppPalette.borderStrong,
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
@@ -738,12 +739,12 @@ class _FourGMqttAudioSettingsScreenState
                       horizontal: 16,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F5),
+                      color: AppPalette.surfaceMuted,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _selectedFilePath != null
                             ? AppColors.colorPrimary
-                            : const Color(0xFFE5E7EB),
+                            : AppPalette.border,
                         width: _selectedFilePath != null ? 1.5 : 1,
                       ),
                     ),
@@ -779,7 +780,7 @@ class _FourGMqttAudioSettingsScreenState
                         if (_selectedFilePath != null)
                           const Icon(
                             Icons.check_circle_rounded,
-                            color: Color(0xFF16A34A),
+                            color: AppPalette.success,
                             size: 20,
                           ),
                       ],
@@ -839,7 +840,7 @@ class _FourGMqttAudioSettingsScreenState
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _selectedFilePath != null
                           ? AppColors.colorPrimary
-                          : const Color(0xFFE5E7EB),
+                          : AppPalette.border,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -881,11 +882,7 @@ class _FourGMqttAudioSettingsScreenState
 
   Widget _getStatusPill(VoiceModel item, String? statusCode) {
     if (item.isDevice == 1 && item.isActive == 0) {
-      return _buildPill(
-        "Uploaded",
-        const Color(0xFFDCFCE7),
-        const Color(0xFF16A34A),
-      );
+      return _buildPill("Uploaded", AppPalette.successTint, AppPalette.success);
     }
     // A download/queue/failed status is only meaningful once the cloud has
     // a known copy of the file (voiceSize != "0") — a slot can't genuinely
@@ -896,27 +893,23 @@ class _FourGMqttAudioSettingsScreenState
         case "1":
           return _buildPill(
             "Downloaded",
-            const Color(0xFFDCFCE7),
-            const Color(0xFF16A34A),
+            AppPalette.successTint,
+            AppPalette.success,
           );
         case "2":
           return _buildPill(
             "Downloading",
-            const Color(0xFFFEF9C3),
-            const Color(0xFFCA8A04),
+            AppPalette.warningTint,
+            AppPalette.warning,
           );
         case "3":
           return _buildPill(
             "In Queue",
-            const Color(0xFFFEF9C3),
-            const Color(0xFFCA8A04),
+            AppPalette.warningTint,
+            AppPalette.warning,
           );
         case "9":
-          return _buildPill(
-            "Failed",
-            const Color(0xFFFEE2E2),
-            const Color(0xFFDC2626),
-          );
+          return _buildPill("Failed", AppPalette.dangerTint, AppPalette.danger);
       }
     }
     return const SizedBox.shrink();
@@ -945,7 +938,7 @@ class _FourGMqttAudioSettingsScreenState
     final isBusy = _isLoading || _isUploading || _isDownloading;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppPalette.page,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: CustomAppBar(
@@ -1032,7 +1025,7 @@ class _FourGMqttAudioSettingsScreenState
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFECEFF1),
+                                    color: AppPalette.surfaceMuted,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(

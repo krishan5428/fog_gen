@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/constants/app_colors.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class FormSection extends StatelessWidget {
   final String label;
@@ -36,7 +37,7 @@ class FormSection extends StatelessWidget {
         labelText: label,
         suffixIcon: suffixIcon,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
-        fillColor: readOnly ? const Color(0xFFF0F1F3) : AppColors.white,
+        fillColor: readOnly ? AppPalette.surfaceMuted : AppColors.white,
         labelStyle: TextStyle(color: AppColors.colorPrimary),
         border: OutlineInputBorder(
           borderSide: BorderSide(color: AppColors.colorAccent),

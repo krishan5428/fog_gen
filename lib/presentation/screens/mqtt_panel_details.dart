@@ -16,6 +16,7 @@ import 'package:fog_gen_new/utils/auth_helper.dart';
 import '../cubit/mappings/panel_sim_number_cubit.dart';
 import '../cubit/mappings/site_cubit.dart';
 import '../../core/data/pojo/user_data.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class MqttPanelDetailsScreen extends StatefulWidget {
   final PanelData panelData;
@@ -409,7 +410,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
             CustomNavigation.instance.pop(context);
           },
         ),
-        backgroundColor: const Color(0xFFF5F6F8),
+        backgroundColor: AppPalette.page,
         body: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
@@ -445,7 +446,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                   vertical: 14,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F1F3),
+                  color: AppPalette.surfaceMuted,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.grey.shade300, width: 1.2),
                 ),
@@ -570,7 +571,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                   buttonText: 'UPDATE DEVICE',
                   onPressed: _savePanel,
                   borderRadius: 12,
-                  backgroundColor: const Color(0xFF232323),
+                  backgroundColor: AppPalette.ink,
                   foregroundColor: Colors.white,
                 ),
                 const SizedBox(height: 12),
@@ -646,7 +647,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
         labelText: label,
         counterText: "",
         filled: true,
-        fillColor: readOnly ? const Color(0xFFF0F1F3) : Colors.white,
+        fillColor: readOnly ? AppPalette.surfaceMuted : Colors.white,
         labelStyle: TextStyle(
           color: readOnly ? Colors.grey.shade400 : Colors.grey,
           fontFamily: 'Montserrat',

@@ -23,6 +23,7 @@ import '../../core/utils/application_class.dart';
 import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../screens/panel_details/panel_details.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class PanelCard extends StatelessWidget {
   final PanelData panelData;
@@ -52,7 +53,7 @@ class PanelCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D000000),
+            color: AppPalette.shadow,
             blurRadius: 14,
             offset: Offset(0, 3),
           ),
@@ -106,7 +107,7 @@ class PanelCard extends StatelessWidget {
                   ),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.colorAccent,
-                    backgroundColor: const Color(0xFFF1F2F4),
+                    backgroundColor: AppPalette.surfaceMuted,
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
