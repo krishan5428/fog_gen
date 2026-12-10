@@ -2,7 +2,6 @@ import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../constants/app_colors.dart';
 import '../../core/data/pojo/vendor_data.dart';
 import '../../core/repo/user_repo.dart';
 import '../../utils/auth_helper.dart';
@@ -24,7 +23,7 @@ class VendorProfilePage extends StatelessWidget {
     final spacingBwtView = Responsive.spacingBwtView(context);
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: AppPalette.page,
       appBar: const CustomAppBar(
         isDash: false,
         pageName: 'Vendor Profile',
@@ -87,8 +86,8 @@ class VendorProfilePage extends StatelessWidget {
           ),
           child: CustomButton(
             buttonText: 'Delete Vendor',
-            backgroundColor: AppColors.colorPrimary,
-            foregroundColor: AppColors.white,
+            backgroundColor: AppPalette.ink,
+            foregroundColor: Colors.white,
             onPressed: () async {
               final vendor = await SharedPreferenceHelper.getVendorData();
               if (vendor != null && context.mounted) {
@@ -129,7 +128,7 @@ class VendorProfilePage extends StatelessWidget {
               },
               child: Dialog(
                 insetPadding: EdgeInsets.all(spacing * 3),
-                backgroundColor: AppColors.white,
+                backgroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(spacing),
                 ),
@@ -181,14 +180,14 @@ class VendorProfilePage extends StatelessWidget {
                             onPressed: () => Navigator.pop(dialogContext),
                             child: const Text(
                               'Cancel',
-                              style: TextStyle(color: AppColors.colorAccent),
+                              style: TextStyle(color: AppPalette.ink),
                             ),
                           ),
                           SizedBox(width: spacing),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              foregroundColor: AppColors.white,
-                              backgroundColor: AppColors.colorPrimary,
+                              foregroundColor: Colors.white,
+                              backgroundColor: AppPalette.ink,
                             ),
                             onPressed: () {
                               setState(() => errorMessage = null);

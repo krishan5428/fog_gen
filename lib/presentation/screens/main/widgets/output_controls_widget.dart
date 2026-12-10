@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../constants/app_colors.dart';
 import '../panel_sr1/panel_sr1_viewmodel.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
@@ -23,14 +22,14 @@ class OutputControlsWidget extends StatelessWidget {
             borderRadius: BorderRadius.circular(16.0),
           ),
           elevation: 4,
-          backgroundColor: AppColors.white,
+          backgroundColor: Colors.white,
           title: Text(
             title,
             style: const TextStyle(
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 18,
-              color: AppColors.black,
+              color: AppPalette.ink,
             ),
           ),
           content: Text(
@@ -38,7 +37,7 @@ class OutputControlsWidget extends StatelessWidget {
             style: const TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14,
-              color: AppColors.greyDark,
+              color: AppPalette.inkSoft,
             ),
           ),
           actions: <Widget>[
@@ -57,7 +56,7 @@ class OutputControlsWidget extends StatelessWidget {
             ),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.colorAccent,
+                foregroundColor: AppPalette.ink,
               ),
               child: const Text(
                 "Confirm",
@@ -91,7 +90,7 @@ class OutputControlsWidget extends StatelessWidget {
     final String sounderButtonText = isSounderOn ? "OFF SOUNDER" : "ON SOUNDER";
 
     final ButtonStyle sounderButtonStyle = ElevatedButton.styleFrom(
-      backgroundColor: isSounderOn ? AppColors.colorAccent : AppColors.greyDark,
+      backgroundColor: isSounderOn ? AppPalette.ink : AppPalette.inkSoft,
       foregroundColor: Colors.white,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
@@ -99,7 +98,7 @@ class OutputControlsWidget extends StatelessWidget {
 
     final ButtonStyle triggerButtonStyle = ElevatedButton.styleFrom(
       backgroundColor: AppPalette.warning,
-      foregroundColor: AppColors.white,
+      foregroundColor: Colors.white,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
     );
@@ -108,7 +107,7 @@ class OutputControlsWidget extends StatelessWidget {
     final String fanButtonText = isFanOn ? "OFF EXHAUST FAN" : "ON EXHAUST FAN";
 
     final ButtonStyle fanButtonStyle = ElevatedButton.styleFrom(
-      backgroundColor: isFanOn ? AppColors.textGrey : AppColors.connectionGreen,
+      backgroundColor: isFanOn ? AppPalette.muted : AppPalette.success,
       foregroundColor: Colors.white,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
@@ -236,8 +235,8 @@ class OutputControlsWidget extends StatelessWidget {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.connectionGreen,
-                    foregroundColor: AppColors.white,
+                    backgroundColor: AppPalette.success,
+                    foregroundColor: Colors.white,
                     shape: const StadiumBorder(),
                     textStyle: buttonTextStyle,
                   ),

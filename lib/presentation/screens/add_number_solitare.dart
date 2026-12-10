@@ -1,4 +1,3 @@
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:fog_gen_new/utils/common_classes.dart';
@@ -243,7 +242,7 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
                   child: Text(
                     widget.panelData.adminMobileNumber,
                     style: const TextStyle(
-                      color: AppColors.colorPrimary,
+                      color: AppPalette.ink,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
@@ -271,7 +270,7 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
                           child: Text(
                             number,
                             style: const TextStyle(
-                              color: AppColors.colorPrimary,
+                              color: AppPalette.ink,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
                             ),
@@ -283,7 +282,7 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
                                 await showModalBottomSheet<PanelData>(
                                   context: context,
                                   isScrollControlled: true,
-                                  backgroundColor: AppColors.lightGrey,
+                                  backgroundColor: AppPalette.surfaceMuted,
                                   shape: const RoundedRectangleBorder(
                                     borderRadius: BorderRadius.vertical(
                                       top: Radius.circular(20),
@@ -305,12 +304,12 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
                           icon: Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: AppColors.litePrimary,
+                              color: AppPalette.borderStrong,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
                               Icons.edit,
-                              color: AppColors.colorPrimary,
+                              color: AppPalette.ink,
                               size: 18,
                             ),
                           ),
@@ -328,12 +327,12 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
                             decoration: BoxDecoration(
                               color: isEmpty
                                   ? AppPalette.muted
-                                  : AppColors.litePrimary,
+                                  : AppPalette.borderStrong,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(
                               Icons.delete,
-                              color: isEmpty ? Colors.white : AppColors.red,
+                              color: isEmpty ? Colors.white : AppPalette.danger,
                               size: 18,
                             ),
                           ),

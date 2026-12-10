@@ -10,7 +10,6 @@ import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
 import 'package:fog_gen_new/presentation/widgets/custom_text_field.dart';
 import 'package:provider/provider.dart';
 
-import '../../../constants/app_colors.dart';
 import '../../../utils/responsive.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../cubit/panel/panel_cubit.dart';
@@ -68,7 +67,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: AppPalette.page,
         appBar: CustomAppBar(
           pageName: 'Add Panel Details',
           isFilter: false,
@@ -96,8 +95,8 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
                         Center(
                           child: CustomButton(
                             buttonText: 'Save Panel',
-                            backgroundColor: AppColors.colorPrimary,
-                            foregroundColor: AppColors.white,
+                            backgroundColor: AppPalette.ink,
+                            foregroundColor: Colors.white,
                             onPressed: () => _onSavePressed(context, vm),
                           ),
                         ),
@@ -283,17 +282,17 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
 
   Widget _buildInfoBar(double fontSize, double spacing) {
     return Container(
-      color: AppColors.litePrimary,
+      color: AppPalette.borderStrong,
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: spacing, vertical: spacing / 2),
       child: Row(
         children: [
-          Icon(Icons.info, size: fontSize, color: AppColors.colorPrimary),
+          Icon(Icons.info, size: fontSize, color: AppPalette.ink),
           const SizedBox(width: 5),
           Expanded(
             child: Text(
               'Please add the panel with Specific Panel Details...',
-              style: TextStyle(color: AppColors.colorPrimary, fontSize: 11),
+              style: TextStyle(color: AppPalette.ink, fontSize: 11),
             ),
           ),
         ],
@@ -310,7 +309,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
         ),
         Text(
           '*',
-          style: TextStyle(color: AppColors.red, fontSize: fontSize),
+          style: TextStyle(color: AppPalette.danger, fontSize: fontSize),
         ),
       ],
     );

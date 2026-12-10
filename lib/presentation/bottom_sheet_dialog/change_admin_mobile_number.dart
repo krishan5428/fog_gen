@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../constants/app_colors.dart';
 import '../../core/data/pojo/panel_data.dart';
 import '../../utils/auth_helper.dart';
 import '../../utils/navigation.dart';
@@ -31,7 +30,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.lightGrey,
+    backgroundColor: AppPalette.surfaceMuted,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -83,7 +82,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                       ),
                     ),
                     VerticalSpace(height: 20),
@@ -137,13 +136,13 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
                           onPressed: () => Navigator.pop(context),
                           child: const Text(
                             "Cancel",
-                            style: TextStyle(color: AppColors.colorAccent),
+                            style: TextStyle(color: AppPalette.ink),
                           ),
                         ),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.colorPrimary,
-                            foregroundColor: AppColors.white,
+                            backgroundColor: AppPalette.ink,
+                            foregroundColor: Colors.white,
                           ),
                           onPressed: () async {
                             final currentAdminMobileNumber =

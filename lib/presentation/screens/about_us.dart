@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../constants/app_colors.dart';
 import '../widgets/app_bar.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AboutUsPage extends StatelessWidget {
   const AboutUsPage({super.key});
@@ -10,7 +10,7 @@ class AboutUsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
         pageName: 'About Us',
         isFilter: false,
@@ -19,15 +19,15 @@ class AboutUsPage extends StatelessWidget {
       body: Column(
         children: [
           Container(
-            color: AppColors.litePrimary,
+            color: AppPalette.borderStrong,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: const Row(
               children: [
-                Icon(Icons.info, size: 14, color: AppColors.colorPrimary),
+                Icon(Icons.info, size: 14, color: AppPalette.ink),
                 SizedBox(width: 3),
                 Text(
                   'All mobile numbers and emails are Clickable!',
-                  style: TextStyle(fontSize: 10, color: AppColors.colorPrimary),
+                  style: TextStyle(fontSize: 10, color: AppPalette.ink),
                 ),
               ],
             ),
@@ -92,7 +92,7 @@ class SectionTitle extends StatelessWidget {
         style: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
-          color: AppColors.colorAccent,
+          color: AppPalette.ink,
         ),
       ),
     );
@@ -126,7 +126,7 @@ class SupportItem extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.colorPrimary, size: 16),
+          Icon(icon, color: AppPalette.ink, size: 16),
           const SizedBox(width: 8),
           Material(
             color: Colors.transparent,
@@ -134,17 +134,17 @@ class SupportItem extends StatelessWidget {
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
               child: InkWell(
                 onTap: _handleTap,
-                splashColor: AppColors.colorPrimary.withAlpha(50),
+                splashColor: AppPalette.ink.withAlpha(50),
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Text(
                     text,
                     style: const TextStyle(
                       fontSize: 14,
-                      color: AppColors.colorPrimary,
+                      color: AppPalette.ink,
                       fontWeight: FontWeight.bold,
                       decoration: TextDecoration.underline,
-                      decorationColor: AppColors.colorPrimary,
+                      decorationColor: AppPalette.ink,
                     ),
                   ),
                 ),

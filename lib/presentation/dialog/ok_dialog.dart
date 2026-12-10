@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../constants/app_colors.dart';
 import '../../utils/navigation.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 Future<void> showInfoDialog({
   required BuildContext context,
@@ -11,7 +11,7 @@ Future<void> showInfoDialog({
     context: context,
     builder: (ctx) {
       return Dialog(
-        backgroundColor: AppColors.lightGrey,
+        backgroundColor: AppPalette.surfaceMuted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -34,7 +34,7 @@ Future<void> showInfoDialog({
                     },
                     child: const Text(
                       "OK",
-                      style: TextStyle(color: AppColors.colorPrimary),
+                      style: TextStyle(color: AppPalette.ink),
                     ),
                   ),
                 ],

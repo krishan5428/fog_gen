@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
-import '../../constants/app_colors.dart';
 
 /// The app bar on every page: the dark FogShield bar (as before the
 /// redesign) — menu (dashboard) or back, the logo, a thin divider, the page
@@ -42,7 +42,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       key: const ValueKey('app-bar'),
       iconTheme: const IconThemeData(color: ink),
       actionsIconTheme: const IconThemeData(color: ink),
-      backgroundColor: AppColors.colorPrimary,
+      backgroundColor: AppPalette.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,

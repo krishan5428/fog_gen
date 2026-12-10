@@ -17,7 +17,6 @@ import 'package:fog_gen_new/presentation/dialog/progress_with_message.dart';
 import 'package:fog_gen_new/presentation/screens/main/main_screen.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
-import '../../constants/app_colors.dart';
 import '../../core/data/pojo/panel_data.dart';
 import '../../core/utils/application_class.dart';
 import '../../utils/navigation.dart';
@@ -50,7 +49,7 @@ class PanelCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(
@@ -78,7 +77,7 @@ class PanelCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Montserrat',
-                          color: AppColors.colorAccent,
+                          color: AppPalette.ink,
                           fontSize: fontSize * 1.15,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.3,
@@ -107,7 +106,7 @@ class PanelCard extends StatelessWidget {
                         : PanelDetailsScreen(panelData: panelData),
                   ),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.colorAccent,
+                    foregroundColor: AppPalette.ink,
                     backgroundColor: AppPalette.surfaceMuted,
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(
@@ -775,15 +774,15 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     // One accent: TRIGGER FOGGER in brand red; the rest share one neutral.
     final (bg, fg) = tone == _Tone.fog
-        ? (AppColors.brandRed, Colors.white)
-        : (AppColors.actionNeutral, AppColors.actionNeutralText);
+        ? (AppPalette.brand, Colors.white)
+        : (AppPalette.surfaceMuted, AppPalette.inkSoft);
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: bg,
         foregroundColor: fg,
         elevation: 0,
-        shadowColor: AppColors.brandRed.withValues(alpha: 0.4),
+        shadowColor: AppPalette.brand.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         minimumSize: const Size.fromHeight(44),
         padding: const EdgeInsets.symmetric(horizontal: 6),

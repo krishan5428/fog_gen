@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../constants/app_colors.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 class SnackBarHelper {
@@ -43,7 +42,7 @@ class SnackBarHelper {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.colorPrimary,
+                  color: AppPalette.ink,
                   borderRadius: BorderRadius.circular(8),
                   boxShadow: [
                     BoxShadow(

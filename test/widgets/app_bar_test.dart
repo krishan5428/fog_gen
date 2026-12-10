@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/screens/about_us.dart';
 import 'package:fog_gen_new/presentation/screens/profile.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 
 import '../helpers/app_harness.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 Future<void> show(WidgetTester tester, Widget page) async {
   tester.view.physicalSize = const Size(360, 800);
@@ -45,7 +45,7 @@ void main() {
     expect(bar.right, 360);
     expect(
       tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
-      AppColors.colorPrimary,
+      AppPalette.ink,
     );
     expect(find.text('Logs'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget); // logo tile
@@ -78,7 +78,7 @@ void main() {
           Theme.of(
             tester.element(find.byType(Scaffold).first),
           ).scaffoldBackgroundColor;
-      expect(bg, AppColors.pageBackground, reason: '${page.runtimeType}');
+      expect(bg, AppPalette.page, reason: '${page.runtimeType}');
       await leave(tester);
     }
   });

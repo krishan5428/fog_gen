@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../constants/app_colors.dart';
 import '../panel_sr1/panel_sr1_viewmodel.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
@@ -23,14 +22,14 @@ class InputControlsWidget extends StatelessWidget {
             borderRadius: BorderRadius.circular(16.0),
           ),
           elevation: 4,
-          backgroundColor: AppColors.white,
+          backgroundColor: Colors.white,
           title: Text(
             title,
             style: const TextStyle(
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 18,
-              color: AppColors.black,
+              color: AppPalette.ink,
             ),
           ),
           content: Text(
@@ -38,7 +37,7 @@ class InputControlsWidget extends StatelessWidget {
             style: const TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14,
-              color: AppColors.greyDark,
+              color: AppPalette.inkSoft,
             ),
           ),
           actions: <Widget>[
@@ -57,7 +56,7 @@ class InputControlsWidget extends StatelessWidget {
             ),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.colorAccent,
+                foregroundColor: AppPalette.ink,
               ),
               child: const Text(
                 "Confirm",
@@ -126,7 +125,7 @@ class InputControlsWidget extends StatelessWidget {
     const buttonSize = Size(180, 36);
 
     final ButtonStyle panicButtonStyle = ElevatedButton.styleFrom(
-      backgroundColor: AppColors.colorAccent,
+      backgroundColor: AppPalette.ink,
       foregroundColor: Colors.white,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
@@ -242,7 +241,7 @@ class _MainsStatusIndicator extends StatelessWidget {
 
     final bool isMainsOk = viewModel.isMainsOk;
     final Color color = isMainsOk
-        ? AppColors.connectionGreen
+        ? AppPalette.success
         : AppPalette.danger;
     final String text = isMainsOk ? "ON" : "OFF";
 
@@ -330,7 +329,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
     // 4. Define Styles
     final Color backgroundColor = isActive
         ? AppPalette.danger
-        : AppColors.connectionGreen;
+        : AppPalette.success;
 
     final Color borderColor = isActive
         ? Colors.transparent
@@ -430,8 +429,8 @@ class _BlinkingStatusIndicatorState extends State<_BlinkingStatusIndicator>
     // Active (Low Fluid) = Red
     // Inactive (Normal) = Green (Matches System Normal)
     final Color backgroundColor = isActive
-        ? AppColors.colorAccent
-        : AppColors.connectionGreen;
+        ? AppPalette.ink
+        : AppPalette.success;
 
     final String text = isActive ? "FLUID: LOW" : "FLUID: NORMAL";
 
@@ -453,7 +452,7 @@ class _BlinkingStatusIndicatorState extends State<_BlinkingStatusIndicator>
           boxShadow: isActive
               ? [
                   BoxShadow(
-                    color: AppColors.colorAccent.withValues(alpha: 0.5),
+                    color: AppPalette.ink.withValues(alpha: 0.5),
                     blurRadius: 8,
                     spreadRadius: 2,
                   ),

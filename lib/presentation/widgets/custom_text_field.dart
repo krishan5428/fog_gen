@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../constants/app_colors.dart';
 import '../../utils/responsive.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
@@ -57,18 +56,18 @@ class CustomTextField extends StatelessWidget {
         labelText: hintText,
         errorText: errorText,
         prefixIcon: icon != null
-            ? Icon(icon, color: AppColors.colorAccent)
+            ? Icon(icon, color: AppPalette.ink)
             : null,
-        labelStyle: const TextStyle(color: AppColors.colorPrimary),
+        labelStyle: const TextStyle(color: AppPalette.ink),
         border: const OutlineInputBorder(
-          borderSide: BorderSide(color: AppColors.colorAccent),
+          borderSide: BorderSide(color: AppPalette.ink),
         ),
         filled: true,
         fillColor: enabled
             ? Colors.white
             : AppPalette.surfaceMuted, // Visual feedback for disabled state
         focusedBorder: const OutlineInputBorder(
-          borderSide: BorderSide(color: AppColors.colorPrimary, width: 1.5),
+          borderSide: BorderSide(color: AppPalette.ink, width: 1.5),
         ),
         counterText: '',
       ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../constants/app_colors.dart';
 import '../../dialog/confirmation_dialog.dart';
 import '../../../core/repo/logs_service.dart';
 import '../../widgets/app_bar.dart';
@@ -31,7 +30,7 @@ class _LogsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
         pageName: "Logs",
         isFilter: false,
@@ -65,7 +64,7 @@ class _LogsView extends StatelessWidget {
           switch (vm.state) {
             case LogsState.loading:
               return const Center(
-                child: CircularProgressIndicator(color: AppColors.colorPrimary),
+                child: CircularProgressIndicator(color: AppPalette.ink),
               );
             case LogsState.error:
               return _errorState(vm);

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
-import '../../constants/app_colors.dart';
 
 Widget buildContactItem(
   BuildContext context, {
@@ -13,7 +13,7 @@ Widget buildContactItem(
       padding: EdgeInsets.all(15),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.colorPrimary, size: 18),
+          Icon(icon, color: AppPalette.ink, size: 18),
           SizedBox(width: 15),
           Expanded(
             child: Text(
@@ -21,7 +21,7 @@ Widget buildContactItem(
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
-                color: AppColors.colorPrimary,
+                color: AppPalette.ink,
               ),
               overflow: TextOverflow.ellipsis,
             ),

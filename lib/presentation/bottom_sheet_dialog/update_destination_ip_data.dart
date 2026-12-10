@@ -4,7 +4,6 @@ import 'package:fog_gen_new/presentation/widgets/custom_text_field.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
-import '../../constants/app_colors.dart';
 import '../../utils/navigation.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
@@ -51,7 +50,7 @@ void showDestinationIPUpdateData(
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.lightGrey,
+    backgroundColor: AppPalette.surfaceMuted,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -104,15 +103,15 @@ void showDestinationIPUpdateData(
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.colorPrimary,
+                      color: AppPalette.ink,
                     ),
                   ),
                   VerticalSpace(height: 20),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
-                      color: AppColors.white,
-                      border: Border.all(color: AppColors.colorPrimary),
+                      color: Colors.white,
+                      border: Border.all(color: AppPalette.ink),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: DropdownButton<String>(
@@ -121,7 +120,7 @@ void showDestinationIPUpdateData(
                       style: const TextStyle(
                         fontFamily: 'Montserrat',
                         fontWeight: FontWeight.w600,
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                       ),
                       underline: const SizedBox(),
                       hint: Text('$title Server'),
@@ -181,13 +180,13 @@ void showDestinationIPUpdateData(
                         onPressed: () => Navigator.pop(context),
                         child: const Text(
                           "Cancel",
-                          style: TextStyle(color: AppColors.colorAccent),
+                          style: TextStyle(color: AppPalette.ink),
                         ),
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.colorPrimary,
-                          foregroundColor: AppColors.white,
+                          backgroundColor: AppPalette.ink,
+                          foregroundColor: Colors.white,
                         ),
                         onPressed: () async {
                           validateFields();

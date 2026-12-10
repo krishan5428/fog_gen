@@ -5,7 +5,6 @@ import 'package:fog_gen_new/features/mqtt/screens/imei_scanner_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
 import 'package:fog_gen_new/presentation/widgets/form_section.dart';
@@ -14,6 +13,7 @@ import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/cubit/mappings/panel_sim_number_cubit.dart';
 import 'package:fog_gen_new/presentation/cubit/mappings/site_cubit.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AddMqttPanelPage extends StatefulWidget {
   final String panelType;
@@ -67,7 +67,7 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: AppPalette.page,
         appBar: CustomAppBar(
           pageName: 'Add Device Details',
           isFilter: false,
@@ -79,16 +79,16 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
         body: Column(
           children: [
             Container(
-              color: AppColors.litePrimary,
+              color: AppPalette.borderStrong,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               child: Row(
                 children: [
-                  Icon(Icons.info, size: 15, color: AppColors.colorPrimary),
+                  Icon(Icons.info, size: 15, color: AppPalette.ink),
                   SizedBox(width: 5),
                   Text(
                     'Please add the device with Specific Device Details...',
                     style: TextStyle(
-                      color: AppColors.colorPrimary,
+                      color: AppPalette.ink,
                       fontSize: 11.sp,
                     ),
                   ),
@@ -118,7 +118,7 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
                         suffixIcon: IconButton(
                           icon: const Icon(
                             Icons.qr_code_scanner,
-                            color: AppColors.colorPrimary,
+                            color: AppPalette.ink,
                           ),
                           onPressed: () async {
                             final scannedImei = await showImeiScanner(context);

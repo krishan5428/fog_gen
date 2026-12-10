@@ -15,7 +15,6 @@ import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:fog_gen_new/features/mqtt/repository/audio_repository.dart';
 import 'package:fog_gen_new/features/mqtt/models/voice_model.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
@@ -743,7 +742,7 @@ class _FourGMqttAudioSettingsScreenState
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _selectedFilePath != null
-                            ? AppColors.colorPrimary
+                            ? AppPalette.ink
                             : AppPalette.border,
                         width: _selectedFilePath != null ? 1.5 : 1,
                       ),
@@ -755,7 +754,7 @@ class _FourGMqttAudioSettingsScreenState
                               ? Icons.audio_file_rounded
                               : Icons.folder_open_rounded,
                           color: _selectedFilePath != null
-                              ? AppColors.colorPrimary
+                              ? AppPalette.ink
                               : AppPalette.muted,
                           size: 22,
                         ),
@@ -796,11 +795,11 @@ class _FourGMqttAudioSettingsScreenState
                       style: OutlinedButton.styleFrom(
                         foregroundColor: isPreviewPlaying
                             ? AppPalette.danger
-                            : AppColors.colorPrimary,
+                            : AppPalette.ink,
                         side: BorderSide(
                           color: isPreviewPlaying
                               ? AppPalette.danger
-                              : AppColors.colorPrimary,
+                              : AppPalette.ink,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -839,7 +838,7 @@ class _FourGMqttAudioSettingsScreenState
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _selectedFilePath != null
-                          ? AppColors.colorPrimary
+                          ? AppPalette.ink
                           : AppPalette.border,
                       foregroundColor: Colors.white,
                       elevation: 0,
@@ -1014,7 +1013,7 @@ class _FourGMqttAudioSettingsScreenState
                                               }
                                             });
                                           },
-                                    activeColor: AppColors.colorPrimary,
+                                    activeColor: AppPalette.ink,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(4),
                                     ),
@@ -1031,7 +1030,7 @@ class _FourGMqttAudioSettingsScreenState
                                   child: Icon(
                                     Icons.audiotrack_rounded,
                                     color: hasFile
-                                        ? AppColors.colorPrimary
+                                        ? AppPalette.ink
                                         : AppPalette.borderStrong,
                                     size: 20,
                                   ),
@@ -1085,8 +1084,8 @@ class _FourGMqttAudioSettingsScreenState
                       height: 48,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.colorPrimary,
-                          side: const BorderSide(color: AppColors.colorPrimary),
+                          foregroundColor: AppPalette.ink,
+                          side: const BorderSide(color: AppPalette.ink),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -1106,7 +1105,7 @@ class _FourGMqttAudioSettingsScreenState
                       height: 48,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.colorPrimary,
+                          backgroundColor: AppPalette.ink,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(

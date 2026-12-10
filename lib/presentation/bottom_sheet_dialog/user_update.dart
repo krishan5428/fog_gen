@@ -1,4 +1,3 @@
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
@@ -112,7 +111,7 @@ class _UpdateUserFieldBottomSheetState
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -135,8 +134,8 @@ class _UpdateUserFieldBottomSheetState
                     ? const CircularProgressIndicator()
                     : ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.colorPrimary,
-                          foregroundColor: AppColors.white,
+                          backgroundColor: AppPalette.ink,
+                          foregroundColor: Colors.white,
                         ),
                         onPressed: _save,
                         child: const Text("Save"),

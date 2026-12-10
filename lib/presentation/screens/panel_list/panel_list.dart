@@ -21,7 +21,6 @@ import '../../../utils/navigation.dart';
 import '../logs/logs_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../../../core/notifications/push_tap.dart';
-import '../../../constants/app_colors.dart';
 import '../../../core/notifications/alert_inbox.dart';
 import 'panel_list_view_model.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -359,14 +358,14 @@ class _VendorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.litePrimary,
+    color: AppPalette.borderStrong,
     child: InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
         child: Row(
           children: const [
-            Icon(Icons.storefront_outlined, color: AppColors.colorPrimary),
+            Icon(Icons.storefront_outlined, color: AppPalette.ink),
             SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -386,10 +385,10 @@ class _VendorBanner extends StatelessWidget {
                 fontFamily: 'Montserrat',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: AppColors.colorPrimary,
+                color: AppPalette.ink,
               ),
             ),
-            Icon(Icons.chevron_right, color: AppColors.colorPrimary),
+            Icon(Icons.chevron_right, color: AppPalette.ink),
           ],
         ),
       ),
@@ -480,7 +479,7 @@ class _NotificationBellState extends State<_NotificationBell>
                     fontFamily: 'Montserrat',
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                   ),
                 ),
               ),

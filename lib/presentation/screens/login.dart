@@ -3,7 +3,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/add_vendor.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
@@ -171,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                       ),
                     ),
                   ],
@@ -185,14 +184,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   maxLength: 10,
                   decoration: InputDecoration(
                     labelText: "Mobile Number",
-                    prefixIcon: Icon(Icons.phone, color: AppColors.colorAccent),
+                    prefixIcon: Icon(Icons.phone, color: AppPalette.ink),
                     border: OutlineInputBorder(
-                      borderSide: BorderSide(color: AppColors.colorAccent),
+                      borderSide: BorderSide(color: AppPalette.ink),
                     ),
-                    labelStyle: TextStyle(color: AppColors.colorPrimary),
+                    labelStyle: TextStyle(color: AppPalette.ink),
                     focusedBorder: OutlineInputBorder(
                       borderSide: BorderSide(
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                         width: 1.5,
                       ),
                     ),
@@ -206,14 +205,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _passwordController,
                   decoration: InputDecoration(
                     labelText: "Password",
-                    prefixIcon: Icon(Icons.lock, color: AppColors.colorAccent),
+                    prefixIcon: Icon(Icons.lock, color: AppPalette.ink),
                     border: OutlineInputBorder(
-                      borderSide: BorderSide(color: AppColors.colorPrimary),
+                      borderSide: BorderSide(color: AppPalette.ink),
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscureText ? Icons.visibility_off : Icons.visibility,
-                        color: AppColors.colorAccent,
+                        color: AppPalette.ink,
                       ),
                       onPressed: () {
                         setState(() {
@@ -221,10 +220,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         });
                       },
                     ),
-                    labelStyle: TextStyle(color: AppColors.colorPrimary),
+                    labelStyle: TextStyle(color: AppPalette.ink),
                     focusedBorder: OutlineInputBorder(
                       borderSide: BorderSide(
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                         width: 1.5,
                       ),
                     ),
@@ -244,7 +243,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       text: TextSpan(
                         text: ' Terms & Privacy Policy',
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: AppColors.colorPrimary,
+                          color: AppPalette.ink,
                           decoration: TextDecoration.underline,
                         ),
                         recognizer: TapGestureRecognizer()
@@ -282,7 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                       ),
                     ),
                   ),
@@ -306,7 +305,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.colorPrimary,
+                          color: AppPalette.ink,
                         ),
                       ),
                     ),

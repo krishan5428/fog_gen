@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
-import '../../constants/app_colors.dart';
 
 Future<bool?> showConfirmationDialog({
   required BuildContext context,
@@ -14,7 +14,7 @@ Future<bool?> showConfirmationDialog({
     barrierDismissible: false,
     builder: (BuildContext dialogContext) {
       return Dialog(
-        backgroundColor: AppColors.lightGrey,
+        backgroundColor: AppPalette.surfaceMuted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
@@ -41,7 +41,7 @@ Future<bool?> showConfirmationDialog({
                     },
                     child: Text(
                       cancelText,
-                      style: TextStyle(color: AppColors.colorPrimary),
+                      style: TextStyle(color: AppPalette.ink),
                     ),
                   ),
                   Flexible(
@@ -53,8 +53,8 @@ Future<bool?> showConfirmationDialog({
                             25,
                           ), // corner radius here
                         ),
-                        backgroundColor: AppColors.colorPrimary,
-                        foregroundColor: AppColors.white,
+                        backgroundColor: AppPalette.ink,
+                        foregroundColor: Colors.white,
                       ),
                       child: Text(confirmText),
                     ),

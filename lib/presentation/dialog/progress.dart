@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class ProgressDialog {
   static bool _isShowing = false;
@@ -63,10 +63,10 @@ class ProgressDialog {
       builder: (_) => PopScope(
         canPop: false,
         child: AlertDialog(
-          backgroundColor: AppColors.white,
+          backgroundColor: Colors.white,
           content: Row(
             children: [
-              const CircularProgressIndicator(color: AppColors.colorPrimary),
+              const CircularProgressIndicator(color: AppPalette.ink),
               const SizedBox(width: 20),
               Expanded(child: Text(message)),
             ],

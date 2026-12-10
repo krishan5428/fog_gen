@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/utils/send_sms.dart';
 
-import '../../constants/app_colors.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 class ProgressDialogWithMessage {
@@ -148,14 +147,14 @@ class ProgressDialogWithMessage {
                               },
                               child: const Text(
                                 "Cancels",
-                                style: TextStyle(color: AppColors.colorPrimary),
+                                style: TextStyle(color: AppPalette.ink),
                               ),
                             ),
                             const SizedBox(width: 8),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.colorPrimary,
-                                foregroundColor: AppColors.white,
+                                backgroundColor: AppPalette.ink,
+                                foregroundColor: Colors.white,
                               ),
                               onPressed: sendAll,
                               child: const Text("Send SMS"),

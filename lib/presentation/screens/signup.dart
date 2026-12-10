@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/gestures.dart';
@@ -144,7 +143,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                       ),
                     ),
                   ],
@@ -192,7 +191,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       text: TextSpan(
                         text: ' Terms & Privacy Policy',
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: AppColors.colorPrimary,
+                          color: AppPalette.ink,
                           decoration: TextDecoration.underline,
                         ),
                         recognizer: TapGestureRecognizer()
@@ -226,7 +225,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.colorPrimary,
+                          color: AppPalette.ink,
                         ),
                       ),
                     ),
@@ -260,15 +259,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
       maxLength: maxLength,
       decoration: InputDecoration(
         labelText: hintText,
-        prefixIcon: Icon(icon, color: AppColors.colorAccent),
-        labelStyle: TextStyle(color: AppColors.colorPrimary),
+        prefixIcon: Icon(icon, color: AppPalette.ink),
+        labelStyle: TextStyle(color: AppPalette.ink),
         border: OutlineInputBorder(
-          borderSide: BorderSide(color: AppColors.colorAccent),
+          borderSide: BorderSide(color: AppPalette.ink),
         ),
         filled: true,
         fillColor: Colors.white,
         focusedBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: AppColors.colorPrimary, width: 1.5),
+          borderSide: BorderSide(color: AppPalette.ink, width: 1.5),
         ),
       ),
     );

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
 import 'package:fog_gen_new/presentation/screens/notifications/notifications_screen.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/presentation/widgets/panel_item.dart';
 
 import '../helpers/app_harness.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 Future<void> openList(WidgetTester tester, {int panels = 2}) async {
   tester.view.physicalSize = const Size(360, 800);
@@ -50,7 +50,7 @@ void main() {
     expect(header.right, 360);
     expect(
       tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
-      AppColors.colorPrimary,
+      AppPalette.ink,
     );
     for (final card in tester.widgetList(find.byType(PanelCard))) {
       expect(
@@ -178,11 +178,11 @@ void main() {
       return b.style!.backgroundColor!.resolve({})!;
     }
 
-    expect(bg('TRIGGER FOGGER'), AppColors.brandRed);
+    expect(bg('TRIGGER FOGGER'), AppPalette.brand);
     final neutral = bg('ALARM RESET');
     expect(bg('SOUNDER OFF'), neutral);
     expect(bg('CONNECT'), neutral);
-    expect(neutral, isNot(AppColors.brandRed));
+    expect(neutral, isNot(AppPalette.brand));
     await leave(tester);
   });
 }

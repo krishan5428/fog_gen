@@ -1,6 +1,5 @@
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:fog_gen_new/features/mqtt/services/admin_number_sync.dart';
@@ -134,7 +133,7 @@ class _FourGMqttTelephoneSettingsScreenState
             child: const Text(
               "RESTORE",
               style: TextStyle(
-                color: AppColors.colorPrimary,
+                color: AppPalette.ink,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Montserrat',
               ),
@@ -423,7 +422,7 @@ class _FourGMqttTelephoneSettingsScreenState
                         Expanded(
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.colorPrimary,
+                              backgroundColor: AppPalette.ink,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -520,7 +519,7 @@ class _FourGMqttTelephoneSettingsScreenState
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: const BorderSide(
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                       ),
                     ),
                   ),
@@ -557,7 +556,7 @@ class _FourGMqttTelephoneSettingsScreenState
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: const BorderSide(
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                       ),
                     ),
                   ),
@@ -592,7 +591,7 @@ class _FourGMqttTelephoneSettingsScreenState
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.colorPrimary),
+                  borderSide: const BorderSide(color: AppPalette.ink),
                 ),
               ),
               items: alertOptions

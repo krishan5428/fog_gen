@@ -1,7 +1,6 @@
 import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:flutter/material.dart';
 
-import '../../constants/app_colors.dart';
 import '../widgets/open_web_page.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
@@ -10,7 +9,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
     context: pContext,
     builder: (dialogContext) {
       return Dialog(
-        backgroundColor: AppColors.lightGrey,
+        backgroundColor: AppPalette.surfaceMuted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -45,7 +44,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
                     },
                     child: const Text(
                       "Cancel",
-                      style: TextStyle(color: AppColors.colorPrimary),
+                      style: TextStyle(color: AppPalette.ink),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -55,8 +54,8 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
                       openWebPage(pContext, url);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.colorPrimary,
-                      foregroundColor: AppColors.white,
+                      backgroundColor: AppPalette.ink,
+                      foregroundColor: Colors.white,
                     ),
                     child: const Text("Open Link"),
                   ),

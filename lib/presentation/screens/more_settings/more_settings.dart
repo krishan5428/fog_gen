@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/presentation/screens/more_settings/telephone_no_settings_page.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
@@ -9,6 +8,7 @@ import 'package:fog_gen_new/utils/responsive.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/box_button.dart';
 import 'more_settings_view_model.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class MoreSettingsScreen extends StatelessWidget {
   const MoreSettingsScreen({super.key, required this.panelData});
@@ -61,7 +61,7 @@ class _MoreSettingsContent extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
         pageName: 'More Settings',
         isFilter: false,
@@ -97,7 +97,7 @@ class _MoreSettingsContent extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: AppColors.white,
+          backgroundColor: Colors.white,
           title: Text(
             'Destination IP Settings',
             style: TextStyle(
@@ -141,7 +141,7 @@ class _MoreSettingsContent extends StatelessWidget {
               onPressed: () => CustomNavigation.instance.pop(dialogContext),
               child: const Text(
                 'Close',
-                style: TextStyle(color: AppColors.colorPrimary),
+                style: TextStyle(color: AppPalette.ink),
               ),
             ),
           ],

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../constants/app_colors.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/notifications/alert_inbox.dart';
 import '../../../utils/navigation.dart';
@@ -140,7 +139,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 height: 8,
                 margin: const EdgeInsets.only(top: 6, right: 10),
                 decoration: BoxDecoration(
-                  color: item.isRead ? Colors.transparent : AppColors.brandRed,
+                  color: item.isRead ? Colors.transparent : AppPalette.brand,
                   shape: BoxShape.circle,
                 ),
               ),

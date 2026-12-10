@@ -1,4 +1,3 @@
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -23,7 +22,7 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.white,
+      backgroundColor: Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 25),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: Padding(
@@ -76,7 +75,7 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
   Widget _radioTile(String label) {
     return RadioListTile<String>(
       value: label,
-      activeColor: AppColors.colorPrimary,
+      activeColor: AppPalette.ink,
       title: Text(
         label,
         style: const TextStyle(

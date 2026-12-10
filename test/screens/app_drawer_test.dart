@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/widgets/app_drawer.dart';
 
 import '../helpers/app_harness.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 Future<void> openDrawer(WidgetTester tester) async {
   tester.view.physicalSize = const Size(360, 800);
@@ -113,8 +113,8 @@ void main() {
     await openDrawer(tester);
     final heading = tester.widget<Text>(find.text('PANELS'));
     final entry = tester.widget<Text>(find.text('Add panel'));
-    expect(heading.style!.color, AppColors.brandRed);
+    expect(heading.style!.color, AppPalette.brand);
     expect(heading.style!.fontWeight, FontWeight.w800);
-    expect(entry.style!.color, isNot(AppColors.brandRed));
+    expect(entry.style!.color, isNot(AppPalette.brand));
   });
 }

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
-import '../../constants/app_colors.dart';
 import '../../core/data/pojo/vendor_data.dart';
 import '../../core/data/repo_impl/vendor_repo_impl.dart';
 import '../../utils/auth_helper.dart';
@@ -18,6 +17,7 @@ import '../widgets/custom_button.dart';
 import '../widgets/form_section.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AddVendorPage extends StatelessWidget {
   const AddVendorPage({super.key});
@@ -221,7 +221,7 @@ class _AddVendorPageState extends State<AddVendorUI> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: AppPalette.page,
         appBar: CustomAppBar(
           pageName: 'Add Vendor',
           isFilter: false,
@@ -232,7 +232,7 @@ class _AddVendorPageState extends State<AddVendorUI> {
         body: Column(
           children: [
             Container(
-              color: AppColors.litePrimary,
+              color: AppPalette.borderStrong,
               padding: EdgeInsets.symmetric(
                 horizontal: spacingBwtView,
                 vertical: spacingBwtView * 0.7,
@@ -242,13 +242,13 @@ class _AddVendorPageState extends State<AddVendorUI> {
                   Icon(
                     Icons.info,
                     size: fontSize,
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                   ),
                   SizedBox(width: spacingBwtView * 0.5),
                   Text(
                     'Please add the Vendor details...',
                     style: TextStyle(
-                      color: AppColors.colorPrimary,
+                      color: AppPalette.ink,
                       fontSize: smallTextSize,
                     ),
                   ),
@@ -280,8 +280,8 @@ class _AddVendorPageState extends State<AddVendorUI> {
                               child: CustomButton(
                                 buttonText: "BACK",
                                 buttonTextSize: fontSize,
-                                backgroundColor: AppColors.litePrimary,
-                                foregroundColor: AppColors.colorPrimary,
+                                backgroundColor: AppPalette.borderStrong,
+                                foregroundColor: AppPalette.ink,
                                 onPressed: _goToPreviousStep,
                               ),
                             ),
@@ -292,8 +292,8 @@ class _AddVendorPageState extends State<AddVendorUI> {
                                   ? "SUBMIT"
                                   : "NEXT",
                               buttonTextSize: fontSize,
-                              backgroundColor: AppColors.colorPrimary,
-                              foregroundColor: AppColors.white,
+                              backgroundColor: AppPalette.ink,
+                              foregroundColor: Colors.white,
                               onPressed: _goToNext,
                             ),
                           ),
@@ -305,7 +305,7 @@ class _AddVendorPageState extends State<AddVendorUI> {
                         child: Text(
                           'Skip for now',
                           style: TextStyle(
-                            color: AppColors.colorPrimary,
+                            color: AppPalette.ink,
                             fontSize: fontSize,
                             fontWeight: FontWeight.w600,
                           ),

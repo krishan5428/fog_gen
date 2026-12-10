@@ -7,7 +7,6 @@ import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../constants/app_colors.dart';
 import '../../core/data/pojo/panel_data.dart';
 import '../cubit/panel/panel_cubit.dart';
 import '../dialog/progress_with_message.dart';
@@ -87,7 +86,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.colorPrimary,
+                  color: AppPalette.ink,
                 ),
               ),
               const SizedBox(height: 20),
@@ -118,13 +117,13 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
                     onPressed: () => Navigator.pop(context, false),
                     child: const Text(
                       "Cancel",
-                      style: TextStyle(color: AppColors.colorAccent),
+                      style: TextStyle(color: AppPalette.ink),
                     ),
                   ),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.colorPrimary,
-                      foregroundColor: AppColors.white,
+                      backgroundColor: AppPalette.ink,
+                      foregroundColor: Colors.white,
                     ),
                     onPressed: _handleSubmit,
                     child: const Text("Submit"),

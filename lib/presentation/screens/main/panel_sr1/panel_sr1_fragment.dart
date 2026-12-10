@@ -5,7 +5,6 @@ import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_viewmo
 import 'package:provider/provider.dart';
 import 'dart:ui' as ui;
 
-import '../../../../constants/app_colors.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 class LayoutConfig {
@@ -76,14 +75,14 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
             borderRadius: BorderRadius.circular(16.0),
           ),
           elevation: 4,
-          backgroundColor: AppColors.white,
+          backgroundColor: Colors.white,
           title: Text(
             title,
             style: const TextStyle(
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 18,
-              color: AppColors.black,
+              color: AppPalette.ink,
             ),
           ),
           content: Text(
@@ -91,7 +90,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
             style: const TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14,
-              color: AppColors.grey,
+              color: AppPalette.muted,
             ),
           ),
           actions: <Widget>[
@@ -110,7 +109,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
             ),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.colorPrimary,
+                foregroundColor: AppPalette.ink,
               ),
               child: const Text(
                 "Confirm",
@@ -209,7 +208,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
               //             fontFamily: 'Montserrat',
               //             fontSize: 15,
               //             fontWeight: FontWeight.w600,
-              //             color: AppColors.colorPrimary,
+              //             color: AppPalette.ink,
               //           ),
               //         ),
               //       ),
@@ -249,7 +248,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                                     style: TextStyle(
                                       fontFamily: 'Montserrat',
                                       color: viewModel.userStatus == "ARMED"
-                                          ? AppColors.connectionGreen
+                                          ? AppPalette.success
                                           : AppPalette.danger,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
@@ -315,7 +314,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
         //                       fontFamily: 'Montserrat',
         //                       color:
         //                           viewModel.userStatus == "ARMED"
-        //                               ? AppColors.connectionGreen
+        //                               ? AppPalette.success
         //                               : AppPalette.danger,
         //                       fontWeight: FontWeight.bold,
         //                       fontSize: 16,
@@ -348,7 +347,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.colorPrimary,
+              color: AppPalette.ink,
             ),
           ),
         ),
@@ -370,7 +369,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
       inactiveText: "DEACTIVATED",
       activeTextColor: Colors.white,
       inactiveTextColor: Colors.white,
-      activeColor: AppColors.connectionGreen,
+      activeColor: AppPalette.success,
       onToggle: (val) {
         final action = val ? "ACTIVATE" : "DEACTIVATE";
         _showConfirmationDialog(
@@ -399,7 +398,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                 fontSize: 28,
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.bold,
-                color: AppColors.colorPrimary,
+                color: AppPalette.ink,
                 fontFeatures: [ui.FontFeature.tabularFigures()],
               ),
             ),
@@ -413,7 +412,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       color: viewModel.isAm
-                          ? AppColors.colorPrimary
+                          ? AppPalette.ink
                           : AppPalette.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
@@ -424,7 +423,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       color: !viewModel.isAm
-                          ? AppColors.colorPrimary
+                          ? AppPalette.ink
                           : AppPalette.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
@@ -444,7 +443,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                 fontSize: 16,
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.bold,
-                color: AppColors.greyDark,
+                color: AppPalette.inkSoft,
               ),
             ),
             const SizedBox(width: 8),
@@ -470,8 +469,8 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                     horizontal: 10,
                     vertical: 0,
                   ),
-                  backgroundColor: AppColors.greyDark,
-                  foregroundColor: AppColors.white,
+                  backgroundColor: AppPalette.inkSoft,
+                  foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
                   textStyle: const TextStyle(
                     fontFamily: 'Montserrat',
@@ -511,13 +510,13 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
       case 3:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_alt_rounded,
-          color: AppColors.connectionGreen,
+          color: AppPalette.success,
           text: "Good",
         );
       case 4:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_alt_rounded,
-          color: AppColors.connectionGreen,
+          color: AppPalette.success,
           text: "Excellent",
         );
       default:
@@ -588,7 +587,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
 
     final Color backgroundColor = isActive
         ? AppPalette.danger
-        : AppColors.connectionGreen;
+        : AppPalette.success;
 
     final Color borderColor = isActive
         ? Colors.transparent

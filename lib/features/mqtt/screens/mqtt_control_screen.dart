@@ -11,7 +11,6 @@ import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/features/mqtt/screens/fourg_mqtt_settings_screen.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:logger/logger.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -432,7 +431,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               child: Text(
                 "YES, PROCEED",
                 style: TextStyle(
-                  color: AppColors.colorPrimary,
+                  color: AppPalette.ink,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
                 ),
@@ -1005,7 +1004,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
 
     ToastificationType toastType = ToastificationType.info;
     String toastTitle = "Info";
-    Color toastColor = AppColors.colorPrimary;
+    Color toastColor = AppPalette.ink;
     IconData toastIcon = Icons.info_outline;
 
     final lowerMsg = message.toLowerCase();

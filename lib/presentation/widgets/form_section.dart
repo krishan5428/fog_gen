@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 class FormSection extends StatelessWidget {
@@ -37,14 +36,14 @@ class FormSection extends StatelessWidget {
         labelText: label,
         suffixIcon: suffixIcon,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
-        fillColor: readOnly ? AppPalette.surfaceMuted : AppColors.white,
-        labelStyle: TextStyle(color: AppColors.colorPrimary),
+        fillColor: readOnly ? AppPalette.surfaceMuted : Colors.white,
+        labelStyle: TextStyle(color: AppPalette.ink),
         border: OutlineInputBorder(
-          borderSide: BorderSide(color: AppColors.colorAccent),
+          borderSide: BorderSide(color: AppPalette.ink),
         ),
         filled: true,
         focusedBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: AppColors.colorPrimary, width: 1),
+          borderSide: BorderSide(color: AppPalette.ink, width: 1),
         ),
       ),
     );

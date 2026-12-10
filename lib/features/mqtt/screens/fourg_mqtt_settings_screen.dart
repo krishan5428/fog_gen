@@ -1,6 +1,5 @@
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:fog_gen_new/features/mqtt/screens/fourg_mqtt_zone_mappings_screen.dart';
@@ -249,7 +248,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'Montserrat',
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -280,7 +279,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                 const SizedBox(height: 24),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.colorPrimary,
+                    backgroundColor: AppPalette.ink,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -388,7 +387,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'Montserrat',
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -403,7 +402,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                 const SizedBox(height: 24),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.colorPrimary,
+                    backgroundColor: AppPalette.ink,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -549,7 +548,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? AppPalette.border : AppColors.colorPrimary,
+            color: readOnly ? AppPalette.border : AppPalette.ink,
             width: readOnly ? 1 : 1.5,
           ),
         ),
@@ -594,7 +593,7 @@ class _GridBox extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(option.icon, size: 32, color: AppColors.colorPrimary),
+              Icon(option.icon, size: 32, color: AppPalette.ink),
               const SizedBox(height: 12),
               Text(
                 option.title,

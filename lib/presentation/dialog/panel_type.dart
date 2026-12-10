@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../constants/app_colors.dart';
 import '../../constants/fogshield_models.dart';
 import '../../constants/strings.dart';
 import '../../features/mqtt/screens/add_mqtt_panel.dart';
@@ -97,7 +96,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.colorPrimary,
+        color: AppPalette.ink,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -115,7 +114,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
               text,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.white,
+                color: Colors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
                 letterSpacing: 0.5,
@@ -169,12 +168,12 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: AppColors.colorPrimary.withValues(alpha: 0.08),
+                    color: AppPalette.ink.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     model.hasIp ? Icons.lan : Icons.cell_tower,
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                     size: 20,
                   ),
                 ),
@@ -187,7 +186,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                       Text(
                         model.code,
                         style: const TextStyle(
-                          color: AppColors.colorPrimary,
+                          color: AppPalette.ink,
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),
@@ -205,7 +204,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.chevron_right, color: AppColors.colorPrimary),
+                const Icon(Icons.chevron_right, color: AppPalette.ink),
               ],
             ),
           ),
@@ -245,7 +244,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                 Text(
                   title,
                   style: TextStyle(
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                   ),

@@ -4,7 +4,6 @@ import 'package:fog_gen_new/presentation/widgets/custom_text_field.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
-import '../../constants/app_colors.dart';
 import '../../utils/navigation.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
@@ -42,7 +41,7 @@ void showLocalIpSettings(
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.lightGrey,
+    backgroundColor: AppPalette.surfaceMuted,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -109,7 +108,7 @@ void showLocalIpSettings(
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.colorPrimary,
+                      color: AppPalette.ink,
                     ),
                   ),
                   VerticalSpace(height: 20),
@@ -181,13 +180,13 @@ void showLocalIpSettings(
                         onPressed: () => Navigator.pop(context),
                         child: const Text(
                           "Cancel",
-                          style: TextStyle(color: AppColors.colorAccent),
+                          style: TextStyle(color: AppPalette.ink),
                         ),
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.colorPrimary,
-                          foregroundColor: AppColors.white,
+                          backgroundColor: AppPalette.ink,
+                          foregroundColor: Colors.white,
                         ),
                         onPressed: () async {
                           validateFields();

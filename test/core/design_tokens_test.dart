@@ -4,7 +4,6 @@ import 'package:flutter/painting.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 
 /// WCAG contrast ratio between two opaque colours.
 double contrast(Color a, Color b) {
@@ -15,28 +14,29 @@ double contrast(Color a, Color b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/// `path:line  code` for every non-comment line in lib/ (outside the token
+/// file) that matches [pattern].
+List<String> offendersIn(RegExp pattern) {
+  final offenders = <String>[];
+  for (final f in Directory('lib').listSync(recursive: true)) {
+    if (f is! File || !f.path.endsWith('.dart')) continue;
+    final path = f.path.replaceAll(r'\', '/');
+    if (path == 'lib/app/design_tokens.dart') continue;
+    final lines = f.readAsLinesSync();
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i].trimLeft();
+      if (line.startsWith('//')) continue;
+      if (pattern.hasMatch(line)) offenders.add('$path:${i + 1}  $line');
+    }
+  }
+  return offenders;
+}
+
 /// UI-2.1: colours come from AppPalette, not hex codes in screens.
 void main() {
-  test('no hex colour codes in lib/ outside the token files', () {
-    const allowed = {
-      'lib/app/design_tokens.dart',
-      'lib/constants/app_colors.dart',
-    };
-    final hex = RegExp(r'Color\(0x[0-9A-Fa-f]{8}\)');
-    final offenders = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
-      final path = f.path.replaceAll(r'\', '/');
-      if (allowed.contains(path)) continue;
-      final lines = f.readAsLinesSync();
-      for (var i = 0; i < lines.length; i++) {
-        final line = lines[i].trimLeft();
-        if (line.startsWith('//')) continue;
-        if (hex.hasMatch(line)) offenders.add('$path:${i + 1}  $line');
-      }
-    }
+  test('no hex colour codes in lib/ outside the token file', () {
     expect(
-      offenders,
+      offendersIn(RegExp(r'Color\(0x[0-9A-Fa-f]{8}\)')),
       isEmpty,
       reason: 'use an AppPalette token (lib/app/design_tokens.dart)',
     );
@@ -44,37 +44,23 @@ void main() {
 
   // UI-2.1 Batch B: Material shades (grey.shade300, red, black54 …) became
   // tokens. Plain white and transparent stay allowed.
-  test('no Material Colors.* shades in lib/ outside the token files', () {
-    const allowed = {
-      'lib/app/design_tokens.dart',
-      'lib/constants/app_colors.dart',
-    };
-    final material = RegExp(r'(?<![A-Za-z])Colors\.(?!white|transparent)\w');
-    final offenders = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
-      final path = f.path.replaceAll(r'\', '/');
-      if (allowed.contains(path)) continue;
-      final lines = f.readAsLinesSync();
-      for (var i = 0; i < lines.length; i++) {
-        final line = lines[i].trimLeft();
-        if (line.startsWith('//')) continue;
-        if (material.hasMatch(line)) offenders.add('$path:${i + 1}  $line');
-      }
-    }
+  test('no Material Colors.* shades in lib/ outside the token file', () {
     expect(
-      offenders,
+      offendersIn(RegExp(r'(?<![A-Za-z])Colors\.(?!white|transparent)\w')),
       isEmpty,
       reason: 'use an AppPalette token (lib/app/design_tokens.dart)',
     );
   });
 
-  test('older AppColors names point at the same tokens', () {
-    expect(AppColors.brandRed, AppPalette.brand);
-    expect(AppColors.pageBackground, AppPalette.page);
-    expect(AppColors.actionNeutral, AppPalette.surfaceMuted);
-    expect(AppColors.red, AppPalette.danger);
-    expect(AppColors.connectionGreen, AppPalette.success);
+  // UI-2.1 Batch C: the old AppColors palette is gone; AppPalette is the
+  // only one.
+  test('no private colour palettes left in lib/', () {
+    expect(File('lib/constants/app_colors.dart').existsSync(), isFalse);
+    expect(
+      offendersIn(RegExp(r'\bAppColors\b|class \w*Colou?rs\b')),
+      isEmpty,
+      reason: 'use AppPalette (lib/app/design_tokens.dart)',
+    );
   });
 
   group('readable text (WCAG AA, 4.5:1)', () {

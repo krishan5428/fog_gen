@@ -2,7 +2,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 /// Single place for showing user feedback toasts across the app.
@@ -97,7 +96,7 @@ class ToastHelper {
         return _Resolved(
           ToastificationType.info,
           title ?? 'Info',
-          AppColors.colorPrimary,
+          AppPalette.ink,
           Icons.info_outline,
         );
     }
@@ -157,7 +156,7 @@ class ToastHelper {
     return _Resolved(
       ToastificationType.info,
       title ?? 'Notice',
-      AppColors.colorPrimary,
+      AppPalette.ink,
       Icons.info_outline,
     );
   }

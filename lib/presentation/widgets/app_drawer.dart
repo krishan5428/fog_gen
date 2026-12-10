@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/constants/urls.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:flutter/material.dart';
@@ -98,7 +97,7 @@ class _AddDrawerState extends State<AppDrawer> {
                     width: 22,
                     height: 3,
                     decoration: BoxDecoration(
-                      color: AppColors.brandRed,
+                      color: AppPalette.brand,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -186,7 +185,7 @@ class _AddDrawerState extends State<AppDrawer> {
                   TextButton(
                     onPressed: () => _logout(context),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.brandRed,
+                      foregroundColor: AppPalette.brand,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 12,
@@ -236,7 +235,7 @@ class _AddDrawerState extends State<AppDrawer> {
           fontFamily: 'Montserrat',
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: AppColors.brandRed,
+          color: AppPalette.brand,
           letterSpacing: 1.4,
         ),
       ),

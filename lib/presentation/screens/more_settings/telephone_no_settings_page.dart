@@ -4,7 +4,6 @@ import 'package:fog_gen_new/presentation/screens/more_settings/telephone_no_sett
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
-import '../../../constants/app_colors.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/responses/socket_repository.dart';
 import '../../widgets/app_bar.dart';
@@ -145,8 +144,8 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: destructive
-                  ? AppColors.greyDark
-                  : AppColors.colorPrimary,
+                  ? AppPalette.inkSoft
+                  : AppPalette.ink,
             ),
             child: const Text("Yes"),
             onPressed: () {
@@ -216,8 +215,8 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
                                               );
                                             },
                                       style: OutlinedButton.styleFrom(
-                                        backgroundColor: AppColors.white,
-                                        foregroundColor: AppColors.colorPrimary,
+                                        backgroundColor: Colors.white,
+                                        foregroundColor: AppPalette.ink,
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 14,
                                         ),
@@ -248,8 +247,8 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
                                       label: const Text("UPDATE"),
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor:
-                                            AppColors.colorPrimaryDark,
-                                        foregroundColor: AppColors.white,
+                                            AppPalette.ink,
+                                        foregroundColor: Colors.white,
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 14,
                                         ),
@@ -344,7 +343,7 @@ class _TelephoneRowState extends State<_TelephoneRow> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppPalette.border),
         boxShadow: [

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fog_gen_new/constants/constants.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -55,7 +54,7 @@ Future<void> _showPermissionDeniedDialog(BuildContext context) {
         children: [
           Icon(
             Icons.camera_alt_outlined,
-            color: AppColors.colorPrimary,
+            color: AppPalette.ink,
             size: 20,
           ),
           SizedBox(width: 8),
@@ -79,7 +78,7 @@ Future<void> _showPermissionDeniedDialog(BuildContext context) {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.colorPrimary,
+            backgroundColor: AppPalette.ink,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(cornerRadius),
             ),

@@ -1,7 +1,7 @@
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class VendorUpdateBottomSheetDialog extends StatefulWidget {
   final int userId;
@@ -94,7 +94,7 @@ class _VendorUpdateBottomSheetDialogState
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -117,8 +117,8 @@ class _VendorUpdateBottomSheetDialogState
                     ? const CircularProgressIndicator()
                     : ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.colorPrimary,
-                          foregroundColor: AppColors.white,
+                          backgroundColor: AppPalette.ink,
+                          foregroundColor: Colors.white,
                         ),
                         onPressed: _save,
                         child: const Text("Save"),

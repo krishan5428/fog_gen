@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 
-import '../../constants/app_colors.dart';
 import '../../core/repo/user_repo.dart';
 import '../../utils/snackbar_helper.dart';
 import '../cubit/forgotPass/forget_pswd_cubit.dart';
 import '../cubit/forgotPass/forgot_pass_state.dart';
 import '../widgets/form_section.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 void forgotPasswordDialog(BuildContext context) {
   final mobileController = TextEditingController();
@@ -36,7 +36,7 @@ void forgotPasswordDialog(BuildContext context) {
           },
           builder: (context, state) {
             return AlertDialog(
-              backgroundColor: AppColors.white,
+              backgroundColor: Colors.white,
               title: const Text("Forgot Password"),
               content: SizedBox(
                 width: MediaQuery.of(context).size.width * 0.85,
@@ -65,13 +65,13 @@ void forgotPasswordDialog(BuildContext context) {
                             onPressed: () => Navigator.pop(dialogContext),
                             child: const Text(
                               "Cancel",
-                              style: TextStyle(color: AppColors.black),
+                              style: TextStyle(color: AppPalette.ink),
                             ),
                           ),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.colorPrimary,
-                              foregroundColor: AppColors.white,
+                              backgroundColor: AppPalette.ink,
+                              foregroundColor: Colors.white,
                             ),
                             onPressed: state is ForgetPswdStateLoading
                                 ? null

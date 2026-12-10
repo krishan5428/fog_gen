@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
-import '../../constants/app_colors.dart';
 import '../../core/data/pojo/panel_data.dart';
 import '../../core/responses/socket_repository.dart';
 import '../../core/utils/application_class.dart';
@@ -26,7 +25,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
 
   return showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.lightGrey,
+    backgroundColor: AppPalette.surfaceMuted,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -78,7 +77,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.colorPrimary,
+                        color: AppPalette.ink,
                       ),
                     ),
                     const VerticalSpace(height: 20),
@@ -117,13 +116,13 @@ Future<PanelData?> showChangeAddressBottomSheet(
                           onPressed: () => Navigator.pop(context),
                           child: const Text(
                             "Cancel",
-                            style: TextStyle(color: AppColors.colorAccent),
+                            style: TextStyle(color: AppPalette.ink),
                           ),
                         ),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.colorPrimary,
-                            foregroundColor: AppColors.white,
+                            backgroundColor: AppPalette.ink,
+                            foregroundColor: Colors.white,
                           ),
                           onPressed: () async {
                             final newAddress = newAddressController.text.trim();

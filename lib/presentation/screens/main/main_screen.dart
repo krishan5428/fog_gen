@@ -12,7 +12,6 @@ import 'package:logger/logger.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
-import '../../../constants/app_colors.dart';
 import '../../../core/responses/socket_repository.dart';
 import '../../widgets/app_bar.dart';
 import 'main_viewmodel.dart';
@@ -166,7 +165,7 @@ class _MainViewState extends State<_MainView> {
           title: 'SOUNDER SILENCED',
           description: 'The sounder has been turned off.',
           alignment: Alignment.center,
-          primaryColor: AppColors.colorAccent,
+          primaryColor: AppPalette.ink,
           icon: Icons.volume_off,
         );
         break;
@@ -195,7 +194,7 @@ class _MainViewState extends State<_MainView> {
       context: parentContext,
       builder: (dialogContext) {
         return Dialog(
-          backgroundColor: AppColors.lightGrey,
+          backgroundColor: AppPalette.surfaceMuted,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -225,7 +224,7 @@ class _MainViewState extends State<_MainView> {
                       onPressed: () => Navigator.of(dialogContext).pop(),
                       child: Text(
                         "Cancel",
-                        style: TextStyle(color: AppColors.colorPrimary),
+                        style: TextStyle(color: AppPalette.ink),
                       ),
                     ),
                     Flexible(
@@ -234,8 +233,8 @@ class _MainViewState extends State<_MainView> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(25),
                           ),
-                          backgroundColor: AppColors.colorPrimary,
-                          foregroundColor: AppColors.white,
+                          backgroundColor: AppPalette.ink,
+                          foregroundColor: Colors.white,
                         ),
                         child: const Text("Force Disconnect"),
                         onPressed: () {
@@ -288,7 +287,7 @@ class _MainViewState extends State<_MainView> {
           description:
               'No response from panel for over 1 minute. Please check network or power.',
           alignment: Alignment.center,
-          primaryColor: AppColors.colorAccent,
+          primaryColor: AppPalette.ink,
           icon: Icons.wifi_off,
         );
         break;
@@ -312,7 +311,7 @@ class _MainViewState extends State<_MainView> {
           title: 'ALARM RESET',
           description: 'All alarms have been reset.',
           alignment: Alignment.center,
-          primaryColor: AppColors.connectionGreen,
+          primaryColor: AppPalette.success,
           icon: Icons.check_circle,
         );
         break;
@@ -324,7 +323,7 @@ class _MainViewState extends State<_MainView> {
           title: 'SOUNDER ACTIVATED',
           description: 'The sounder has been turned on.',
           alignment: Alignment.center,
-          primaryColor: AppColors.greyDark,
+          primaryColor: AppPalette.inkSoft,
           icon: Icons.volume_up,
         );
         break;
@@ -335,7 +334,7 @@ class _MainViewState extends State<_MainView> {
           title: 'SOUNDER SILENCED',
           description: 'The sounder has been turned off.',
           alignment: Alignment.center,
-          primaryColor: AppColors.colorAccent,
+          primaryColor: AppPalette.ink,
           icon: Icons.volume_off,
         );
         break;
@@ -352,7 +351,7 @@ class _MainViewState extends State<_MainView> {
                 ? 'Fogger (Zone 2) has been $status.'
                 : 'Fire Zone $zone has been $status.',
             alignment: Alignment.center,
-            primaryColor: AppColors.greyDark,
+            primaryColor: AppPalette.inkSoft,
             icon: Icons.sensors,
           );
         }
@@ -372,7 +371,7 @@ class _MainViewState extends State<_MainView> {
               : 'The panel has been deactivated.',
           alignment: Alignment.center,
           primaryColor: isActivated
-              ? AppColors.connectionGreen
+              ? AppPalette.success
               : AppPalette.warning,
           icon: isActivated ? Icons.security : Icons.lock_open,
         );
@@ -404,7 +403,7 @@ class _MainViewState extends State<_MainView> {
           title: 'Fogger Activated',
           description: 'The fogger system is now activated.',
           alignment: Alignment.center,
-          primaryColor: AppColors.connectionGreen,
+          primaryColor: AppPalette.success,
           icon: Icons.shield,
         );
         break;
@@ -415,7 +414,7 @@ class _MainViewState extends State<_MainView> {
           title: 'Fogger Deactivated',
           description: 'The fogger system is now deactivated.',
           alignment: Alignment.center,
-          primaryColor: AppColors.colorAccent,
+          primaryColor: AppPalette.ink,
           icon: Icons.shield_outlined,
         );
         break;
@@ -426,7 +425,7 @@ class _MainViewState extends State<_MainView> {
           title: 'Exhaust Fan ON',
           description: 'The exhaust fan has been activated.',
           alignment: Alignment.center,
-          primaryColor: AppColors.connectionGreen,
+          primaryColor: AppPalette.success,
           icon: Icons.air,
         );
         break;
@@ -437,7 +436,7 @@ class _MainViewState extends State<_MainView> {
           title: 'Exhaust Fan OFF',
           description: 'The exhaust fan has been deactivated.',
           alignment: Alignment.center,
-          primaryColor: AppColors.greyDark,
+          primaryColor: AppPalette.inkSoft,
           icon: Icons.air_outlined,
         );
         break;
@@ -458,24 +457,24 @@ class _MainViewState extends State<_MainView> {
           final int inputNumber = data['inputNumber'];
           String title = "Input $inputNumber";
           IconData icon = Icons.input;
-          Color color = AppColors.greyDark;
+          Color color = AppPalette.inkSoft;
 
           if (inputNumber == 1) {
             title = "Panic Alarm";
             icon = Icons.crisis_alert;
-            color = AppColors.colorAccent;
+            color = AppPalette.ink;
           } else if (inputNumber == 2) {
             title = "Fogger Status";
             icon = Icons.shield;
-            color = AppColors.greyDark;
+            color = AppPalette.inkSoft;
           } else if (inputNumber == 3) {
             title = "Low Fluid Reset";
             icon = Icons.invert_colors_on;
-            color = AppColors.colorPrimary;
+            color = AppPalette.ink;
           } else if (inputNumber == 4) {
             title = "System Error Reset";
             icon = Icons.error;
-            color = AppColors.colorPrimary;
+            color = AppPalette.ink;
           }
 
           _showToast(
@@ -531,7 +530,7 @@ class _MainViewState extends State<_MainView> {
       barrierDismissible: false,
       builder: (ctx) {
         return Dialog(
-          backgroundColor: AppColors.lightGrey,
+          backgroundColor: AppPalette.surfaceMuted,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -562,7 +561,7 @@ class _MainViewState extends State<_MainView> {
                       onPressed: () => Navigator.of(ctx).pop(),
                       child: Text(
                         "Cancel",
-                        style: TextStyle(color: AppColors.colorPrimary),
+                        style: TextStyle(color: AppPalette.ink),
                       ),
                     ),
                     Flexible(
@@ -571,8 +570,8 @@ class _MainViewState extends State<_MainView> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(25),
                           ),
-                          backgroundColor: AppColors.colorPrimary,
-                          foregroundColor: AppColors.white,
+                          backgroundColor: AppPalette.ink,
+                          foregroundColor: Colors.white,
                         ),
                         child: const Text("Stay Connected"),
                         onPressed: () {
@@ -622,7 +621,7 @@ class _MainViewState extends State<_MainView> {
           ).onUserInteraction();
         },
         child: Scaffold(
-          backgroundColor: AppColors.pageBackground,
+          backgroundColor: AppPalette.page,
           appBar: CustomAppBar(
             pageName: 'Dashboard',
             isFilter: false,
@@ -645,7 +644,7 @@ class _MainViewState extends State<_MainView> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(color: AppColors.colorPrimary),
+          CircularProgressIndicator(color: AppPalette.ink),
           SizedBox(height: 24),
           Text(
             'Initializing Panel...',
@@ -834,14 +833,14 @@ class _MainViewState extends State<_MainView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 5.0),
       decoration: BoxDecoration(
-        color: AppColors.colorAccent.withValues(alpha: 0.2),
+        color: AppPalette.ink.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(8.0),
         border: Border.all(color: AppPalette.border),
       ),
       child: Text(
         viewModel.panel.siteName,
         style: TextStyle(
-          color: AppColors.colorPrimary,
+          color: AppPalette.ink,
           fontSize: 18,
           fontWeight: FontWeight.bold,
         ),
@@ -864,8 +863,8 @@ Widget _buildButtonPanel(MainViewModel viewModel) => Column(
       },
       style: OutlinedButton.styleFrom(
         shape: const StadiumBorder(),
-        foregroundColor: AppColors.greyDark,
-        side: const BorderSide(color: AppColors.greyDark, width: 1.5),
+        foregroundColor: AppPalette.inkSoft,
+        side: const BorderSide(color: AppPalette.inkSoft, width: 1.5),
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
         textStyle: const TextStyle(
           fontFamily: 'Montserrat',
@@ -909,7 +908,7 @@ Widget _buildActionButtons(MainViewModel viewModel) {
         style: const TextStyle(fontSize: 12),
       ),
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.colorPrimary,
+        backgroundColor: AppPalette.ink,
         textStyle: const TextStyle(
           fontFamily: 'Montserrat',
           fontWeight: FontWeight.w800,
@@ -923,8 +922,8 @@ Widget _buildActionButtons(MainViewModel viewModel) {
 
 Widget _buildConnectionStatus(MainViewModel viewModel) {
   final statusColor = viewModel.isConnected
-      ? AppColors.connectionGreen
-      : AppColors.red.withValues(alpha: 0.5);
+      ? AppPalette.success
+      : AppPalette.danger.withValues(alpha: 0.5);
 
   return Row(
     children: [
@@ -1023,7 +1022,7 @@ class _CommandButton extends StatelessWidget {
         ),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.colorPrimary,
+        backgroundColor: AppPalette.ink,
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
         elevation: 2,

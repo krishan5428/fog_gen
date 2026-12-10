@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../constants/app_colors.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AppTheme {
@@ -10,7 +9,7 @@ class AppTheme {
     return ThemeData(
       fontFamily: 'Montserrat',
       // Grey page under the white floating app bar (see CustomAppBar).
-      scaffoldBackgroundColor: AppColors.pageBackground,
+      scaffoldBackgroundColor: AppPalette.page,
       textTheme: baseTheme.textTheme.copyWith(
         bodyLarge: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
         bodyMedium: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),

@@ -3,7 +3,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/utils/push_notification.dart';
 import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
@@ -135,8 +134,8 @@ class _FogShieldAppState extends State<FogShieldApp> {
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 5),
           animationDuration: const Duration(milliseconds: 300),
-          icon: const Icon(Icons.info_outline, color: AppColors.colorPrimary),
-          primaryColor: AppColors.colorPrimary,
+          icon: const Icon(Icons.info_outline, color: AppPalette.ink),
+          primaryColor: AppPalette.ink,
           backgroundColor: Colors.white,
           foregroundColor: AppPalette.ink,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),

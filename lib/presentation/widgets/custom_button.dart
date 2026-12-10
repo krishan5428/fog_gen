@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
-import '../../constants/app_colors.dart';
 
 class CustomButton extends StatelessWidget {
   const CustomButton({
     super.key,
     required this.buttonText,
-    this.backgroundColor = AppColors.colorPrimary,
-    this.foregroundColor = AppColors.suffleWhite,
+    this.backgroundColor = AppPalette.ink,
+    this.foregroundColor = Colors.white,
     this.onPressed,
     this.icon,
     this.buttonTextSize = 14.0,

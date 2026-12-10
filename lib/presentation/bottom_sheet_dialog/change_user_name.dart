@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../constants/app_colors.dart';
 import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../../utils/snackbar_helper.dart';
@@ -117,7 +116,7 @@ class _ChangeUserNameBottomSheetState extends State<ChangeUserName> {
                   onPressed: () => CustomNavigation.instance.pop(context),
                   child: const Text(
                     "Cancel",
-                    style: TextStyle(color: AppColors.colorAccent),
+                    style: TextStyle(color: AppPalette.ink),
                   ),
                 ),
                 ElevatedButton(
@@ -135,8 +134,8 @@ class _ChangeUserNameBottomSheetState extends State<ChangeUserName> {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.colorPrimary,
-                    foregroundColor: AppColors.white,
+                    backgroundColor: AppPalette.ink,
+                    foregroundColor: Colors.white,
                   ),
                   child: const Text("Submit"),
                 ),

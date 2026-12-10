@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
-import '../../../constants/app_colors.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../utils/navigation.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -495,7 +494,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
             : IconButton(
                 key: editKey,
                 icon: const Icon(Icons.edit_outlined, size: 20),
-                color: AppColors.colorPrimary,
+                color: AppPalette.ink,
                 tooltip: 'Change $label',
                 onPressed: onEdit,
               ),
@@ -514,7 +513,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? AppPalette.border : AppColors.colorPrimary,
+            color: readOnly ? AppPalette.border : AppPalette.ink,
             width: readOnly ? 1 : 1.5,
           ),
         ),

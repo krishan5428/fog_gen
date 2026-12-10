@@ -2,7 +2,6 @@ import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../constants/app_colors.dart';
 import '../../core/repo/user_repo.dart';
 import '../../utils/auth_helper.dart';
 import '../../utils/navigation.dart';
@@ -110,7 +109,7 @@ class _ProfilePageState extends State<ProfilePage> {
               onPressed: () => CustomNavigation.instance.pop(context),
               child: const Text(
                 'Cancel',
-                style: TextStyle(color: AppColors.colorAccent),
+                style: TextStyle(color: AppPalette.ink),
               ),
             ),
           ],
@@ -136,7 +135,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final spacingBwtView = Responsive.spacingBwtView(context);
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
         pageName: 'Profile',
         isFilter: false,
@@ -187,8 +186,8 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           child: CustomButton(
             buttonText: 'Delete Profile',
-            foregroundColor: AppColors.white,
-            backgroundColor: AppColors.colorPrimary,
+            foregroundColor: Colors.white,
+            backgroundColor: AppPalette.ink,
             onPressed: _confirmDelete,
           ),
         ),
@@ -230,7 +229,7 @@ class _ProfilePageState extends State<ProfilePage> {
               },
               child: Dialog(
                 insetPadding: EdgeInsets.all(spacing * 3),
-                backgroundColor: AppColors.white,
+                backgroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(spacing),
                 ),
@@ -292,14 +291,14 @@ class _ProfilePageState extends State<ProfilePage> {
                                 CustomNavigation.instance.pop(context),
                             child: const Text(
                               'Cancel',
-                              style: TextStyle(color: AppColors.colorAccent),
+                              style: TextStyle(color: AppPalette.ink),
                             ),
                           ),
                           SizedBox(width: spacing),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              foregroundColor: AppColors.white,
-                              backgroundColor: AppColors.colorPrimary,
+                              foregroundColor: Colors.white,
+                              backgroundColor: AppPalette.ink,
                             ),
                             child: Text(
                               actionButtonText,
@@ -358,7 +357,7 @@ class _ProfilePageState extends State<ProfilePage> {
           text,
           style: TextStyle(
             fontSize: fontSize * 1.1,
-            color: AppColors.colorPrimary,
+            color: AppPalette.ink,
             fontWeight: FontWeight.w800,
           ),
         ),

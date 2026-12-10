@@ -2,7 +2,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:toastification/toastification.dart';
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/features/mqtt/services/admin_number_sync.dart';
@@ -674,7 +673,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? AppPalette.border : AppColors.colorPrimary,
+            color: readOnly ? AppPalette.border : AppPalette.ink,
             width: readOnly ? 1 : 1.5,
           ),
         ),

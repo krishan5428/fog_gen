@@ -2,7 +2,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import '../../../core/data/pojo/panel_data.dart';
@@ -192,9 +191,9 @@ class _FourGMqttZoneMappingsScreenState
                 height: 52,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.colorPrimary,
+                    backgroundColor: AppPalette.ink,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: AppColors.colorPrimary.withValues(
+                    disabledBackgroundColor: AppPalette.ink.withValues(
                       alpha: 0.5,
                     ),
                     shape: RoundedRectangleBorder(
@@ -226,13 +225,13 @@ class _FourGMqttZoneMappingsScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.litePrimary.withValues(alpha: 0.4),
+        color: AppPalette.borderStrong.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.litePrimary),
+        border: Border.all(color: AppPalette.borderStrong),
       ),
       child: Row(
         children: [
-          const Icon(Icons.business, color: AppColors.colorPrimary, size: 24),
+          const Icon(Icons.business, color: AppPalette.ink, size: 24),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -243,7 +242,7 @@ class _FourGMqttZoneMappingsScreenState
                   style: TextStyle(
                     fontSize: 10.sp,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.colorPrimary,
+                    color: AppPalette.ink,
                     letterSpacing: 0.5,
                     fontFamily: 'Montserrat',
                   ),
@@ -287,7 +286,7 @@ class _FourGMqttZoneMappingsScreenState
           isExpanded: true,
           icon: const Icon(
             Icons.keyboard_arrow_down,
-            color: AppColors.colorPrimary,
+            color: AppPalette.ink,
           ),
           style: TextStyle(
             fontFamily: 'Montserrat',
@@ -318,7 +317,7 @@ class _FourGMqttZoneMappingsScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.colorPrimary),
+              valueColor: AlwaysStoppedAnimation<Color>(AppPalette.ink),
             ),
             const SizedBox(height: 16),
             Text(
@@ -389,7 +388,7 @@ class _FourGMqttZoneMappingsScreenState
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderSide: const BorderSide(
-                      color: AppColors.colorPrimary,
+                      color: AppPalette.ink,
                       width: 2,
                     ),
                     borderRadius: BorderRadius.circular(12),
@@ -416,7 +415,7 @@ class _FourGMqttZoneMappingsScreenState
                   ),
                   Switch(
                     value: _enabled,
-                    activeThumbColor: AppColors.colorPrimary,
+                    activeThumbColor: AppPalette.ink,
                     onChanged: _isSaving
                         ? null
                         : (v) => setState(() => _enabled = v),
