@@ -7,6 +7,9 @@ import 'package:provider/provider.dart';
 import '../../../utils/responsive.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../cubit/panel/panel_cubit.dart';
+import '../../cubit/vendor/vendor_cubit.dart';
+import '../../../utils/auth_helper.dart';
+import '../add_vendor.dart';
 import '../../dialog/panel_type.dart';
 import '../../dialog/progress.dart';
 import '../../widgets/app_bar.dart';
@@ -54,10 +57,14 @@ class _PanelListUIState extends State<PanelListUI> {
   /// really isn't this user's.
   bool _listFinal = false;
 
+  /// The server says this user has no vendor yet (they skipped that step).
+  bool _needsVendor = false;
+
   @override
   void initState() {
     super.initState();
     PushTap.changes.addListener(_openTappedPush);
+    unawaited(_checkVendor());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // This uses the global PanelCubit found via context
       context.read<PanelListViewModel>().initialLoad(context);
@@ -68,6 +75,37 @@ class _PanelListUIState extends State<PanelListUI> {
   void dispose() {
     PushTap.changes.removeListener(_openTappedPush);
     super.dispose();
+  }
+
+  /// Shows the "Add your vendor" banner only when the server confirms there
+  /// is no vendor. A vendor saved on the phone, or no answer from the
+  /// server, means no banner (never nag on a guess).
+  Future<void> _checkVendor() async {
+    if (await SharedPreferenceHelper.getVendorData() != null) return;
+    final userId = await SharedPreferenceHelper.getUserId();
+    if (userId == null || !mounted) return;
+    final repo = context.read<VendorCubit>().vendorRepo;
+    bool missing;
+    try {
+      final r = await repo.getVendor(userId.toString());
+      if (r.vendorData.isNotEmpty) {
+        await SharedPreferenceHelper.saveVendorData(r.vendorData.last);
+      }
+      missing = r.vendorData.isEmpty;
+    } catch (_) {
+      return;
+    }
+    if (mounted && missing != _needsVendor) {
+      setState(() => _needsVendor = missing);
+    }
+  }
+
+  Future<void> _openAddVendor() async {
+    final added = await CustomNavigation.instance.push<bool>(
+      context: context,
+      screen: const AddVendorPage(),
+    );
+    if (added == true && mounted) setState(() => _needsVendor = false);
   }
 
   /// Opens a tapped push: that panel's logs, or the Notifications list when
@@ -194,7 +232,12 @@ class _PanelListUIState extends State<PanelListUI> {
               _openTappedPush();
             }
           },
-          child: _buildContent(context, viewModel, spacing),
+          child: Column(
+            children: [
+              if (_needsVendor) _VendorBanner(onTap: _openAddVendor),
+              Expanded(child: _buildContent(context, viewModel, spacing)),
+            ],
+          ),
         ),
       ),
     );
@@ -305,6 +348,52 @@ class _PanelListUIState extends State<PanelListUI> {
   void _showPanelTypeDialog(BuildContext context) {
     showDialog(context: context, builder: (_) => const PanelTypeDialog());
   }
+}
+
+/// "Add your vendor" reminder at the top of Home, for users who skipped the
+/// vendor step. Tap → Add Vendor.
+class _VendorBanner extends StatelessWidget {
+  const _VendorBanner({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.litePrimary,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: const [
+            Icon(Icons.storefront_outlined, color: AppColors.colorPrimary),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Add your vendor so we know who installs and services '
+                'your panels.',
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 13,
+                  color: _N.ink,
+                ),
+              ),
+            ),
+            SizedBox(width: 8),
+            Text(
+              'Add',
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.colorPrimary,
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.colorPrimary),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Design N colours (minimal: greys + one brand accent).

@@ -160,6 +160,20 @@ class _AddVendorPageState extends State<AddVendorUI> {
     );
   }
 
+  /// Leaves the vendor step. Opened from Home's banner → back to Home
+  /// (result [added]); opened right after login (nothing below) → Home.
+  void _leave(BuildContext context, {required bool added}) {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop(added);
+    } else {
+      CustomNavigation.instance.pushReplace(
+        context: context,
+        screen: const PanelListPage(),
+      );
+    }
+  }
+
   void _goToPreviousStep() {
     if (_currentStep > 0) {
       setState(() {
@@ -197,10 +211,7 @@ class _AddVendorPageState extends State<AddVendorUI> {
 
             // Save to shared prefs
             SharedPreferenceHelper.saveVendorData(vendorData);
-            CustomNavigation.instance.pushReplace(
-              context: context,
-              screen: PanelListPage(),
-            );
+            _leave(context, added: true);
           } else {
             SnackBarHelper.showSnackBar(context, 'Error while adding Vendor');
           }
@@ -215,12 +226,7 @@ class _AddVendorPageState extends State<AddVendorUI> {
           isFilter: false,
           isDash: false,
           isProfile: false,
-          onBack: () {
-            CustomNavigation.instance.pushReplace(
-              context: context,
-              screen: PanelListPage(),
-            );
-          },
+          onBack: () => _leave(context, added: false),
         ),
         body: Column(
           children: [
@@ -289,13 +295,18 @@ class _AddVendorPageState extends State<AddVendorUI> {
                         ),
                       ],
                     ),
-                    // const SizedBox(height: 10),
-                    // CustomButton(
-                    //   buttonText: 'SKIP',
-                    //   backgroundColor: AppColors.colorPrimary,
-                    //   foregroundColor: AppColors.litePrimary,
-                    //   onPressed: () {},
-                    // ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: () => _leave(context, added: false),
+                      child: Text(
+                        'Skip for now',
+                        style: TextStyle(
+                          color: AppColors.colorPrimary,
+                          fontSize: fontSize,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

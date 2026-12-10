@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/core/data/pojo/vendor_data.dart';
+import 'package:fog_gen_new/core/repo/vendor_repo.dart';
+import 'package:fog_gen_new/core/responses/get_vendor_response.dart';
+import 'package:fog_gen_new/presentation/cubit/vendor/vendor_cubit.dart';
+import 'package:fog_gen_new/presentation/screens/add_vendor.dart';
+import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
+import 'package:fog_gen_new/utils/auth_helper.dart';
+import 'package:provider/provider.dart';
+
+import '../helpers/app_harness.dart';
+
+/// UI-1.4: the vendor step can be skipped; Home reminds the user until a
+/// vendor is added.
+
+const _bannerText =
+    'Add your vendor so we know who installs and services '
+    'your panels.';
+
+VendorData vendor() => VendorData(
+  user_id: '3',
+  vendor_name: 'Acme',
+  vendor_email: 'a@acme.in',
+  vendor_mobile: '9000000000',
+  vendor_address: 'Delhi',
+);
+
+/// What the server says about the user's vendor.
+class ServerVendorRepo extends Fake implements VendorRepo {
+  ServerVendorRepo(this.vendors);
+  final List<VendorData> vendors;
+  int calls = 0;
+
+  @override
+  Future<GetVendorResponse> getVendor(String userId) async {
+    calls++;
+    return GetVendorResponse(status: vendors.isNotEmpty, vendorData: vendors);
+  }
+}
+
+void phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(360, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+Future<void> openHome(WidgetTester tester, {VendorRepo? vendorRepo}) async {
+  phone(tester);
+  await tester.pumpWidget(
+    harness(
+      const PanelListPage(),
+      panels: [testPanel()],
+      vendorRepo: vendorRepo,
+    ),
+  );
+  await settle(tester);
+}
+
+Future<void> leave(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 30));
+}
+
+void main() {
+  setUp(setUpHarness);
+
+  group('Home banner', () {
+    testWidgets('server says no vendor → banner; tap opens Add Vendor', (
+      tester,
+    ) async {
+      await openHome(tester, vendorRepo: ServerVendorRepo(const []));
+      expect(find.text(_bannerText), findsOneWidget);
+
+      await tester.tap(find.text(_bannerText));
+      await settle(tester);
+      expect(find.byType(AddVendorPage), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('vendor saved on the phone → no banner, no server call', (
+      tester,
+    ) async {
+      await SharedPreferenceHelper.saveVendorData(vendor());
+      final repo = ServerVendorRepo(const []);
+      await openHome(tester, vendorRepo: repo);
+      expect(find.text(_bannerText), findsNothing);
+      expect(repo.calls, 0);
+      await leave(tester);
+    });
+
+    testWidgets('server has a vendor → no banner, and it is saved', (
+      tester,
+    ) async {
+      await openHome(tester, vendorRepo: ServerVendorRepo([vendor()]));
+      expect(find.text(_bannerText), findsNothing);
+      expect(
+        (await SharedPreferenceHelper.getVendorData())?.vendor_name,
+        'Acme',
+      );
+      await leave(tester);
+    });
+
+    testWidgets('server unreachable → no banner (never nag on a guess)', (
+      tester,
+    ) async {
+      await openHome(tester); // NoVendorRepo: every call throws
+      expect(find.text(_bannerText), findsNothing);
+      await leave(tester);
+    });
+  });
+
+  group('Add Vendor', () {
+    testWidgets('right after login (nothing below): Skip for now → Home', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(harness(const AddVendorPage()));
+      await settle(tester);
+
+      await tester.tap(find.text('Skip for now'));
+      await settle(tester);
+      expect(find.byType(AddVendorPage), findsNothing);
+      expect(find.byType(PanelListPage), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('from the banner: Skip for now → same Home, banner stays', (
+      tester,
+    ) async {
+      await openHome(tester, vendorRepo: ServerVendorRepo(const []));
+      final homeBefore = tester.element(find.byType(PanelListPage));
+      await tester.tap(find.text(_bannerText));
+      await settle(tester);
+
+      await tester.tap(find.text('Skip for now'));
+      await settle(tester);
+      expect(find.byType(AddVendorPage), findsNothing);
+      expect(
+        identical(tester.element(find.byType(PanelListPage)), homeBefore),
+        isTrue,
+      );
+      expect(find.text(_bannerText), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('from the banner: vendor added → back to Home, banner gone', (
+      tester,
+    ) async {
+      await openHome(tester, vendorRepo: ServerVendorRepo(const []));
+      await tester.tap(find.text(_bannerText));
+      await settle(tester);
+
+      // AddVendorPage makes its own VendorCubit; play the server's "added".
+      tester
+          .element(find.byType(AddVendorUI))
+          .read<VendorCubit>()
+          // ignore: invalid_use_of_protected_member
+          .emit(AddVendorSuccess(message: 'Vendor added'));
+      await settle(tester);
+
+      expect(find.byType(AddVendorPage), findsNothing);
+      expect(find.byType(PanelListPage), findsOneWidget);
+      expect(find.text(_bannerText), findsNothing);
+      // Let the "Vendor added" snackbar finish before tearing down.
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 5));
+      }
+      await leave(tester);
+    });
+  });
+}

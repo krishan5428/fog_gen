@@ -143,6 +143,7 @@ Widget harness(
   List<PanelData> panels = const [],
   UserRepo? userRepo,
   PanelRepo? panelRepo,
+  VendorRepo? vendorRepo,
 }) {
   final users = userRepo ?? NoUserRepo();
   return MultiProvider(
@@ -153,7 +154,7 @@ Widget harness(
         BlocProvider(
           create: (_) => PanelCubit(panelRepo ?? OfflinePanelRepo(panels)),
         ),
-        BlocProvider(create: (_) => VendorCubit(NoVendorRepo())),
+        BlocProvider(create: (_) => VendorCubit(vendorRepo ?? NoVendorRepo())),
         BlocProvider(create: (_) => SiteCubit()),
         BlocProvider(create: (_) => PanelSimNumberCubit()),
       ],
