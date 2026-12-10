@@ -26,6 +26,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
+import 'package:fog_gen_new/app/app_frame.dart';
 
 /// Every HTTP call fails at once: no test may reach the real backend.
 class NoNetworkAdapter implements HttpClientAdapter {
@@ -164,9 +165,14 @@ Widget harness(
       ],
       child: ToastificationWrapper(
         child: ScreenUtilInit(
-          designSize: const Size(400, 850),
-          builder: (_, __) =>
-              MaterialApp(theme: AppTheme.lightTheme, home: screen),
+          designSize: kDesignSize,
+          minTextAdapt: true,
+          // Same frame as the app (UI-2.5): tablet column, text clamp.
+          builder: (_, __) => MaterialApp(
+            theme: AppTheme.lightTheme,
+            builder: (context, child) => AppFrame(child: child!),
+            home: screen,
+          ),
         ),
       ),
     ),

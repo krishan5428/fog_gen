@@ -28,6 +28,7 @@ import '../core/data/repo_impl/vendor_repo_impl.dart';
 import '../utils/auth_helper.dart';
 import 'app_theme.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/app_frame.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 class FogShieldApp extends StatefulWidget {
@@ -203,13 +204,15 @@ class _FogShieldAppState extends State<FogShieldApp> {
           // Required by the G4 (4GCOM) screens, which size with .sp/.w/.h.
           // Same design size as FireNex; other screens are unaffected.
           child: ScreenUtilInit(
-            designSize: const Size(400, 850),
+            designSize: kDesignSize,
             minTextAdapt: true,
             builder: (context, _) => MaterialApp(
               navigatorKey: _navigatorKey,
               debugShowCheckedModeBanner: false,
               title: 'FogShield',
               theme: AppTheme.lightTheme,
+              // UI-2.5: 500 px column on tablets, text scale 0.9–1.15.
+              builder: (context, child) => AppFrame(child: child!),
               home: const SplashScreen(),
             ),
           ),
