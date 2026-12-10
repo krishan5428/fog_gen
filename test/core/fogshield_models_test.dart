@@ -75,6 +75,7 @@ Future<Map<String, String>> sendAdd(String panelName, String panelType) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('price list (Jan 2026)', () {
     test('12 panels: Pro ×8 and Nexus ×4, codes as in the price list', () {
       expect(FogShieldModels.of(FogShieldProduct.pro).map((m) => m.code), [

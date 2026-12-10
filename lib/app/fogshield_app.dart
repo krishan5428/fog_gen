@@ -12,7 +12,9 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 import '../core/notifications/alert_inbox.dart'; // 1. Import this
 
+import '../core/api/api_client.dart';
 import '../core/repo/user_repo.dart';
+import '../presentation/screens/login.dart';
 import '../presentation/screens/splash.dart';
 import '../presentation/cubit/user/user_cubit.dart';
 import '../presentation/cubit/panel/panel_cubit.dart';
@@ -37,9 +39,12 @@ class _FogShieldAppState extends State<FogShieldApp> {
   // GlobalKey allows us to access Context from anywhere (even inside listeners)
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
+  bool _handlingUnauthorized = false;
+
   @override
   void initState() {
     super.initState();
+    ApiClient.onUnauthorized = _handleUnauthorized;
     _setupInteractedMessage();
     _setupForegroundToast(); // 2. Call the new setup method
 
@@ -48,6 +53,40 @@ class _FogShieldAppState extends State<FogShieldApp> {
       debugPrint("⚠️ FCM Token Refreshed automatically!");
       _updateTokenOnServer(newToken);
     });
+  }
+
+  @override
+  void dispose() {
+    if (ApiClient.onUnauthorized == _handleUnauthorized) {
+      ApiClient.onUnauthorized = null;
+    }
+    super.dispose();
+  }
+
+  Future<void> _handleUnauthorized() async {
+    if (_handlingUnauthorized) return;
+    _handlingUnauthorized = true;
+    try {
+      final hasToken = (await SharedPreferenceHelper.getToken())?.isNotEmpty == true;
+      final isLoggedIn = await SharedPreferenceHelper.getLoginState();
+      if (!hasToken && !isLoggedIn) return;
+
+      final navContext = _navigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        navContext.read<PanelCubit>().resetState();
+      }
+      await SharedPreferenceHelper.clearLoginState();
+
+      final nav = _navigatorKey.currentState;
+      if (nav != null && nav.mounted) {
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (_) => false,
+        );
+      }
+    } finally {
+      _handlingUnauthorized = false;
+    }
   }
 
   void _updateTokenOnServer(String token) async {

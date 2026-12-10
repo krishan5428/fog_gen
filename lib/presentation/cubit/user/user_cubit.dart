@@ -27,6 +27,7 @@ class UserCubit extends Cubit<UserState> {
         emit(
           UserLoginSuccess(
             user: response.data!,
+            token: response.token,
             vendorAdded: response.vendorAdded,
           ),
         );
@@ -115,8 +116,15 @@ class UserCubit extends Cubit<UserState> {
     emit(UserLoading());
     try {
       final response = await userRepo.deleteUser(mobile, password);
-
-      emit(UserDeleteSuccess(message: response.msg));
+      if (response.status) {
+        emit(UserDeleteSuccess(message: response.msg));
+      } else {
+        emit(
+          UserDeleteFailure(
+            message: response.msg.isNotEmpty ? response.msg : 'Delete failed',
+          ),
+        );
+      }
     } catch (e) {
       emit(UserDeleteFailure(message: e.toString()));
     }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../constants/app_colors.dart';
+import '../../core/repo/user_repo.dart';
 import '../../utils/auth_helper.dart';
 import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
@@ -365,10 +366,16 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-void _handlingDelete(context) async {
+void _handlingDelete(BuildContext context) async {
+  final userRepo = context.read<UserRepo>();
+  final panelCubit = context.read<PanelCubit>();
   await Future.delayed(const Duration(seconds: 1));
-  BlocProvider.of<PanelCubit>(context).resetState();
+  final userId = await SharedPreferenceHelper.getUserId();
+  final deviceToken = await SharedPreferenceHelper.getDeviceToken();
+  await userRepo.logout(userId: userId?.toString(), deviceToken: deviceToken);
+  panelCubit.resetState();
   await SharedPreferenceHelper.clearLoginState();
+  if (!context.mounted) return;
   CustomNavigation.instance.pop(context);
   CustomNavigation.instance.pushAndRemove(
     context: context,

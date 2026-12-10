@@ -94,6 +94,11 @@ class _LoginScreenState extends State<LoginScreen> {
               user.usrId,
               device,
             );
+            if (state.token.isNotEmpty) {
+              await SharedPreferenceHelper.saveToken(state.token);
+            } else {
+              await SharedPreferenceHelper.clearToken();
+            }
             await SharedPreferenceHelper.saveUserData(user);
             await SharedPreferenceHelper.setPass(
               _passwordController.text.trim(),

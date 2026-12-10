@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/data/pojo/user_data.dart';
 import '../core/data/pojo/vendor_data.dart';
+import '../core/utils/secure_storage_helper.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 class SharedPreferenceHelper {
@@ -126,6 +127,8 @@ class SharedPreferenceHelper {
     await prefs.remove(_keyIsDialogShown);
     await prefs.remove(_keyUser);
     await prefs.remove(_keyPass);
+    await clearToken();
+    await _clearSecureUserData();
     await _deletePass();
     await prefs.remove(_keyVendor);
     for (final key in prefs.getKeys().toList()) {
@@ -143,21 +146,77 @@ class SharedPreferenceHelper {
     'pending_deletes_list',
   };
 
-  // --- User Data ---
+  // --- Auth JWT Token (SecureStorage) ---
+  static Future<void> saveToken(String token) async {
+    try {
+      await SecureStorageHelper.saveToken(token);
+    } catch (e) {
+      AppLogger.d("Error saving auth token: $e");
+    }
+  }
+
+  static Future<String?> getToken() async {
+    try {
+      return await SecureStorageHelper.getToken();
+    } catch (e) {
+      AppLogger.d("Error reading auth token: $e");
+      return null;
+    }
+  }
+
+  static Future<void> clearToken() async {
+    try {
+      await SecureStorageHelper.clearToken();
+    } catch (e) {
+      AppLogger.d("Error clearing auth token: $e");
+    }
+  }
+
+  // --- User Data (SecureStorage with one-time SharedPreferences migration) ---
   static Future<void> saveUserData(UserData user) async {
-    final prefs = await SharedPreferences.getInstance();
     final userJson = jsonEncode(user.toJson());
-    await prefs.setString(_keyUser, userJson);
+    try {
+      await SecureStorageHelper.saveUserData(userJson);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_keyUser);
+    } catch (e) {
+      AppLogger.d("Error saving user data: $e");
+    }
   }
 
   static Future<UserData?> getUserData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final jsonString = prefs.getString(_keyUser);
-    if (jsonString != null) {
-      final jsonMap = jsonDecode(jsonString);
-      return UserData.fromJson(jsonMap);
+    try {
+      final stored = await SecureStorageHelper.getUserData();
+      if (stored != null && stored.isNotEmpty) {
+        final decoded = jsonDecode(stored);
+        if (decoded is Map<String, dynamic>) {
+          return UserData.fromJson(decoded);
+        }
+      }
+
+      // One-time migration from plain SharedPreferences on older app versions.
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getString(_keyUser);
+      if (legacy != null && legacy.isNotEmpty) {
+        final decoded = jsonDecode(legacy);
+        if (decoded is Map<String, dynamic>) {
+          await SecureStorageHelper.saveUserData(legacy);
+          await prefs.remove(_keyUser);
+          return UserData.fromJson(decoded);
+        }
+      }
+    } catch (e) {
+      AppLogger.d("Error reading user data: $e");
     }
     return null;
+  }
+
+  static Future<void> _clearSecureUserData() async {
+    try {
+      await SecureStorageHelper.clearUserData();
+    } catch (e) {
+      AppLogger.d("Error clearing user data: $e");
+    }
   }
 
   // The login password is needed later (profile: change password / delete

@@ -51,6 +51,7 @@ Future<List<Map<String, dynamic>>> fetch() => LogsService().fetchLogs(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late FakeAdapter adapter;
   late HttpClientAdapter original;
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fog_gen_new/features/mqtt/screens/add_mqtt_panel.dart';
@@ -91,7 +92,11 @@ void main() {
       'is_logged_in': true,
       'login_backend': 'fogshield',
       'user_id': 3,
+    });
+    FlutterSecureStorage.setMockInitialValues({
+      'auth_token': 'test-jwt-token',
       'user_data': jsonEncode(user),
+      'user_pass': 'secret',
     });
     await tester.pumpWidget(
       harness(

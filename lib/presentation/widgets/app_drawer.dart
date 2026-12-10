@@ -11,6 +11,7 @@ import 'package:fog_gen_new/presentation/screens/vendor_profile.dart';
 import 'package:fog_gen_new/utils/app_info.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 
+import '../../core/repo/user_repo.dart';
 import '../../utils/auth_helper.dart';
 import '../dialog/panel_type.dart';
 import '../screens/login.dart';
@@ -282,12 +283,13 @@ class _AddDrawerState extends State<AppDrawer> {
 
 void _logout(BuildContext context) async {
   ProgressDialog.show(context, message: 'Logging you out!');
-  context.read<PanelCubit>().resetState();
+  final userRepo = context.read<UserRepo>();
+  final panelCubit = context.read<PanelCubit>();
+  final userId = await SharedPreferenceHelper.getUserId();
+  final deviceToken = await SharedPreferenceHelper.getDeviceToken();
+  await userRepo.logout(userId: userId?.toString(), deviceToken: deviceToken);
+  panelCubit.resetState();
   await SharedPreferenceHelper.clearLoginState();
-
-  if (!context.mounted) return;
-
-  await Future.delayed(const Duration(seconds: 2));
 
   if (!context.mounted) return;
 

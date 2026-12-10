@@ -57,7 +57,17 @@ class OfflinePanelRepo extends Fake implements PanelRepo {
       PanelResponse(status: true, panelsData: panels, msg: '');
 }
 
-class NoUserRepo extends Fake implements UserRepo {}
+class NoUserRepo extends Fake implements UserRepo {
+  @override
+  Future<void> logout({String? userId, String? deviceToken}) async {}
+
+  @override
+  Future<bool> refreshDeviceToken(
+    String deviceToken, {
+    String? platform,
+    String? oldToken,
+  }) async => true;
+}
 
 class NoVendorRepo extends Fake implements VendorRepo {}
 
@@ -105,10 +115,13 @@ Future<void> setUpHarness() async {
     'is_logged_in': true,
     'login_backend': 'fogshield',
     'user_id': 3,
+  });
+  FlutterSecureStorage.setMockInitialValues({
+    'auth_token': 'test-jwt-token',
     'user_data':
         '{"usr_id":3,"name":"Tester","email":"t@t.t","mobile":"9999999999"}',
+    'user_pass': 'secret',
   });
-  FlutterSecureStorage.setMockInitialValues({'user_pass': 'secret'});
   PackageInfo.setMockInitialValues(
     appName: 'FogShield',
     packageName: 'com.securico.fogshield',

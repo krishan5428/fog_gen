@@ -25,4 +25,12 @@ abstract class UserRepo {
   );
 
   Future<DeleteUserResponse> deleteUser(String mobile, String password);
+
+  Future<void> logout({String? userId, String? deviceToken});
+
+  Future<bool> refreshDeviceToken(
+    String deviceToken, {
+    String? platform,
+    String? oldToken,
+  });
 }

@@ -11,12 +11,17 @@ class UserLoading extends UserState {}
 
 class UserLoginSuccess extends UserState {
   final UserData user;
+  final String token;
   final bool vendorAdded;
 
-  UserLoginSuccess({required this.user, this.vendorAdded = false});
+  UserLoginSuccess({
+    required this.user,
+    this.token = '',
+    this.vendorAdded = false,
+  });
 
   @override
-  List<Object?> get props => [user, vendorAdded];
+  List<Object?> get props => [user, token, vendorAdded];
 }
 
 class UserLoginFailure extends UserState {
