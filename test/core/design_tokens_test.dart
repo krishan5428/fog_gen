@@ -1,8 +1,19 @@
 import 'dart:io';
 
+import 'package:flutter/painting.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/constants/app_colors.dart';
+
+/// WCAG contrast ratio between two opaque colours.
+double contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 /// UI-2.1: colours come from AppPalette, not hex codes in screens.
 void main() {
@@ -37,6 +48,34 @@ void main() {
     expect(AppColors.actionNeutral, AppPalette.surfaceMuted);
     expect(AppColors.red, AppPalette.danger);
     expect(AppColors.connectionGreen, AppPalette.success);
+  });
+
+  group('readable text (WCAG AA, 4.5:1)', () {
+    const white = Color(0xFFFFFFFF);
+    final pairs = <String, (Color, Color)>{
+      'white on success (buttons)': (white, AppPalette.success),
+      'white on warning (toasts)': (white, AppPalette.warning),
+      'white on danger (alarm)': (white, AppPalette.danger),
+      'white on brand (fogger)': (white, AppPalette.brand),
+      'white on ink (dark buttons)': (white, AppPalette.ink),
+      'success on its tint (badge)': (
+        AppPalette.success,
+        AppPalette.successTint,
+      ),
+      'warning on its tint (badge)': (
+        AppPalette.warning,
+        AppPalette.warningTint,
+      ),
+      'danger on its tint (badge)': (AppPalette.danger, AppPalette.dangerTint),
+      'ink on page': (AppPalette.ink, AppPalette.page),
+      'muted on white': (AppPalette.muted, AppPalette.surface),
+      'muted on page': (AppPalette.muted, AppPalette.page),
+    };
+    pairs.forEach((name, pair) {
+      test(name, () {
+        expect(contrast(pair.$1, pair.$2), greaterThanOrEqualTo(4.5));
+      });
+    });
   });
 
   test('one colour per status job', () {

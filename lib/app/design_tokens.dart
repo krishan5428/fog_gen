@@ -37,12 +37,14 @@ abstract final class AppPalette {
   static const Color brand = Color(0xFFA42E2F);
 
   // ── Status ──
-  static const Color success = Color(0xFF16A34A);
+  // Status colours carry white text (buttons) and sit as text on their tint
+  // (badges), so each keeps 4.5:1 contrast for both (tested).
+  static const Color success = Color(0xFF15803D);
   static const Color successTint = Color(0xFFDCFCE7);
-  static const Color warning = Color(0xFFD97706);
+  static const Color warning = Color(0xFFB45309);
   static const Color warningTint = Color(0xFFFEF3C7);
-  static const Color danger = Color(0xFFDC2626);
-  static const Color dangerTint = Color(0xFFFEE2E2);
+  static const Color danger = Color(0xFFD32F2F);
+  static const Color dangerTint = Color(0xFFFEF2F2);
   static const Color dangerBorder = Color(0xFFFECACA);
 
   // ── Effects ──
@@ -50,7 +52,7 @@ abstract final class AppPalette {
   static const Color shadow = Color(0x0D000000);
 
   /// Glow under a danger icon.
-  static const Color dangerGlow = Color(0x40DC2626);
+  static const Color dangerGlow = Color(0x40D32F2F);
 
   /// Secondary text on a dark (ink) background.
   static const Color onInkMuted = Color(0xB3FFFFFF);
