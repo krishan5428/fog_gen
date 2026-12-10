@@ -1,4 +1,3 @@
-// ignore_for_file: deprecated_member_use, unused_element, unused_field, unused_local_variable
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -9,7 +8,6 @@ import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_service.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_parser.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_commands.dart';
 import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/features/mqtt/screens/fourg_mqtt_settings_screen.dart';
@@ -42,7 +40,6 @@ class MqttControlScreen extends StatefulWidget {
 class _MqttControlScreenState extends State<MqttControlScreen>
     with WidgetsBindingObserver {
   final _logger = Logger();
-  Timer? _timer;
   Timer? dashboardTimer;
   Timer? _connectionTimeoutTimer;
   Timer? _refreshTimeoutTimer;
@@ -52,8 +49,6 @@ class _MqttControlScreenState extends State<MqttControlScreen>
   int? _pendingOffOutput;
   int? _lastSentOutput;
   bool _outputsSyncing = false;
-  final bool _isSettingsLocked = false;
-  late DateTime _currentTime;
   late FourGRepository fourGRepository;
   bool _isConnected = false;
   bool _isConnecting = true;
@@ -366,16 +361,6 @@ class _MqttControlScreenState extends State<MqttControlScreen>
     });
 
     _connectPanel();
-
-    _currentTime = DateTime.now();
-
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        setState(() {
-          _currentTime = DateTime.now();
-        });
-      }
-    });
   }
 
   Future<void> _sendDisconnectAndCleanup() async {
@@ -1003,7 +988,6 @@ class _MqttControlScreenState extends State<MqttControlScreen>
     WidgetsBinding.instance.removeObserver(this);
     _wantConnected = false;
     _backgroundTimer?.cancel();
-    _timer?.cancel();
     dashboardTimer?.cancel();
     _connectionTimeoutTimer?.cancel();
     _refreshTimeoutTimer?.cancel();
@@ -1014,8 +998,6 @@ class _MqttControlScreenState extends State<MqttControlScreen>
     _sendDisconnectAndCleanup();
     super.dispose();
   }
-
-  String _formatTwoDigits(int n) => n.toString().padLeft(2, '0');
 
   void _showFeedback(String message) {
     if (!mounted) return;
@@ -1108,7 +1090,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         if (_isConnected) {
           _showExitConfirmationDialog();
@@ -1197,7 +1179,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                             children: [
                               Text(
                                 widget.siteName,
-                                style: GoogleFonts.montserrat(
+                                style: TextStyle(
+                                  fontFamily: 'Montserrat',
                                   fontSize: 16.sp,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
@@ -1206,7 +1189,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                               const SizedBox(height: 2),
                               Text(
                                 widget.panelName.toUpperCase(),
-                                style: GoogleFonts.montserrat(
+                                style: TextStyle(
+                                  fontFamily: 'Montserrat',
                                   fontSize: 10.5.sp,
                                   fontWeight: FontWeight.w500,
                                   color: Colors.white70,
@@ -1256,7 +1240,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                     const SizedBox(width: 6),
                                     Text(
                                       "SOUNDER OFF",
-                                      style: GoogleFonts.montserrat(
+                                      style: TextStyle(
+                                        fontFamily: 'Montserrat',
                                         color: const Color(0xFF616161),
                                         fontWeight: FontWeight.w800,
                                         fontSize: 10.5.sp,
@@ -1353,7 +1338,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                           _isConnected
                                               ? "DISCONNECT"
                                               : "CONNECT",
-                                          style: GoogleFonts.montserrat(
+                                          style: TextStyle(
+                                            fontFamily: 'Montserrat',
                                             color: Colors.white,
                                             fontWeight: FontWeight.w800,
                                             fontSize: 10.5.sp,
@@ -1386,7 +1372,8 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                               : _isConnected
                               ? "CONNECTED"
                               : "DISCONNECTED",
-                          style: GoogleFonts.montserrat(
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
                             color: _isReconnecting
                                 ? const Color(0xFFF2994A)
                                 : _isConnected
@@ -2136,11 +2123,6 @@ class _MqttControlScreenState extends State<MqttControlScreen>
 
   Widget _buildZoneCard(String title, String status) {
     final bool isFire = status == "FIRE";
-
-    // Split "Fire Zone X" into "Fire" and "Zone X"
-    final parts = title.split(' ');
-    final String line1 = parts.isNotEmpty ? parts[0] : "";
-    final String line2 = parts.length > 1 ? parts.sublist(1).join(' ') : "";
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
