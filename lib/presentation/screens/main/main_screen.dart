@@ -715,8 +715,9 @@ class _MainViewState extends State<_MainView> {
         cancelText: 'CANCEL',
       );
       if (ok != true || !mounted) return;
-      viewModel.disconnect();
-      viewModel.socketRepository.stopAllActivity();
+      // Wait for the panel to get the disconnect packet (≤ 2 s); disconnect()
+      // closes the socket itself afterwards, so settings start clean.
+      await viewModel.disconnect();
     }
     if (!mounted) return;
     await CustomNavigation.instance.push(
