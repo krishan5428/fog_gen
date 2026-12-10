@@ -271,7 +271,7 @@ class _PanelListUIState extends State<PanelListUI> {
                 children: [
                   const Text(
                     'Failed to load panel data.',
-                    style: TextStyle(fontSize: 16, color: Colors.red),
+                    style: TextStyle(fontSize: 16, color: AppPalette.danger),
                   ),
                   const SizedBox(height: 16),
                   SizedBox(

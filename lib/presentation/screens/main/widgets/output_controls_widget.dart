@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../constants/app_colors.dart';
 import '../panel_sr1/panel_sr1_viewmodel.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class OutputControlsWidget extends StatelessWidget {
   const OutputControlsWidget({super.key});
@@ -47,7 +48,7 @@ class OutputControlsWidget extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w600,
-                  color: Colors.black54,
+                  color: AppPalette.muted,
                 ),
               ),
               onPressed: () {
@@ -97,7 +98,7 @@ class OutputControlsWidget extends StatelessWidget {
     );
 
     final ButtonStyle triggerButtonStyle = ElevatedButton.styleFrom(
-      backgroundColor: Colors.orange.shade800,
+      backgroundColor: AppPalette.warning,
       foregroundColor: AppColors.white,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
@@ -121,7 +122,7 @@ class OutputControlsWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.18),
+            color: AppPalette.shadow,
             spreadRadius: 1,
             blurRadius: 4,
           ),
@@ -138,7 +139,7 @@ class OutputControlsWidget extends StatelessWidget {
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 15,
-              color: Colors.black,
+              color: AppPalette.ink,
             ),
           ),
           const Divider(height: 16, thickness: 0.5),

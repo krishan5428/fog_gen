@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../constants/app_colors.dart';
 import '../panel_sr1/panel_sr1_viewmodel.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class InputControlsWidget extends StatelessWidget {
   const InputControlsWidget({super.key});
@@ -47,7 +48,7 @@ class InputControlsWidget extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w600,
-                  color: Colors.black54,
+                  color: AppPalette.muted,
                 ),
               ),
               onPressed: () {
@@ -89,7 +90,7 @@ class InputControlsWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withValues(alpha: 0.18),
+              color: AppPalette.shadow,
               spreadRadius: 1,
               blurRadius: 4,
             ),
@@ -105,7 +106,7 @@ class InputControlsWidget extends StatelessWidget {
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
-                color: Colors.black,
+                color: AppPalette.ink,
               ),
             ),
             Divider(height: 24),
@@ -143,7 +144,7 @@ class InputControlsWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.18),
+            color: AppPalette.shadow,
             spreadRadius: 1,
             blurRadius: 4,
           ),
@@ -160,7 +161,7 @@ class InputControlsWidget extends StatelessWidget {
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 16,
-              color: Colors.black,
+              color: AppPalette.ink,
             ),
           ),
           const Divider(height: 20, thickness: 0.5),
@@ -233,7 +234,7 @@ class _MainsStatusIndicator extends StatelessWidget {
         height: 32.0,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.grey.shade300,
+          color: AppPalette.border,
           borderRadius: BorderRadius.circular(50),
         ),
       );
@@ -242,7 +243,7 @@ class _MainsStatusIndicator extends StatelessWidget {
     final bool isMainsOk = viewModel.isMainsOk;
     final Color color = isMainsOk
         ? AppColors.connectionGreen
-        : Colors.redAccent.shade700;
+        : AppPalette.danger;
     final String text = isMainsOk ? "ON" : "OFF";
 
     return Container(
@@ -305,7 +306,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
         width: 120.0,
         height: 32.0,
         decoration: BoxDecoration(
-          color: Colors.grey.shade300,
+          color: AppPalette.border,
           borderRadius: BorderRadius.circular(50),
         ),
       );
@@ -328,7 +329,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
 
     // 4. Define Styles
     final Color backgroundColor = isActive
-        ? Colors.redAccent.shade700
+        ? AppPalette.danger
         : AppColors.connectionGreen;
 
     final Color borderColor = isActive
@@ -353,7 +354,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
           boxShadow: isActive
               ? [
                   BoxShadow(
-                    color: Colors.redAccent.withValues(alpha: 0.6),
+                    color: AppPalette.dangerGlow,
                     blurRadius: 8,
                     spreadRadius: 2,
                   ),

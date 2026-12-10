@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'dart:ui' as ui;
 
 import '../../../../constants/app_colors.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class LayoutConfig {
   static const double spaceBetweenTimerAndDivider = 8.0;
@@ -100,7 +101,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w600,
-                  color: Colors.black54,
+                  color: AppPalette.muted,
                 ),
               ),
               onPressed: () {
@@ -141,7 +142,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
         borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.2),
+            color: AppPalette.shadow,
             spreadRadius: 2,
             blurRadius: 8,
             offset: const Offset(0, 4),
@@ -170,7 +171,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                         fontFamily: 'Montserrat',
                         fontWeight: FontWeight.bold,
                         fontSize: 11,
-                        color: Colors.black,
+                        color: AppPalette.ink,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -191,7 +192,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
               Container(
                 height: LayoutConfig.headerVerticalDividerHeight,
                 width: 1,
-                color: Colors.grey.shade300,
+                color: AppPalette.border,
               ),
               const SizedBox(width: LayoutConfig.spaceBetweenTimerAndDivider),
 
@@ -235,7 +236,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                                 fontFamily: 'Montserrat',
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
-                                color: Colors.black,
+                                color: AppPalette.ink,
                               ),
                             ),
                           ),
@@ -249,7 +250,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                                       fontFamily: 'Montserrat',
                                       color: viewModel.userStatus == "ARMED"
                                           ? AppColors.connectionGreen
-                                          : Colors.redAccent.shade700,
+                                          : AppPalette.danger,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
                                     ),
@@ -279,7 +280,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
         // Container(
         //   height: LayoutConfig.headerVerticalDividerHeight,
         //   width: 1,
-        //   color: Colors.grey.shade300,
+        //   color: AppPalette.border,
         // ),
         // Expanded(
         //   child: Stack(
@@ -300,7 +301,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
         //                   fontFamily: 'Montserrat',
         //                   fontWeight: FontWeight.w600,
         //                   fontSize: 13,
-        //                   color: Colors.black,
+        //                   color: AppPalette.ink,
         //                 ),
         //               ),
         //             ),
@@ -315,7 +316,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
         //                       color:
         //                           viewModel.userStatus == "ARMED"
         //                               ? AppColors.connectionGreen
-        //                               : Colors.redAccent.shade700,
+        //                               : AppPalette.danger,
         //                       fontWeight: FontWeight.bold,
         //                       fontSize: 16,
         //                     ),
@@ -338,7 +339,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
         width: 120.0,
         height: 32.0,
         decoration: BoxDecoration(
-          color: Colors.grey.shade300,
+          color: AppPalette.border,
           borderRadius: BorderRadius.circular(30.0),
         ),
         child: const Center(
@@ -413,7 +414,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                       fontFamily: 'Montserrat',
                       color: viewModel.isAm
                           ? AppColors.colorPrimary
-                          : Colors.grey,
+                          : AppPalette.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -424,7 +425,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                       fontFamily: 'Montserrat',
                       color: !viewModel.isAm
                           ? AppColors.colorPrimary
-                          : Colors.grey,
+                          : AppPalette.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -492,19 +493,19 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
       case 0:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_off_outlined,
-          color: Colors.grey.shade700,
+          color: AppPalette.inkSoft,
           text: "No SIM",
         );
       case 1:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_alt_1_bar_rounded,
-          color: Colors.redAccent.shade700,
+          color: AppPalette.danger,
           text: "Poor",
         );
       case 2:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_alt_2_bar_rounded,
-          color: Colors.orange.shade700,
+          color: AppPalette.warning,
           text: "Fair",
         );
       case 3:
@@ -522,7 +523,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
       default:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_nodata_rounded,
-          color: Colors.grey,
+          color: AppPalette.muted,
           text: "N/A",
         );
     }
@@ -566,7 +567,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
         width: 120.0,
         height: 32.0,
         decoration: BoxDecoration(
-          color: Colors.grey.shade300,
+          color: AppPalette.border,
           borderRadius: BorderRadius.circular(50),
         ),
       );
@@ -586,7 +587,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
     }
 
     final Color backgroundColor = isActive
-        ? Colors.redAccent.shade700
+        ? AppPalette.danger
         : AppColors.connectionGreen;
 
     final Color borderColor = isActive
@@ -611,7 +612,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
           boxShadow: isActive
               ? [
                   BoxShadow(
-                    color: Colors.redAccent.withValues(alpha: 0.6),
+                    color: AppPalette.dangerGlow,
                     blurRadius: 8,
                     spreadRadius: 2,
                   ),

@@ -1,5 +1,6 @@
 import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class UpdateUserFieldBottomSheet extends StatefulWidget {
   final int userId;
@@ -100,7 +101,7 @@ class _UpdateUserFieldBottomSheetState
                     height: 4,
                     width: 40,
                     decoration: BoxDecoration(
-                      color: Colors.grey[400],
+                      color: AppPalette.borderStrong,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),

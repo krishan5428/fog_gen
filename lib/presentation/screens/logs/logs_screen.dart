@@ -8,6 +8,7 @@ import '../../../core/repo/logs_service.dart';
 import '../../widgets/app_bar.dart';
 import 'log_entry.dart';
 import 'logs_viewmodel.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class LogsScreen extends StatelessWidget {
   final PanelData panelData;
@@ -98,7 +99,7 @@ class _LogsView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, size: 40, color: Colors.red),
+          const Icon(Icons.error_outline, size: 40, color: AppPalette.danger),
           const Text("Failed to fetch logs"),
           ElevatedButton(onPressed: vm.fetchLogs, child: const Text("Retry")),
         ],
@@ -116,7 +117,7 @@ class _LogsView extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: DataTable(
-          headingRowColor: WidgetStateProperty.all(Colors.grey[200]),
+          headingRowColor: WidgetStateProperty.all(AppPalette.surfaceMuted),
           columnSpacing: 12,
           horizontalMargin: 10,
           columns: const [

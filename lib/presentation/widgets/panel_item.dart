@@ -90,7 +90,7 @@ class PanelCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.grey.shade600,
+                          color: AppPalette.muted,
                           fontSize: smallTextSize * 0.85,
                           fontWeight: FontWeight.w500,
                         ),
@@ -283,7 +283,7 @@ class PanelCard extends StatelessWidget {
         ),
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
-        primaryColor: Colors.grey.shade700,
+        primaryColor: AppPalette.inkSoft,
         icon: const Icon(Icons.link_off, color: Colors.white),
       );
     }
@@ -443,7 +443,7 @@ class PanelCard extends StatelessWidget {
       ),
       autoCloseDuration: const Duration(seconds: 3),
       showProgressBar: false,
-      primaryColor: success ? Colors.green.shade600 : Colors.red.shade600,
+      primaryColor: success ? AppPalette.success : AppPalette.danger,
       icon: Icon(
         success ? Icons.check_circle_outline : Icons.error_outline,
         color: Colors.white,

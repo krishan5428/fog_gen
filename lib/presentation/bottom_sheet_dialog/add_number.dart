@@ -13,6 +13,7 @@ import '../cubit/panel/panel_cubit.dart';
 import '../dialog/progress_with_message.dart';
 import '../widgets/form_section.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AddNumberBottomSheet extends StatefulWidget {
   final PanelData panel;
@@ -73,7 +74,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
                   height: 4,
                   width: 40,
                   decoration: BoxDecoration(
-                    color: Colors.grey[400],
+                    color: AppPalette.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -103,7 +104,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
                     _errorText!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Colors.red,
+                      color: AppPalette.danger,
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
                     ),

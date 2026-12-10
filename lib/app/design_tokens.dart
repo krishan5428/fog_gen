@@ -51,6 +51,16 @@ abstract final class AppPalette {
   /// Soft card shadow.
   static const Color shadow = Color(0x0D000000);
 
+  /// Shadow under floating dark cards, snackbars and round buttons.
+  static const Color shadowStrong = Color(0x33000000);
+
+  /// Dims the screen behind a busy spinner.
+  static const Color scrim = Color(0x33000000);
+
+  /// Pure black behind the camera preview and the splash video, so the
+  /// edges of the picture don't show a seam.
+  static const Color media = Color(0xFF000000);
+
   /// Glow under a danger icon.
   static const Color dangerGlow = Color(0x40D32F2F);
 

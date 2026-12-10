@@ -6,6 +6,7 @@ import '../../features/mqtt/screens/add_mqtt_panel.dart';
 import '../../utils/navigation.dart';
 import '../screens/add_panel/add_ip_gprs_panel.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 /// Add panel, step 1: product (Pro / Nexus); step 2: price-list model.
 /// MG4I (IP + GSM) → IP form; MG4 (4G) → G4 (MQTT) form.
@@ -77,13 +78,13 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black26,
+                      color: AppPalette.shadowStrong,
                       blurRadius: 5,
                       offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                child: const Icon(Icons.close, size: 20, color: Colors.black87),
+                child: const Icon(Icons.close, size: 20, color: AppPalette.ink),
               ),
             ),
           ),
@@ -136,10 +137,10 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
         key: ValueKey('model-${model.code}'),
         color: Colors.white,
         elevation: 1.5,
-        shadowColor: Colors.black12,
+        shadowColor: AppPalette.shadow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: Colors.grey.shade300),
+          side: BorderSide(color: AppPalette.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -195,7 +196,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                       Text(
                         '${model.cubicFeet} cu ft',
                         style: TextStyle(
-                          color: Colors.grey.shade700,
+                          color: AppPalette.inkSoft,
                           fontWeight: FontWeight.w500,
                           fontSize: 12.5,
                         ),
@@ -223,11 +224,11 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
       padding: const EdgeInsets.only(bottom: 14),
       child: Card(
         elevation: 3,
-        shadowColor: Colors.black12,
+        shadowColor: AppPalette.shadow,
         color: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: Colors.grey.shade300),
+          side: BorderSide(color: AppPalette.border),
         ),
         child: InkWell(
           onTap: onTap,

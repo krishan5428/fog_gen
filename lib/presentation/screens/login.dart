@@ -20,6 +20,7 @@ import '../dialog/forgot_password_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/custom_button.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -237,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Text(
                       "By continuing, you accept our ",
-                      style: TextStyle(fontSize: 10, color: Colors.grey),
+                      style: TextStyle(fontSize: 10, color: AppPalette.muted),
                     ),
                     RichText(
                       text: TextSpan(

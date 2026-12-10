@@ -13,6 +13,7 @@ import '../cubit/panel/panel_cubit.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AddNumberSolitarePage extends StatefulWidget {
   final PanelData panelData;
@@ -326,7 +327,7 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
                               color: isEmpty
-                                  ? Colors.grey
+                                  ? AppPalette.muted
                                   : AppColors.litePrimary,
                               borderRadius: BorderRadius.circular(8),
                             ),

@@ -11,6 +11,7 @@ import '../dialog/progress.dart';
 import '../screens/login.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class ChangeUserPasswordBottomSheet extends StatefulWidget {
   final String userId;
@@ -100,7 +101,7 @@ class _ChangeUserPasswordBottomSheetState
               height: spacingBwtView / 2.5,
               margin: EdgeInsets.only(bottom: spacingBwtView * 2),
               decoration: BoxDecoration(
-                color: Colors.grey[400],
+                color: AppPalette.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

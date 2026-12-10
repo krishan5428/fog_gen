@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fog_gen_new/utils/send_sms.dart';
 
 import '../../constants/app_colors.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class ProgressDialogWithMessage {
   static bool _isShowing = false;
@@ -40,7 +41,7 @@ class ProgressDialogWithMessage {
             width: 20,
             height: 20,
             child: sent
-                ? const Icon(Icons.check, color: Colors.green)
+                ? const Icon(Icons.check, color: AppPalette.success)
                 : isSending
                 ? const CircularProgressIndicator(strokeWidth: 2)
                 : const SizedBox.shrink(),
@@ -99,7 +100,7 @@ class ProgressDialogWithMessage {
           return PopScope(
             canPop: false,
             child: Dialog(
-              backgroundColor: Colors.grey[200],
+              backgroundColor: AppPalette.surfaceMuted,
               insetPadding: const EdgeInsets.all(20),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),

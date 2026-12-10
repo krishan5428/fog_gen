@@ -8,6 +8,7 @@ import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../presentation/widgets/app_bar.dart';
 import '../repository/fourg_repository.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class FourGMqttZoneMappingsScreen extends StatefulWidget {
   const FourGMqttZoneMappingsScreen({
@@ -167,7 +168,7 @@ class _FourGMqttZoneMappingsScreenState
     final int zoneCount = is2Zone ? 2 : _inputNumbers.length;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
         pageName: 'Zone Mapping',
         isFilter: false,
@@ -253,7 +254,7 @@ class _FourGMqttZoneMappingsScreenState
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 15.sp,
-                    color: Colors.black87,
+                    color: AppPalette.ink,
                     fontFamily: 'Montserrat',
                   ),
                 ),
@@ -270,10 +271,10 @@ class _FourGMqttZoneMappingsScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppPalette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppPalette.shadow,
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -292,7 +293,7 @@ class _FourGMqttZoneMappingsScreenState
             fontFamily: 'Montserrat',
             fontWeight: FontWeight.w600,
             fontSize: 15.sp,
-            color: Colors.black87,
+            color: AppPalette.ink,
           ),
           items: List.generate(
             zoneCount,
@@ -326,7 +327,7 @@ class _FourGMqttZoneMappingsScreenState
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.w600,
                 fontSize: 14.sp,
-                color: Colors.grey.shade600,
+                color: AppPalette.muted,
               ),
             ),
           ],
@@ -340,10 +341,10 @@ class _FourGMqttZoneMappingsScreenState
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: AppPalette.border),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color: AppPalette.shadow,
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -360,7 +361,7 @@ class _FourGMqttZoneMappingsScreenState
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.bold,
                   fontSize: 12.sp,
-                  color: Colors.black45,
+                  color: AppPalette.muted,
                   letterSpacing: 0.4,
                 ),
               ),
@@ -381,10 +382,10 @@ class _FourGMqttZoneMappingsScreenState
                 ),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.grey.shade50,
+                  fillColor: AppPalette.page,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(color: AppPalette.border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderSide: const BorderSide(
@@ -397,7 +398,7 @@ class _FourGMqttZoneMappingsScreenState
                 ),
               ),
             ),
-            Divider(height: 1, thickness: 1, color: Colors.grey.shade200),
+            Divider(height: 1, thickness: 1, color: AppPalette.border),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Row(
@@ -409,7 +410,7 @@ class _FourGMqttZoneMappingsScreenState
                         fontFamily: 'Montserrat',
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                        color: AppPalette.ink,
                       ),
                     ),
                   ),

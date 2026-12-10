@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AppTheme {
   static ThemeData get lightTheme {
@@ -27,7 +28,7 @@ class AppTheme {
           fontFamily: 'Montserrat',
           fontWeight: FontWeight.w400,
           fontSize: 14,
-          color: Colors.black,
+          color: AppPalette.ink,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -55,12 +56,12 @@ class AppTheme {
         ),
       ),
       dialogTheme: const DialogThemeData(
-        titleTextStyle: TextStyle(color: Colors.black38),
+        titleTextStyle: TextStyle(color: AppPalette.muted),
         contentTextStyle: TextStyle(
           fontSize: 14,
           fontFamily: 'Montserrat',
           fontWeight: FontWeight.w400,
-          color: Colors.black87,
+          color: AppPalette.ink,
         ),
       ),
     );

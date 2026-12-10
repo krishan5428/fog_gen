@@ -12,6 +12,7 @@ import '../dialog/progress.dart';
 import '../dialog/url_dialog.dart';
 import '../widgets/custom_button.dart';
 import 'login.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -185,7 +186,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   children: [
                     Text(
                       "By continuing, you accept our ",
-                      style: TextStyle(fontSize: 10, color: Colors.grey),
+                      style: TextStyle(fontSize: 10, color: AppPalette.muted),
                     ),
                     RichText(
                       text: TextSpan(

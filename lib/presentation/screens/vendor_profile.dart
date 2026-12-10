@@ -14,6 +14,7 @@ import '../widgets/app_bar.dart';
 import '../widgets/contact_item.dart';
 import '../widgets/custom_button.dart';
 import 'login.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class VendorProfilePage extends StatelessWidget {
   const VendorProfilePage({super.key});
@@ -163,7 +164,7 @@ class VendorProfilePage extends StatelessWidget {
                             child: Text(
                               errorMessage!,
                               style: const TextStyle(
-                                color: Colors.red,
+                                color: AppPalette.danger,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
                               ),

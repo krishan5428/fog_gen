@@ -1,5 +1,6 @@
 import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class GridOption {
   final String title;
@@ -19,7 +20,7 @@ class GridBox extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
       elevation: 1,
-      shadowColor: Colors.black12,
+      shadowColor: AppPalette.shadow,
       child: InkWell(
         onTap: option.onTap,
         borderRadius: BorderRadius.circular(12),
@@ -27,7 +28,7 @@ class GridBox extends StatelessWidget {
         highlightColor: AppColors.colorPrimary.withValues(alpha: 0.1),
         child: Container(
           decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300, width: 1),
+            border: Border.all(color: AppPalette.border, width: 1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(

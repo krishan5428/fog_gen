@@ -300,7 +300,7 @@ class _MainViewState extends State<_MainView> {
           title: 'FOGGER TRIGGERED',
           description: 'Fogger pulse command sent successfully.',
           alignment: Alignment.center,
-          primaryColor: Colors.orange.shade800,
+          primaryColor: AppPalette.warning,
           icon: Icons.flare,
         );
         break;
@@ -373,7 +373,7 @@ class _MainViewState extends State<_MainView> {
           alignment: Alignment.center,
           primaryColor: isActivated
               ? AppColors.connectionGreen
-              : Colors.orange.shade800,
+              : AppPalette.warning,
           icon: isActivated ? Icons.security : Icons.lock_open,
         );
         break;
@@ -384,7 +384,7 @@ class _MainViewState extends State<_MainView> {
           title: 'Date & Time Synced',
           description: 'Panel clock is now synced with your device.',
           alignment: Alignment.center,
-          primaryColor: Colors.teal,
+          primaryColor: AppPalette.success,
         );
         break;
       case PanelSR1ViewEvent.showCommandFailedToast:
@@ -448,7 +448,7 @@ class _MainViewState extends State<_MainView> {
           title: 'System Deactivated',
           description: 'Please activate the panel system to use this feature.',
           alignment: Alignment.center,
-          primaryColor: Colors.orange.shade800,
+          primaryColor: AppPalette.warning,
           icon: Icons.lock_outline,
         );
         break;
@@ -653,7 +653,7 @@ class _MainViewState extends State<_MainView> {
               fontFamily: 'Montserrat',
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.black54,
+              color: AppPalette.muted,
             ),
           ),
           SizedBox(height: 8),
@@ -662,7 +662,7 @@ class _MainViewState extends State<_MainView> {
             style: TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14,
-              color: Colors.grey,
+              color: AppPalette.muted,
             ),
           ),
         ],
@@ -733,10 +733,10 @@ class _MainViewState extends State<_MainView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppPalette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.1),
+            color: AppPalette.shadow,
             spreadRadius: 2,
             blurRadius: 5,
             offset: const Offset(0, 2),
@@ -755,7 +755,7 @@ class _MainViewState extends State<_MainView> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.wifi_off, size: 48, color: Colors.grey.shade400),
+          Icon(Icons.wifi_off, size: 48, color: AppPalette.borderStrong),
           const SizedBox(height: 16),
           const Text(
             'Panel Disconnected',
@@ -764,7 +764,7 @@ class _MainViewState extends State<_MainView> {
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.w700,
               fontSize: 18,
-              color: Colors.black54,
+              color: AppPalette.muted,
             ),
           ),
           const SizedBox(height: 8),
@@ -775,7 +775,7 @@ class _MainViewState extends State<_MainView> {
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.w400,
               fontSize: 14,
-              color: Colors.grey.shade600,
+              color: AppPalette.muted,
             ),
           ),
         ],
@@ -790,10 +790,10 @@ class _MainViewState extends State<_MainView> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Colors.grey.shade200),
+      border: Border.all(color: AppPalette.border),
       boxShadow: [
         BoxShadow(
-          color: Colors.grey.withValues(alpha: 0.1),
+          color: AppPalette.shadow,
           spreadRadius: 2,
           blurRadius: 5,
           offset: const Offset(0, 2),
@@ -814,7 +814,7 @@ class _MainViewState extends State<_MainView> {
                   fontSize: 14,
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w600,
-                  color: Colors.black54,
+                  color: AppPalette.muted,
                 ),
               ),
               const SizedBox(height: 8),
@@ -836,7 +836,7 @@ class _MainViewState extends State<_MainView> {
       decoration: BoxDecoration(
         color: AppColors.colorAccent.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(8.0),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Text(
         viewModel.panel.siteName,
@@ -1042,7 +1042,7 @@ Widget _buildDisconnectedControlCentre() {
           Icon(
             Icons.settings_input_component_outlined,
             size: 48,
-            color: Colors.grey.shade400,
+            color: AppPalette.borderStrong,
           ),
           const SizedBox(height: 16),
           const Text(
@@ -1052,7 +1052,7 @@ Widget _buildDisconnectedControlCentre() {
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.w700,
               fontSize: 18,
-              color: Colors.black54,
+              color: AppPalette.muted,
             ),
           ),
           const SizedBox(height: 8),
@@ -1063,7 +1063,7 @@ Widget _buildDisconnectedControlCentre() {
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.w400,
               fontSize: 14,
-              color: Colors.grey,
+              color: AppPalette.muted,
             ),
           ),
         ],

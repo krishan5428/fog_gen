@@ -718,13 +718,13 @@ class _FourGMqttAudioSettingsScreenState
                   style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black87,
+                    color: AppPalette.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   "Audio No. $slotNo",
-                  style: TextStyle(fontSize: 13.sp, color: Colors.grey),
+                  style: TextStyle(fontSize: 13.sp, color: AppPalette.muted),
                 ),
                 const SizedBox(height: 24),
                 GestureDetector(
@@ -756,7 +756,7 @@ class _FourGMqttAudioSettingsScreenState
                               : Icons.folder_open_rounded,
                           color: _selectedFilePath != null
                               ? AppColors.colorPrimary
-                              : Colors.grey,
+                              : AppPalette.muted,
                           size: 22,
                         ),
                         const SizedBox(width: 12),
@@ -771,8 +771,8 @@ class _FourGMqttAudioSettingsScreenState
                                   ? FontWeight.w600
                                   : FontWeight.w400,
                               color: _selectedFilePath != null
-                                  ? Colors.black87
-                                  : Colors.grey,
+                                  ? AppPalette.ink
+                                  : AppPalette.muted,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -795,11 +795,11 @@ class _FourGMqttAudioSettingsScreenState
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: isPreviewPlaying
-                            ? Colors.red
+                            ? AppPalette.danger
                             : AppColors.colorPrimary,
                         side: BorderSide(
                           color: isPreviewPlaying
-                              ? Colors.red
+                              ? AppPalette.danger
                               : AppColors.colorPrimary,
                         ),
                         shape: RoundedRectangleBorder(
@@ -861,7 +861,7 @@ class _FourGMqttAudioSettingsScreenState
                         fontWeight: FontWeight.w600,
                         color: _selectedFilePath != null
                             ? Colors.white
-                            : Colors.grey,
+                            : AppPalette.muted,
                       ),
                     ),
                   ),
@@ -1032,7 +1032,7 @@ class _FourGMqttAudioSettingsScreenState
                                     Icons.audiotrack_rounded,
                                     color: hasFile
                                         ? AppColors.colorPrimary
-                                        : Colors.grey.shade400,
+                                        : AppPalette.borderStrong,
                                     size: 20,
                                   ),
                                 ),
@@ -1049,7 +1049,7 @@ class _FourGMqttAudioSettingsScreenState
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.black87,
+                                          color: AppPalette.ink,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -1058,8 +1058,8 @@ class _FourGMqttAudioSettingsScreenState
                                         style: TextStyle(
                                           fontSize: 11.sp,
                                           color: hasFile
-                                              ? Colors.grey.shade600
-                                              : Colors.grey.shade400,
+                                              ? AppPalette.muted
+                                              : AppPalette.borderStrong,
                                         ),
                                       ),
                                     ],

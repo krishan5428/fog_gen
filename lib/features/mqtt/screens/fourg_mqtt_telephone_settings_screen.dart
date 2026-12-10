@@ -11,6 +11,7 @@ import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:toastification/toastification.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class FourGMqttTelephoneSettingsScreen extends StatefulWidget {
   final PanelData panelData;
@@ -122,7 +123,7 @@ class _FourGMqttTelephoneSettingsScreenState
             child: const Text(
               "NOT NOW",
               style: TextStyle(
-                color: Colors.grey,
+                color: AppPalette.muted,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Montserrat',
               ),
@@ -365,7 +366,7 @@ class _FourGMqttTelephoneSettingsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
         pageName: 'Telephone Settings',
         isFilter: false,
@@ -404,14 +405,14 @@ class _FourGMqttTelephoneSettingsScreenState
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(color: Colors.grey.shade300),
+                                side: BorderSide(color: AppPalette.border),
                               ),
                             ),
                             onPressed: () => Navigator.pop(context),
                             child: const Text(
                               "CANCEL",
                               style: TextStyle(
-                                color: Colors.grey,
+                                color: AppPalette.muted,
                                 fontWeight: FontWeight.bold,
                                 fontFamily: 'Montserrat',
                               ),
@@ -470,12 +471,12 @@ class _FourGMqttTelephoneSettingsScreenState
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: AppPalette.shadow,
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
         ],
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -488,7 +489,7 @@ class _FourGMqttTelephoneSettingsScreenState
               fontWeight: FontWeight.bold,
               fontSize: 14.sp,
               fontFamily: 'Montserrat',
-              color: Colors.black87,
+              color: AppPalette.ink,
             ),
           ),
           const SizedBox(height: 12),
@@ -511,10 +512,10 @@ class _FourGMqttTelephoneSettingsScreenState
                     ),
                     hintText: '+91',
                     filled: true,
-                    fillColor: Colors.grey.shade50,
+                    fillColor: AppPalette.page,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey.shade200),
+                      borderSide: BorderSide(color: AppPalette.border),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -548,10 +549,10 @@ class _FourGMqttTelephoneSettingsScreenState
                         ? '10 digit number'
                         : '10 digit number',
                     filled: true,
-                    fillColor: Colors.grey.shade50,
+                    fillColor: AppPalette.page,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey.shade200),
+                      borderSide: BorderSide(color: AppPalette.border),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -584,10 +585,10 @@ class _FourGMqttTelephoneSettingsScreenState
                   vertical: 10,
                 ),
                 filled: true,
-                fillColor: Colors.grey.shade50,
+                fillColor: AppPalette.page,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.grey.shade200),
+                  borderSide: BorderSide(color: AppPalette.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),

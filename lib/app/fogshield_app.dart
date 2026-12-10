@@ -29,6 +29,7 @@ import '../core/data/repo_impl/vendor_repo_impl.dart';
 import '../utils/auth_helper.dart';
 import 'app_theme.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class FogShieldApp extends StatefulWidget {
   const FogShieldApp({super.key});
@@ -137,7 +138,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
           icon: const Icon(Icons.info_outline, color: AppColors.colorPrimary),
           primaryColor: AppColors.colorPrimary,
           backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
+          foregroundColor: AppPalette.ink,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           borderRadius: BorderRadius.circular(12),

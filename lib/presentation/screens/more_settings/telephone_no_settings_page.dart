@@ -164,7 +164,7 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
     return Consumer<TelephoneNoSettingsViewModel>(
       builder: (_, vm, __) {
         return Scaffold(
-          backgroundColor: Colors.grey.shade100,
+          backgroundColor: AppPalette.page,
           appBar: CustomAppBar(
             pageName: 'Telephone Numbers',
             isFilter: false,
@@ -272,7 +272,7 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
 
                     if (vm.isUpdating)
                       Container(
-                        color: Colors.black.withValues(alpha: 0.2),
+                        color: AppPalette.scrim,
                         child: const Center(child: CircularProgressIndicator()),
                       ),
                   ],
@@ -346,10 +346,10 @@ class _TelephoneRowState extends State<_TelephoneRow> {
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppPalette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black12.withValues(alpha: 0.04),
+            color: AppPalette.shadow,
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -426,7 +426,7 @@ class _TelephoneRowState extends State<_TelephoneRow> {
                         filled: true,
                         fillColor: _dropdownEnabled
                             ? AppPalette.page
-                            : Colors.grey.shade200,
+                            : AppPalette.surfaceMuted,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide.none,
@@ -444,7 +444,7 @@ class _TelephoneRowState extends State<_TelephoneRow> {
               child: Text(
                 _errorText!,
                 style: const TextStyle(
-                  color: Colors.red,
+                  color: AppPalette.danger,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),

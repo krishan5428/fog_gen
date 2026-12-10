@@ -9,6 +9,7 @@ import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/form_section.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 void showPanelIdDialog(
   BuildContext context,
@@ -57,7 +58,7 @@ void showPanelIdDialog(
                       height: 4,
                       width: 40,
                       decoration: BoxDecoration(
-                        color: Colors.grey[400],
+                        color: AppPalette.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -108,7 +109,7 @@ void showPanelIdDialog(
                         errorText!,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          color: Colors.red,
+                          color: AppPalette.danger,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),

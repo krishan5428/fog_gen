@@ -18,6 +18,7 @@ import '../widgets/contact_item.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/form_section.dart';
 import 'login.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -272,7 +273,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               child: Text(
                                 errorMessage!,
                                 style: const TextStyle(
-                                  color: Colors.red,
+                                  color: AppPalette.danger,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                 ),

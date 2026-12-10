@@ -16,6 +16,7 @@ import '../../../utils/snackbar_helper.dart';
 import '../../cubit/panel/panel_cubit.dart';
 import '../../widgets/app_bar.dart';
 import 'add_panel_view_model.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AddPanelFormScreen extends StatelessWidget {
   const AddPanelFormScreen({
@@ -235,7 +236,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
                 TextButton(
                   child: const Text(
                     "Force Disconnect",
-                    style: TextStyle(color: Colors.red),
+                    style: TextStyle(color: AppPalette.danger),
                   ),
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                 ),

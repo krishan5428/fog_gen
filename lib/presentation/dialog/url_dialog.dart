@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
 import '../widgets/open_web_page.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 void showUrlDialog(BuildContext pContext, String url, String title) {
   showDialog(
@@ -27,7 +28,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
               const SizedBox(height: 12),
               Text(
                 'Choose an action for this link:',
-                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 14, color: AppPalette.muted),
               ),
               const SizedBox(height: 20),
               Row(

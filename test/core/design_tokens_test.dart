@@ -42,6 +42,33 @@ void main() {
     );
   });
 
+  // UI-2.1 Batch B: Material shades (grey.shade300, red, black54 …) became
+  // tokens. Plain white and transparent stay allowed.
+  test('no Material Colors.* shades in lib/ outside the token files', () {
+    const allowed = {
+      'lib/app/design_tokens.dart',
+      'lib/constants/app_colors.dart',
+    };
+    final material = RegExp(r'(?<![A-Za-z])Colors\.(?!white|transparent)\w');
+    final offenders = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      final path = f.path.replaceAll(r'\', '/');
+      if (allowed.contains(path)) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i].trimLeft();
+        if (line.startsWith('//')) continue;
+        if (material.hasMatch(line)) offenders.add('$path:${i + 1}  $line');
+      }
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'use an AppPalette token (lib/app/design_tokens.dart)',
+    );
+  });
+
   test('older AppColors names point at the same tokens', () {
     expect(AppColors.brandRed, AppPalette.brand);
     expect(AppColors.pageBackground, AppPalette.page);
@@ -70,6 +97,11 @@ void main() {
       'ink on page': (AppPalette.ink, AppPalette.page),
       'muted on white': (AppPalette.muted, AppPalette.surface),
       'muted on page': (AppPalette.muted, AppPalette.page),
+      'inkSoft on white (toasts, labels)': (
+        AppPalette.inkSoft,
+        AppPalette.surface,
+      ),
+      'white on inkSoft (grey toasts)': (white, AppPalette.inkSoft),
     };
     pairs.forEach((name, pair) {
       test(name, () {

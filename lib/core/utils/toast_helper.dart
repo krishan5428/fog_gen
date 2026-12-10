@@ -142,7 +142,7 @@ class ToastHelper {
       return _Resolved(
         ToastificationType.info,
         title ?? 'Cancelled',
-        Colors.grey.shade700,
+        AppPalette.inkSoft,
         Icons.close,
       );
     }
@@ -150,7 +150,7 @@ class ToastHelper {
       return _Resolved(
         ToastificationType.info,
         title ?? 'Disconnected',
-        Colors.grey.shade700,
+        AppPalette.inkSoft,
         Icons.link_off,
       );
     }

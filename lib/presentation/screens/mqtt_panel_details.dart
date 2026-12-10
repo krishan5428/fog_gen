@@ -423,7 +423,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                   fontFamily: 'Montserrat',
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w900,
-                  color: Colors.black87,
+                  color: AppPalette.ink,
                 ),
               ),
               const SizedBox(height: 4),
@@ -433,7 +433,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                   fontFamily: 'Montserrat',
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
-                  color: Colors.grey,
+                  color: AppPalette.muted,
                 ),
               ),
               const SizedBox(height: 20),
@@ -448,7 +448,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                 decoration: BoxDecoration(
                   color: AppPalette.surfaceMuted,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300, width: 1.2),
+                  border: Border.all(color: AppPalette.border, width: 1.2),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -459,12 +459,12 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                         fontFamily: 'Montserrat',
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w900,
-                        color: Colors.grey.shade600,
+                        color: AppPalette.muted,
                       ),
                     ),
                     Icon(
                       Icons.lock_outline,
-                      color: Colors.grey.shade400,
+                      color: AppPalette.borderStrong,
                       size: 16,
                     ),
                   ],
@@ -479,7 +479,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                   fontFamily: 'Montserrat',
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w800,
-                  color: Colors.black54,
+                  color: AppPalette.muted,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -525,7 +525,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                   fontFamily: 'Montserrat',
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w800,
-                  color: Colors.black54,
+                  color: AppPalette.muted,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -582,13 +582,13 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: UserData.isFactoryWorkerRole(_userRole)
-                        ? Colors.blue
-                        : Colors.red,
+                        ? AppPalette.ink
+                        : AppPalette.danger,
                     elevation: 0,
                     side: BorderSide(
                       color: UserData.isFactoryWorkerRole(_userRole)
-                          ? Colors.blue
-                          : Colors.red,
+                          ? AppPalette.ink
+                          : AppPalette.danger,
                       width: 1.0,
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -641,7 +641,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
         fontFamily: 'Montserrat',
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
-        color: readOnly ? Colors.grey.shade600 : Colors.black87,
+        color: readOnly ? AppPalette.muted : AppPalette.ink,
       ),
       decoration: InputDecoration(
         labelText: label,
@@ -649,14 +649,14 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
         filled: true,
         fillColor: readOnly ? AppPalette.surfaceMuted : Colors.white,
         labelStyle: TextStyle(
-          color: readOnly ? Colors.grey.shade400 : Colors.grey,
+          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
           fontFamily: 'Montserrat',
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
         ),
         prefixIcon: Icon(
           icon,
-          color: readOnly ? Colors.grey.shade400 : Colors.grey.shade600,
+          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
           size: 20,
         ),
         contentPadding: const EdgeInsets.symmetric(
@@ -665,16 +665,16 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+          borderSide: BorderSide(color: AppPalette.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+          borderSide: BorderSide(color: AppPalette.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? Colors.grey.shade300 : AppColors.colorPrimary,
+            color: readOnly ? AppPalette.border : AppColors.colorPrimary,
             width: readOnly ? 1 : 1.5,
           ),
         ),

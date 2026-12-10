@@ -401,7 +401,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 16.sp,
-              color: Colors.black87,
+              color: AppPalette.ink,
             ),
           ),
           content: Text(
@@ -409,7 +409,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
             style: TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14.sp,
-              color: Colors.black54,
+              color: AppPalette.muted,
             ),
           ),
           actions: [
@@ -418,7 +418,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               child: const Text(
                 "CANCEL",
                 style: TextStyle(
-                  color: Colors.grey,
+                  color: AppPalette.muted,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
                 ),
@@ -460,7 +460,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 16.sp,
-              color: Colors.black87,
+              color: AppPalette.ink,
             ),
           ),
           content: Text(
@@ -468,7 +468,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
             style: TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14.sp,
-              color: Colors.black54,
+              color: AppPalette.muted,
             ),
           ),
           actions: [
@@ -477,7 +477,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               child: const Text(
                 "CANCEL",
                 style: TextStyle(
-                  color: Colors.grey,
+                  color: AppPalette.muted,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
                 ),
@@ -1027,7 +1027,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
     } else if (lowerMsg.contains("disconnect")) {
       toastType = ToastificationType.info;
       toastTitle = "Disconnected";
-      toastColor = Colors.grey.shade700;
+      toastColor = AppPalette.inkSoft;
       toastIcon = Icons.link_off;
     } else if (lowerMsg.contains("reset")) {
       toastType = ToastificationType.success;
@@ -1147,7 +1147,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
+                      color: AppPalette.shadowStrong,
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -1164,7 +1164,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                           width: 44,
                           height: 44,
                           decoration: const BoxDecoration(
-                            color: Colors.black,
+                            color: AppPalette.ink,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -1194,7 +1194,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                   fontFamily: 'Montserrat',
                                   fontSize: 10.5.sp,
                                   fontWeight: FontWeight.w500,
-                                  color: Colors.white70,
+                                  color: AppPalette.onInkMuted,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -1408,7 +1408,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey.shade600,
+                            color: AppPalette.muted,
                           ),
                         ),
                       ],
@@ -1440,7 +1440,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                     style: TextStyle(
                                       fontSize: 9.5.sp,
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.grey.shade500,
+                                      color: AppPalette.muted,
                                       letterSpacing: 0.5,
                                     ),
                                     maxLines: 1,
@@ -1453,7 +1453,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                     Icon(
                                       Icons.sensors,
                                       size: 11.5,
-                                      color: Colors.grey.shade600,
+                                      color: AppPalette.muted,
                                     ),
                                     const SizedBox(width: 3),
                                     Text(
@@ -1461,7 +1461,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                       style: TextStyle(
                                         fontSize: 9.5.sp,
                                         fontWeight: FontWeight.w800,
-                                        color: Colors.grey.shade600,
+                                        color: AppPalette.muted,
                                         fontFamily: 'Montserrat',
                                       ),
                                     ),
@@ -1502,7 +1502,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                               style: TextStyle(
                                 fontSize: 9.5.sp,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.grey.shade500,
+                                color: AppPalette.muted,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -1542,7 +1542,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                                         mainsStatus == "MAINS ON"
                                             ? Icons.power
                                             : Icons.battery_alert,
-                                        color: Colors.black.withValues(
+                                        color: AppPalette.ink.withValues(
                                           alpha: 0.18,
                                         ),
                                         size: 30,
@@ -1600,7 +1600,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                             style: TextStyle(
                               fontSize: 16.sp,
                               fontWeight: FontWeight.bold,
-                              color: Colors.black,
+                              color: AppPalette.ink,
                             ),
                           ),
                         ],
@@ -1647,7 +1647,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.bold,
-                            color: Colors.black,
+                            color: AppPalette.ink,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -1968,7 +1968,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey.shade600,
+                            color: AppPalette.muted,
                           ),
                         ),
                       ],
@@ -2002,7 +2002,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                           "Unable to establish connection with the device.",
                           style: TextStyle(
                             fontSize: 13.sp,
-                            color: Colors.grey.shade600,
+                            color: AppPalette.muted,
                           ),
                         ),
                       ],
@@ -2023,7 +2023,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
       borderRadius: BorderRadius.circular(20),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 0.03),
+          color: AppPalette.shadow,
           blurRadius: 8,
           offset: const Offset(0, 3),
         ),
@@ -2049,7 +2049,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
   //           borderRadius: BorderRadius.circular(3),
   //           boxShadow: [
   //             BoxShadow(
-  //               color: Colors.black.withValues(alpha: 0.08),
+  //               color: AppPalette.shadow,
   //               offset: const Offset(0, 2),
   //               blurRadius: 4,
   //             ),
@@ -2088,7 +2088,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                 borderRadius: BorderRadius.circular(3),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: AppPalette.shadow,
                     offset: const Offset(0, 2),
                     blurRadius: 4,
                   ),
@@ -2145,7 +2145,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: AppPalette.ink,
                 height: 1.2,
               ),
             ),

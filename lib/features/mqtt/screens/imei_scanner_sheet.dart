@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 /// Ensures camera access, then opens the IMEI barcode scanner bottom sheet.
 ///
@@ -74,7 +75,7 @@ Future<void> _showPermissionDeniedDialog(BuildContext context) {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          child: const Text('Cancel', style: TextStyle(color: AppPalette.muted)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -211,7 +212,7 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.6,
       decoration: const BoxDecoration(
-        color: Colors.black,
+        color: AppPalette.media,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(cornerRadius),
           topRight: Radius.circular(cornerRadius),
@@ -249,7 +250,7 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
                                   ? Icons.flashlight_on
                                   : Icons.flashlight_off,
                               color: torchOn
-                                  ? Colors.yellowAccent
+                                  ? AppPalette.warningTint
                                   : Colors.white,
                             ),
                             onPressed: () {
@@ -286,7 +287,7 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
                       ),
                       if (_recovering)
                         Container(
-                          color: Colors.black54,
+                          color: AppPalette.muted,
                           child: const Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -311,7 +312,7 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
             padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Text(
               "Point camera at the IMEI barcode on the device.\nPlease keep the scanner 8 cm to 12 cm away from the barcode.",
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: AppPalette.onInkMuted, fontSize: 13),
               textAlign: TextAlign.center,
             ),
           ),
@@ -337,7 +338,7 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
               detail == null || detail.isEmpty
                   ? 'Camera could not be started.\nPlease close and try again, or type the IMEI manually.'
                   : detail,
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              style: const TextStyle(color: AppPalette.onInkMuted, fontSize: 13),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

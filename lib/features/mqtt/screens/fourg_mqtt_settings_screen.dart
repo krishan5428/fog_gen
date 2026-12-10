@@ -105,7 +105,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
         pageName: 'Device Settings',
         isFilter: false,
@@ -215,7 +215,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppPalette.page,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -237,7 +237,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     height: 5,
                     width: 45,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: AppPalette.border,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -354,7 +354,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppPalette.page,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -376,7 +376,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     height: 5,
                     width: 45,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: AppPalette.border,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -503,7 +503,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         fontFamily: 'Montserrat',
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
-        color: readOnly ? Colors.grey.shade600 : Colors.black87,
+        color: readOnly ? AppPalette.muted : AppPalette.ink,
       ),
       inputFormatters: isNumber && !readOnly
           ? [
@@ -518,7 +518,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         filled: true,
         fillColor: readOnly ? AppPalette.surfaceMuted : Colors.white,
         labelStyle: TextStyle(
-          color: readOnly ? Colors.grey.shade400 : Colors.grey,
+          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
           fontFamily: 'Montserrat',
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
@@ -526,7 +526,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         prefixIcon: icon != null
             ? Icon(
                 icon,
-                color: readOnly ? Colors.grey.shade400 : Colors.grey.shade600,
+                color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
                 size: 20,
               )
             : null,
@@ -536,20 +536,20 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+          borderSide: BorderSide(color: AppPalette.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+          borderSide: BorderSide(color: AppPalette.border, width: 1),
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+          borderSide: BorderSide(color: AppPalette.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? Colors.grey.shade300 : AppColors.colorPrimary,
+            color: readOnly ? AppPalette.border : AppColors.colorPrimary,
             width: readOnly ? 1 : 1.5,
           ),
         ),
@@ -580,10 +580,10 @@ class _GridBox extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: AppPalette.border),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
+              color: AppPalette.shadow,
               blurRadius: 14,
               offset: const Offset(0, 6),
             ),
@@ -603,7 +603,7 @@ class _GridBox extends StatelessWidget {
                   fontSize: 14.sp,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
-                  color: Colors.black87,
+                  color: AppPalette.ink,
                 ),
               ),
             ],

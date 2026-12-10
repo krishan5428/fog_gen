@@ -10,6 +10,7 @@ import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../screens/login.dart';
 import '../widgets/custom_text_field.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class ChangeEmailAddressBottomSheet extends StatefulWidget {
   final String userId;
@@ -90,7 +91,7 @@ class _ChangeEmailAddressBottomSheetState
               height: spacingBwtView / 2.5,
               margin: EdgeInsets.only(bottom: spacingBwtView * 2),
               decoration: BoxDecoration(
-                color: Colors.grey[400],
+                color: AppPalette.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

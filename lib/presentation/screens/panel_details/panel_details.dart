@@ -233,7 +233,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
                   fontFamily: 'Montserrat',
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w900,
-                  color: Colors.black87,
+                  color: AppPalette.ink,
                 ),
               ),
               const SizedBox(height: 4),
@@ -243,7 +243,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
                   fontFamily: 'Montserrat',
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
-                  color: Colors.grey,
+                  color: AppPalette.muted,
                 ),
               ),
               const SizedBox(height: 20),
@@ -360,7 +360,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
               _outlinedButton(
                 text: "DELETE DEVICE",
                 icon: Icons.delete,
-                color: Colors.red,
+                color: AppPalette.danger,
                 onPressed: () => vm.initiateDeletePanel(context),
               ),
               const SizedBox(height: 16),
@@ -378,7 +378,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
       decoration: BoxDecoration(
         color: AppPalette.surfaceMuted,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300, width: 1.2),
+        border: Border.all(color: AppPalette.border, width: 1.2),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -390,11 +390,11 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
                 fontFamily: 'Montserrat',
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w900,
-                color: Colors.grey.shade600,
+                color: AppPalette.muted,
               ),
             ),
           ),
-          Icon(Icons.lock_outline, color: Colors.grey.shade400, size: 16),
+          Icon(Icons.lock_outline, color: AppPalette.borderStrong, size: 16),
         ],
       ),
     );
@@ -407,7 +407,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
         fontFamily: 'Montserrat',
         fontSize: 11.sp,
         fontWeight: FontWeight.w800,
-        color: Colors.black54,
+        color: AppPalette.muted,
         letterSpacing: 0.5,
       ),
     );
@@ -469,8 +469,8 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
         color: readOnly && onEdit == null
-            ? Colors.grey.shade600
-            : Colors.black87,
+            ? AppPalette.muted
+            : AppPalette.ink,
       ),
       decoration: InputDecoration(
         labelText: label,
@@ -480,14 +480,14 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
             ? AppPalette.surfaceMuted
             : Colors.white,
         labelStyle: TextStyle(
-          color: readOnly ? Colors.grey.shade400 : Colors.grey,
+          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
           fontFamily: 'Montserrat',
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
         ),
         prefixIcon: Icon(
           icon,
-          color: readOnly ? Colors.grey.shade400 : Colors.grey.shade600,
+          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
           size: 20,
         ),
         suffixIcon: onEdit == null
@@ -505,16 +505,16 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+          borderSide: BorderSide(color: AppPalette.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+          borderSide: BorderSide(color: AppPalette.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? Colors.grey.shade300 : AppColors.colorPrimary,
+            color: readOnly ? AppPalette.border : AppColors.colorPrimary,
             width: readOnly ? 1 : 1.5,
           ),
         ),

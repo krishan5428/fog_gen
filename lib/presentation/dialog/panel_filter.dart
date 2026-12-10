@@ -1,6 +1,7 @@
 import 'package:fog_gen_new/constants/app_colors.dart';
 import 'package:fog_gen_new/presentation/widgets/custom_button.dart';
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class PanelFilterDialog extends StatefulWidget {
   final String initialFilter;
@@ -81,7 +82,7 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
         style: const TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 14,
-          color: Colors.black,
+          color: AppPalette.ink,
         ),
       ),
     );

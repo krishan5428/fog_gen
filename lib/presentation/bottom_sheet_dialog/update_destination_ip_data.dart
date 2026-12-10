@@ -10,6 +10,7 @@ import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 void showDestinationIPUpdateData(
   BuildContext context,
@@ -92,7 +93,7 @@ void showDestinationIPUpdateData(
                       height: 4,
                       width: 40,
                       decoration: BoxDecoration(
-                        color: Colors.grey[400],
+                        color: AppPalette.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -163,7 +164,7 @@ void showDestinationIPUpdateData(
                               child: Text(
                                 e,
                                 style: const TextStyle(
-                                  color: Colors.red,
+                                  color: AppPalette.danger,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                 ),

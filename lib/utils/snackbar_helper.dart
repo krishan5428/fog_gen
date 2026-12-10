@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class SnackBarHelper {
   static void showSnackBar(BuildContext context, String message) {
@@ -46,7 +47,7 @@ class SnackBarHelper {
                   borderRadius: BorderRadius.circular(8),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
+                      color: AppPalette.shadowStrong,
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),

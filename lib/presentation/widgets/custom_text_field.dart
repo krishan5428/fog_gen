@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../constants/app_colors.dart';
 import '../../utils/responsive.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class CustomTextField extends StatelessWidget {
   final String hintText;
@@ -44,7 +45,7 @@ class CustomTextField extends StatelessWidget {
       maxLength: maxLength,
       style: TextStyle(
         fontSize: fontSize,
-        color: enabled ? Colors.black : Colors.grey,
+        color: enabled ? AppPalette.ink : AppPalette.muted,
       ),
       keyboardType: isNumber
           ? const TextInputType.numberWithOptions(decimal: true)
@@ -65,7 +66,7 @@ class CustomTextField extends StatelessWidget {
         filled: true,
         fillColor: enabled
             ? Colors.white
-            : Colors.grey.shade100, // Visual feedback for disabled state
+            : AppPalette.surfaceMuted, // Visual feedback for disabled state
         focusedBorder: const OutlineInputBorder(
           borderSide: BorderSide(color: AppColors.colorPrimary, width: 1.5),
         ),

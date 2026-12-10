@@ -12,6 +12,7 @@ import '../../utils/app_info.dart';
 import '../cubit/user/user_cubit.dart';
 import 'login.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -133,7 +134,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     return SafeArea(
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: AppPalette.media,
         body: Stack(
           children: [
             if (_controller.value.isInitialized)
@@ -185,7 +186,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 10,
-                      color: Colors.white70,
+                      color: AppPalette.onInkMuted,
                     ),
                   ),
                   Text(

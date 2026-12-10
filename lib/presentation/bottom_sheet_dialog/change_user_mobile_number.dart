@@ -12,6 +12,7 @@ import '../screens/login.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 
 class ChangeUserMobileBottomSheet extends StatefulWidget {
   final String userId;
@@ -101,7 +102,7 @@ class _ChangeUserMobileBottomSheetState
               height: spacingBwtView / 2.5,
               margin: EdgeInsets.only(bottom: spacingBwtView * 2),
               decoration: BoxDecoration(
-                color: Colors.grey[400],
+                color: AppPalette.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
