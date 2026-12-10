@@ -9,7 +9,6 @@ import 'package:fog_gen_new/presentation/screens/about_us.dart';
 import 'package:fog_gen_new/presentation/screens/add_number_solitare.dart';
 import 'package:fog_gen_new/presentation/screens/add_panel/add_ip_gprs_panel.dart';
 import 'package:fog_gen_new/presentation/screens/add_vendor.dart';
-import 'package:fog_gen_new/presentation/screens/edit_panel.dart';
 import 'package:fog_gen_new/presentation/screens/login.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/presentation/screens/main/main_screen.dart';
@@ -53,7 +52,6 @@ void main() {
     'G4 device details': () => MqttPanelDetailsScreen(
       panelData: testPanel(imei: '861919084418721', type: '4GCOM'),
     ),
-    'Edit panel': () => EditPanelScreen(panelData: testPanel()),
     'More settings': () => MoreSettingsScreen(panelData: testPanel()),
     'Telephone numbers': () => TelephoneNoSettingsPage(panelData: testPanel()),
     'Add number (Solitare)': () =>
