@@ -103,16 +103,57 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_tbl_fogshield_zone_map
     CREATE INDEX IX_tbl_fogshield_zone_map_panel ON dbo.tbl_fogshield_zone_map (panel_id, usr_id);
 
 GO
--- tbl_fogshield_event_map (raw_code → custom_name), tbl_fogshield_users and
--- tbl_fogshield_device_tokens are left as they are: not used in this phase.
+------------------------------------------------------------------------------
+-- tbl_fogshield_users — customer accounts + vendor columns
+------------------------------------------------------------------------------
+IF OBJECT_ID('dbo.tbl_fogshield_users', 'U') IS NULL
+    CREATE TABLE dbo.tbl_fogshield_users (
+        usr_id         INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_tbl_fogshield_users PRIMARY KEY,
+        name           VARCHAR(100) NULL,
+        email          VARCHAR(150) NULL,
+        mobile         VARCHAR(30)  NOT NULL,
+        password       VARCHAR(255) NOT NULL,
+        status         VARCHAR(20)  NOT NULL CONSTRAINT DF_tbl_fogshield_users_status DEFAULT 'ACTIVE',
+        dev_info       VARCHAR(255) NULL,
+        enrolled_on    DATETIME     NULL,
+        c_on           DATETIME     NULL,
+        vendor_name    VARCHAR(150) NULL,
+        vendor_email   VARCHAR(150) NULL,
+        vendor_mob_no  VARCHAR(30)  NULL,
+        vendor_address VARCHAR(255) NULL
+    );
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_tbl_fogshield_users_mobile')
+    CREATE INDEX IX_tbl_fogshield_users_mobile ON dbo.tbl_fogshield_users (mobile);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_tbl_fogshield_users_email')
+    CREATE INDEX IX_tbl_fogshield_users_email  ON dbo.tbl_fogshield_users (email);
 GO
 
--- Check: the columns the PHP needs must all be listed (expect 6 rows).
+------------------------------------------------------------------------------
+-- tbl_fogshield_device_tokens — per-user FCM push tokens (multi-device)
+------------------------------------------------------------------------------
+IF OBJECT_ID('dbo.tbl_fogshield_device_tokens', 'U') IS NULL
+    CREATE TABLE dbo.tbl_fogshield_device_tokens (
+        id           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_tbl_fogshield_device_tokens PRIMARY KEY,
+        user_id      INT          NOT NULL,
+        device_token VARCHAR(512) NOT NULL,
+        c_on         DATETIME     NOT NULL CONSTRAINT DF_tbl_fogshield_device_tokens_c_on DEFAULT GETDATE()
+    );
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_tbl_fogshield_device_tokens_user')
+    CREATE INDEX IX_tbl_fogshield_device_tokens_user  ON dbo.tbl_fogshield_device_tokens (user_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_tbl_fogshield_device_tokens_token')
+    CREATE INDEX IX_tbl_fogshield_device_tokens_token ON dbo.tbl_fogshield_device_tokens (device_token);
+GO
+
+-- Check: the columns the PHP needs must all be listed.
 SELECT t.name AS table_name, c.name AS column_name, ty.name AS type, c.max_length
 FROM sys.columns c
 JOIN sys.tables t ON t.object_id = c.object_id
 JOIN sys.types ty ON ty.user_type_id = c.user_type_id
-WHERE (t.name = 'tbl_panel_fogshield'    AND c.name IN ('panel_imei', 'status', 'last_login_at'))
-   OR (t.name = 'tbl_fogshield_logs'     AND c.name = 'panel_id')
-   OR (t.name = 'tbl_fogshield_zone_map' AND c.name IN ('panel_id', 'fog'))
+WHERE (t.name = 'tbl_panel_fogshield'         AND c.name IN ('panel_imei', 'status', 'last_login_at'))
+   OR (t.name = 'tbl_fogshield_logs'          AND c.name = 'panel_id')
+   OR (t.name = 'tbl_fogshield_zone_map'      AND c.name IN ('panel_id', 'fog'))
+   OR (t.name = 'tbl_fogshield_users'         AND c.name IN ('usr_id', 'mobile', 'password', 'status'))
+   OR (t.name = 'tbl_fogshield_device_tokens' AND c.name IN ('user_id', 'device_token', 'c_on'))
 ORDER BY t.name, c.name;
