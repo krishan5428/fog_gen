@@ -45,7 +45,7 @@ class PanelListUI extends StatefulWidget {
   State<PanelListUI> createState() => _PanelListUIState();
 }
 
-class _PanelListUIState extends State<PanelListUI> {
+class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
   Completer<void>? _refreshCompleter;
   bool _isSwipeRefreshing = false;
 
@@ -59,10 +59,16 @@ class _PanelListUIState extends State<PanelListUI> {
   /// The server says this user has no vendor yet (they skipped that step).
   bool _needsVendor = false;
 
+  /// Newest alert per panel account number, for the cards' "Last alert".
+  Map<String, AlertItem> _lastAlerts = const {};
+
   @override
   void initState() {
     super.initState();
     PushTap.changes.addListener(_openTappedPush);
+    WidgetsBinding.instance.addObserver(this);
+    AlertInbox.changes.addListener(_loadAlerts);
+    unawaited(_loadAlerts());
     unawaited(_checkVendor());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // This uses the global PanelCubit found via context
@@ -73,7 +79,20 @@ class _PanelListUIState extends State<PanelListUI> {
   @override
   void dispose() {
     PushTap.changes.removeListener(_openTappedPush);
+    WidgetsBinding.instance.removeObserver(this);
+    AlertInbox.changes.removeListener(_loadAlerts);
     super.dispose();
+  }
+
+  // Pushes saved by the background handler while the app was away.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_loadAlerts());
+  }
+
+  Future<void> _loadAlerts() async {
+    final latest = AlertInbox.latestByPanel(await AlertInbox.list());
+    if (mounted) setState(() => _lastAlerts = latest);
   }
 
   /// Shows the "Add your vendor" banner only when the server confirms there
@@ -155,7 +174,9 @@ class _PanelListUIState extends State<PanelListUI> {
           isFilter: false,
           isDash: true,
           extraActions: [
-            _NotificationBell(panels: viewModel.filteredPanelList),
+            // Every panel, so a tapped alert finds its panel whatever chip
+            // is selected.
+            _NotificationBell(panels: viewModel.allPanels),
           ],
         ),
         // Always reachable, whatever the list length; white to the bottom.
@@ -259,8 +280,8 @@ class _PanelListUIState extends State<PanelListUI> {
       );
     }
 
-    // 2. Handle Empty List
-    if (vm.filteredPanelList.isEmpty) {
+    // 2. No panels at all
+    if (vm.allPanels.isEmpty) {
       return StateView.empty(
         icon: Icons.shield_outlined,
         title: 'No panels yet',
@@ -270,22 +291,103 @@ class _PanelListUIState extends State<PanelListUI> {
       );
     }
 
-    // 3. Handle Main Content
-    return RefreshIndicator(
-      onRefresh: _onRefresh,
-      color: AppPalette.ink,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        children: [
-          ...vm.filteredPanelList.map((panel) => PanelCard(panelData: panel)),
-        ],
-      ),
+    final sites = vm.sites;
+    return Column(
+      children: [
+        if (sites.length > 1)
+          _SiteChips(
+            sites: sites,
+            selected: vm.siteFilter,
+            onSelected: vm.setSite,
+          ),
+        Expanded(
+          // 3. A filter hides every panel
+          child: vm.filteredPanelList.isEmpty
+              ? StateView.empty(
+                  title: 'No panels here',
+                  message: 'No panel matches this filter.',
+                  actionLabel: 'Show all',
+                  onAction: vm.clearFilters,
+                  onRefresh: _onRefresh,
+                )
+              // 4. The list
+              : RefreshIndicator(
+                  onRefresh: _onRefresh,
+                  color: AppPalette.ink,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    children: [
+                      for (final panel in vm.filteredPanelList)
+                        PanelCard(
+                          panelData: panel,
+                          lastAlert: _lastAlerts[panel.pnlAccNo.trim()],
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
 
   void _showPanelTypeDialog(BuildContext context) {
     showDialog(context: context, builder: (_) => const PanelTypeDialog());
+  }
+}
+
+/// Site chips above the list (only when the user has 2+ sites): "All"
+/// plus one per site. Scrolls sideways when there are many.
+class _SiteChips extends StatelessWidget {
+  const _SiteChips({
+    required this.sites,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<String> sites;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String label, String? value) {
+      final on = selected == value;
+      return Padding(
+        padding: const EdgeInsets.only(right: AppSpacing.sm),
+        child: ChoiceChip(
+          label: Text(label),
+          selected: on,
+          showCheckmark: false,
+          onSelected: (_) => onSelected(value),
+          labelStyle: TextStyle(
+            fontFamily: 'Montserrat',
+            fontSize: 13,
+            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+            color: on ? Colors.white : AppPalette.inkSoft,
+          ),
+          backgroundColor: AppPalette.surface,
+          selectedColor: AppPalette.ink,
+          side: BorderSide(
+            color: on ? AppPalette.ink : AppPalette.borderStrong,
+          ),
+          shape: const StadiumBorder(),
+        ),
+      );
+    }
+
+    return SizedBox(
+      key: const ValueKey('site-chips'),
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+        children: [
+          chip('All', null),
+          for (final site in sites) chip(site, site),
+        ],
+      ),
+    );
   }
 }
 

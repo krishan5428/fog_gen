@@ -11,6 +11,9 @@ import 'package:fog_gen_new/core/logging/app_logger.dart';
 class PanelListViewModel extends ChangeNotifier {
   // State Variables
   String currentFilterType = 'ALL';
+
+  /// Site chip on Home; null = all sites.
+  String? siteFilter;
   int? userId;
   List<PanelData> _allPanels = [];
   List<PanelData> filteredPanelList = [];
@@ -18,6 +21,12 @@ class PanelListViewModel extends ChangeNotifier {
 
   /// Every panel of the user, whatever the filter.
   List<PanelData> get allPanels => List.unmodifiable(_allPanels);
+
+  /// Site names for the Home chips (sorted, no blanks).
+  List<String> get sites => _extractSiteNames(_allPanels);
+
+  /// A filter hides some panels.
+  bool get isFiltered => siteFilter != null || currentFilterType != 'ALL';
 
   // -- Initialization Logic --
 
@@ -73,14 +82,29 @@ class PanelListViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setSite(String? site) {
+    siteFilter = site;
+    _applyFilterInternal();
+    notifyListeners();
+  }
+
+  /// Back to every panel (site chip and type filter).
+  void clearFilters() {
+    siteFilter = null;
+    currentFilterType = 'ALL';
+    _applyFilterInternal();
+    notifyListeners();
+  }
+
   void _applyFilterInternal() {
-    if (currentFilterType == 'ALL') {
-      filteredPanelList = List.from(_allPanels);
-    } else {
-      filteredPanelList = _allPanels.where((panel) {
-        return panel.panelType.toUpperCase() == currentFilterType.toUpperCase();
-      }).toList();
-    }
+    // A site that's gone (panel deleted/renamed) no longer filters.
+    if (siteFilter != null && !sites.contains(siteFilter)) siteFilter = null;
+    final type = currentFilterType.toUpperCase();
+    filteredPanelList = _allPanels.where((panel) {
+      final typeOk = type == 'ALL' || panel.panelType.toUpperCase() == type;
+      final siteOk = siteFilter == null || panel.siteName.trim() == siteFilter;
+      return typeOk && siteOk;
+    }).toList();
   }
 
   List<String> _extractSiteNames(List<PanelData> panels) {

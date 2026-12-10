@@ -138,6 +138,19 @@ class AlertInbox {
     }
   }
 
+  /// Newest alert per panel account number (alerts without a panel are
+  /// left out). Used for the "Last alert" line on Home cards.
+  static Map<String, AlertItem> latestByPanel(Iterable<AlertItem> items) {
+    final latest = <String, AlertItem>{};
+    for (final item in items) {
+      final id = item.panelId.trim();
+      if (id.isEmpty) continue;
+      final seen = latest[id];
+      if (seen == null || item.time.isAfter(seen.time)) latest[id] = item;
+    }
+    return latest;
+  }
+
   static Future<int> unreadCount({int? userId}) async =>
       (await list(userId: userId)).where((e) => !e.isRead).length;
 

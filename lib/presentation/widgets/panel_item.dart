@@ -23,11 +23,25 @@ import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../screens/panel_details/panel_details.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
+import 'package:fog_gen_new/core/utils/time_ago.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class PanelCard extends StatelessWidget {
   final PanelData panelData;
-  const PanelCard({super.key, required this.panelData});
+
+  /// Newest alert received on this phone for this panel, if any.
+  final AlertItem? lastAlert;
+
+  /// Clock for the "Last alert" time (tests pass a fixed one).
+  final DateTime? now;
+
+  const PanelCard({
+    super.key,
+    required this.panelData,
+    this.lastAlert,
+    this.now,
+  });
 
   bool get isGsmDialerPanel {
     final name = panelData.panelName.trim().toUpperCase();
@@ -42,25 +56,11 @@ class PanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontSize = Responsive.fontSize(context);
-    final spacing = Responsive.spacingBwtView(context);
     final smallTextSize = Responsive.smallTextSize(context);
-    AppLogger.d("PanelCard → Loaded panel: ${panelData.panelName}");
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: AppPalette.shadow,
-            blurRadius: 14,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -128,12 +128,10 @@ class PanelCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-
-            if (_isFourG)
-              _buildFourGPanelButtons(context, smallTextSize * 0.9, spacing)
-            else
-              _buildNormalPanelButtons(context, smallTextSize * 0.9, spacing),
+            const SizedBox(height: 10),
+            _LastAlertLine(alert: lastAlert, now: now),
+            const SizedBox(height: 14),
+            _buildButtons(context),
           ],
         ),
       ),
@@ -141,14 +139,11 @@ class PanelCard extends StatelessWidget {
   }
 
   // ---------------------------------------------------------------------------
-  // NORMAL PANELS → Alarm Reset, Trigger Fogger, Sounder Off, Connect
+  // Same on every card: ALARM RESET | TRIGGER FOGGER, SOUNDER OFF | CONNECT.
+  // CONNECT opens the control screen (IP/SR1) or the G4 dashboard (MQTT).
   // ---------------------------------------------------------------------------
 
-  Widget _buildNormalPanelButtons(
-    BuildContext context,
-    double textSize,
-    double spacing,
-  ) {
+  Widget _buildButtons(BuildContext context) {
     return Column(
       children: [
         Row(
@@ -184,63 +179,9 @@ class PanelCard extends StatelessWidget {
             Expanded(
               child: _ActionButton(
                 text: 'CONNECT',
-                onPressed: () => onExtendedButtonClicked(context, panelData),
-                tone: _Tone.connect,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // G4 (4GCOM) PANELS → Alarm Reset (O2), Trigger Fogger (O1), Sounder Off (O3), Connect
-  // ---------------------------------------------------------------------------
-
-  Widget _buildFourGPanelButtons(
-    BuildContext context,
-    double textSize,
-    double spacing,
-  ) {
-    // Same order as the IP card: ALARM RESET | TRIGGER FOGGER,
-    // SOUNDER OFF | CONNECT.
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _ActionButton(
-                text: 'ALARM RESET',
-                onPressed: () => onAlarmReset(context),
-                tone: _Tone.reset,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _ActionButton(
-                text: 'TRIGGER FOGGER',
-                onPressed: () => onTriggerFogger(context),
-                tone: _Tone.fog,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _ActionButton(
-                text: 'SOUNDER OFF',
-                onPressed: () => onSounderOff(context),
-                tone: _Tone.sounder,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _ActionButton(
-                text: 'CONNECT',
-                onPressed: () => _openFourGDashboard(context),
+                onPressed: () => _isFourG
+                    ? _openFourGDashboard(context)
+                    : onExtendedButtonClicked(context, panelData),
                 tone: _Tone.connect,
               ),
             ),
@@ -756,6 +697,55 @@ class PanelCard extends StatelessWidget {
 }
 
 enum _Tone { reset, fog, sounder, connect }
+
+/// "Last alert · 2 h ago · Fogger triggered" under the panel name; a small
+/// brand dot while it's unread. "No alerts yet" when this phone has none.
+class _LastAlertLine extends StatelessWidget {
+  const _LastAlertLine({required this.alert, this.now});
+
+  final AlertItem? alert;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(
+      fontFamily: 'Montserrat',
+      fontSize: 12,
+      color: AppPalette.muted,
+    );
+    final a = alert;
+    if (a == null) return const Text('No alerts yet', style: style);
+    final what = a.body.trim().isNotEmpty ? a.body.trim() : a.title.trim();
+    return Row(
+      children: [
+        if (!a.isRead) ...[
+          Container(
+            key: const ValueKey('unread-dot'),
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: AppPalette.brand,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+        Expanded(
+          child: Text(
+            'Last alert · ${timeAgo(a.time, now: now)}'
+            '${what.isEmpty ? '' : ' · $what'}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style.copyWith(
+              color: a.isRead ? AppPalette.muted : AppPalette.ink,
+              fontWeight: a.isRead ? FontWeight.w400 : FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// Card action: text only, same size everywhere, each with its own colour.
 /// TRIGGER FOGGER is the solid brand-red main action; the others are neutral.

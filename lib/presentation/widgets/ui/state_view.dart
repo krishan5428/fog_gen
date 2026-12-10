@@ -15,7 +15,9 @@ class StateView extends StatelessWidget {
       title = null,
       icon = null,
       onRetry = null,
-      onRefresh = null;
+      onRefresh = null,
+      actionLabel = null,
+      onAction = null;
 
   const StateView.empty({
     super.key,
@@ -23,6 +25,8 @@ class StateView extends StatelessWidget {
     this.message,
     this.icon,
     this.onRefresh,
+    this.actionLabel,
+    this.onAction,
   }) : _kind = _StateKind.empty,
        onRetry = null;
 
@@ -33,7 +37,9 @@ class StateView extends StatelessWidget {
     required VoidCallback this.onRetry,
     this.onRefresh,
   }) : _kind = _StateKind.error,
-       icon = Icons.error_outline;
+       icon = Icons.error_outline,
+       actionLabel = null,
+       onAction = null;
 
   final _StateKind _kind;
   final String? title;
@@ -41,6 +47,10 @@ class StateView extends StatelessWidget {
   final IconData? icon;
   final VoidCallback? onRetry;
   final Future<void> Function()? onRefresh;
+
+  /// Optional button on an empty view (e.g. "Show all" to clear a filter).
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +121,14 @@ class StateView extends StatelessWidget {
       if (error) ...[
         const SizedBox(height: AppSpacing.lg),
         AppButton.secondary(label: 'Retry', onPressed: onRetry, expand: false),
+      ],
+      if (actionLabel != null) ...[
+        const SizedBox(height: AppSpacing.lg),
+        AppButton.secondary(
+          label: actionLabel!,
+          onPressed: onAction,
+          expand: false,
+        ),
       ],
     ];
   }
