@@ -6,45 +6,62 @@ live check. Tick the box and add the commit when it is done.
 
 Last updated: 2026-12-14.
 
-## 0. Server deploy — Phase 2 login (planned 2026-12-10, afternoon)
+## 0. Server deploy — Phase 2 + 3 (deployed 14/12/2026)
 
-Commits `fb1ce9c` (SQL) and `1ec4b15` (PHP) are pushed but not on the
-server yet. Do the steps **in this order**. If the SQL is missing, login
-breaks; if `jwt_secret` is missing, login returns 500.
+All PHP is on the server and `health.php` shows `db`, `logs_writable` and
+`jwt_configured` true (checked 14/12/2026 18:29). What is left is the
+phone check in [LIVE_CHECK_2026-12-14.md](LIVE_CHECK_2026-12-14.md).
 
-- [ ] **Backup** the current `app_services/fogshield/` folder on the server
+- [ ] **Backup** *(confirm it was taken before the 14/12 upload)* the current `app_services/fogshield/` folder on the server
   and the `tbl_fogshield_users` / `tbl_fogshield_device_tokens` tables.
-- [ ] **Run SQL** on `SecuricoApp`: `sql/001_create_tables.sql`, then
+- [ ] **Run SQL** *(006 + 007 done 14/12/2026 with all 4 indexes; confirm
+  001 + 005 were run too, e.g. `tbl_fogshield_sessions` exists)* on
+  `SecuricoApp`: `sql/001_create_tables.sql`, then
   `sql/005_sessions_and_audit.sql`. Both are safe to re-run. The check
   `SELECT` at the end must list the new columns and tables.
   - Before 005: check that no row has `password` NULL, and that the column
     is not `VARCHAR(MAX)` (005 turns it into `VARCHAR(255) NOT NULL`).
-- [ ] **Set `jwt_secret`** in the server's `fogshield/config.php` (32+
+- [x] **Set `jwt_secret`** *(done 14/12/2026: `health.php` →
+  `jwt_configured: true`)* in the server's `fogshield/config.php` (32+
   chars): `php -r "echo bin2hex(random_bytes(32));"`. Never commit it.
-- [ ] **Upload PHP** to `app_services/fogshield/`: new `auth.php`,
+- [x] **Upload PHP** *(done 14/12/2026: all 27 changed files, incl. the
+  Phase 3 OTP / notifications / health files)* to `app_services/fogshield/`: new `auth.php`,
   `refresh_device_token.php`; changed `login.php`, `logout.php`,
   `get_panels.php`, `add_panel.php`, `update_panel.php`, `delete_panel.php`,
   `fetch_logs.php`, `add_vendor.php`, `get_vendors.php`, `del_vendor.php`,
   `update_user.php`, `del_user.php`.
-- [ ] **Live check:**
+- [ ] **Live check** *(server side done 14/12/2026: health OK, endpoints
+  give 405 on GET and 401 without a token; phone steps in
+  [LIVE_CHECK_2026-12-14.md](LIVE_CHECK_2026-12-14.md))*:
   - Old app: login, panel list, logout still work (fallback to `usr_id`).
   - New app: login returns a `token`; panel list works; logout revokes it.
   - 5 wrong passwords → 429 "Too many wrong passwords"; a row appears in
     `tbl_fogshield_audit_log`.
   - The fogshield log has no `ERROR: Could not issue session`.
-- [ ] **Then** release the new app build (commits `69a69f9`, `d20e320`).
+- [ ] **Then** release the new app build (`2.0.1+17`).
 
 ## 1. Security (high)
 
-- [ ] **Signup can take over an account.** `fogshield/signup.php` updates the
+- [x] **Signup can take over an account.** *(Fixed 14/12/2026, `7aa6de1`:
+  signup needs an email OTP and an ACTIVE mobile gets 409, before the code
+  is sent and again on signup. PHP tests cover both.)* `fogshield/signup.php` updates the
   name, email and password of an existing mobile number with no check (no
   OTP). Same in FireNex. Fix: reject an existing mobile.
-- [ ] **No endpoint checks the login token (JWT).** Any request with a
+- [x] **No endpoint checks the login token (JWT).** *(Fixed 14/12/2026,
+  `7aa6de1`: panels, logs, vendors, notifications, update_user and logout
+  call `requireUser($con, true)` and take `usr_id` from the token; live
+  check: no token → 401. `del_user.php` is not strict but needs the
+  password.)* Any request with a
   `usr_id` can read panels (with passwords), change a user's password
   (`update_user.php`), or update or delete panels. Same in FireNex. Fix:
   verify the JWT and take `usr_id` from it.
-- [ ] **Passwords are stored in plain text** and emailed by forgot password.
-  Planned for later: hash them, and send a reset link instead.
+- [x] **Passwords are stored in plain text** and emailed by forgot password.
+  *(Fixed 14/12/2026, `7aa6de1`: bcrypt on signup / change / reset; an old
+  plain-text password is upgraded to bcrypt at its next login. Forgot
+  password emails a 6-digit code, never the password. Sends limited and
+  6+ chars enforced: `9f935e3`.)*
+  - [ ] Users who never log in again keep a plain-text password. Optional:
+    later, force a reset for rows that are still not `$2y$`.
 - [ ] **FireNex logs are public on the web**, and the FireNex G4 log contains
   the G4 secret. Then **rotate the G4 secret**, together with the MQTT bridge.
 - [ ] **Phase 4.1b — Server/Infra Secret Rotation & Audio HTTPS** *(app/repo prep done 14/12/2026)*:
@@ -94,16 +111,24 @@ breaks; if `jwt_secret` is missing, login returns 500.
 - [ ] **SR1 account number (paused).** When the app does not read the panel's
   account number, the server makes one up, so that panel's alerts never reach
   FogShield (seen on panel 200, number 200351).
-- [ ] **Alerts keep going after an account is deleted.** `del_user.php` only
-  sets `STOP`; tokens, panels and routes stay.
-- [ ] **Adding a panel is not one transaction.** If the route
+- [x] **Alerts keep going after an account is deleted.** *(Fixed 14/12/2026,
+  `7aa6de1`: `del_user.php` sets `STOP`, revokes all sessions and removes
+  the push tokens, marks the panels `DELETED` and removes their
+  `tbl_pnl_map` routes.)*
+- [x] **Adding a panel is not one transaction.** *(Fixed 14/12/2026,
+  `7aa6de1`: `add_panel.php` runs in a transaction and rolls back if the
+  route fails.)* If the route
   (`tbl_pnl_map`) fails, the app still says "added" and alerts never arrive;
   two adds at the same moment can get the same number.
 - [ ] **Setup script is incomplete.** `001_create_tables.sql` does not cover
   `tbl_fogshield_users` / `tbl_fogshield_device_tokens`; no UNIQUE on mobile.
-- [ ] **Deleting a panel deletes its whole alert history.**
-- [ ] **One phone, two users:** a phone that never logged out gets both users'
-  alerts.
+- [x] **Deleting a panel deletes its whole alert history.** *(Fixed: soft
+  delete, status `DELETED`, logs kept. Only a just-added panel with no logs
+  is removed for good.)*
+- [x] **One phone, two users:** a phone that never logged out gets both users'
+  alerts. *(Fixed 14/12/2026: a push token belongs to one user; logging in
+  removes it from any other user (`auth.php`). The app also clears the old
+  user's filters / vendor / notifications on logout and on 401: `a9c8dd8`.)*
 - [ ] **Root `sync_panel_log.php` has no `file_exists()` check.** Shared
   production file: needs sign-off before changing.
 
@@ -112,17 +137,27 @@ breaks; if `jwt_secret` is missing, login returns 500.
 - [ ] **Panel share and admin-transfer invites in the bell.** In FireNex the
   bell list shows only these invites (accept / reject). FogShield has no panel
   sharing yet, so this waits for that feature.
-- [ ] **Bell notifications are kept only on the phone.** The list (newest 100
+- [x] **Bell notifications are kept only on the phone.** *(Fixed 14/12/2026,
+  `7aa6de1` / `0b30aae`: `tbl_fogshield_notifications`,
+  `get_notifications.php`, `mark_notifications_read.php`; the bell reads the
+  server list and falls back to the phone list offline. Phone check
+  pending.)* The list (newest 100
   per user) lives on the device, so a new phone or a reinstall starts empty.
   Fix: a server endpoint that returns the user's last 100 alerts, and the bell
   reads from it.
-- [ ] **iPhone, app closed:** iOS shows the push itself, and it joins the bell
-  list only when the user taps it to open the app. Same fix as above.
-- [ ] **`edit_panel.dart` is no longer used** (the details page edits in place).
-  Remove it.
+- [x] **iPhone, app closed:** iOS shows the push itself, and it joins the bell
+  list only when the user taps it to open the app. *(Same fix as above: the
+  server keeps every alert, so it shows in the bell next time. Check on an
+  iPhone.)*
+- [x] **`edit_panel.dart` is no longer used** (the details page edits in place).
+  *(Already gone: no such file in `lib/`.)*
 - [x] **Version:** bumped to `2.0.1+17` in `pubspec.yaml` (was `2.0.0+16`) before the next store build.
 
 ## 5. Live tests (need real devices)
+
+- [ ] Everything in [LIVE_CHECK_2026-12-14.md](LIVE_CHECK_2026-12-14.md)
+  (login, OTP and its limits, signup, logout / switch user, 401, bell,
+  force update, SR1 settings, G4 card text, navigation).
 
 - [ ] G4 alert push, and Android notification with the app in the background
   or closed.
