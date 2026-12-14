@@ -1,6 +1,5 @@
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
-import 'dart:ui' as ui;
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
@@ -15,6 +14,7 @@ import 'package:logger/logger.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/control/control_layout.dart';
+import 'package:fog_gen_new/features/mqtt/widgets/g4_dashboard_sections.dart';
 
 class MqttControlScreen extends StatefulWidget {
   final String panelName;
@@ -96,21 +96,6 @@ class _MqttControlScreenState extends State<MqttControlScreen>
         panelTypeUpper == 'FIRE DIALERS' ||
         nameUpper.contains('FIRE COMMUNICATOR') ||
         nameUpper.contains('FIRE DIALERS');
-  }
-
-  IconData getSignalIcon() {
-    switch (signalValue) {
-      case 1:
-        return Icons.signal_cellular_alt_1_bar;
-      case 2:
-        return Icons.signal_cellular_alt_2_bar;
-      case 3:
-        return Icons.signal_cellular_alt;
-      case 4:
-        return Icons.signal_cellular_alt;
-      default:
-        return Icons.signal_cellular_connected_no_internet_0_bar;
-    }
   }
 
   void _handleMqttResponse(String response) {
@@ -1080,15 +1065,6 @@ class _MqttControlScreenState extends State<MqttControlScreen>
 
   @override
   Widget build(BuildContext context) {
-    // Format live time elements
-    // final int hour = _currentTime.hour;
-    // final bool isAm = hour < 12;
-    // final int displayHour = hour % 12 == 0 ? 12 : hour % 12;
-    // final String timeString =
-    //     "${_formatTwoDigits(displayHour)}:${_formatTwoDigits(_currentTime.minute)}:${_formatTwoDigits(_currentTime.second)}";
-    // final String dateString =
-    //     "${_formatTwoDigits(_currentTime.day)}-${_formatTwoDigits(_currentTime.month)}-${_currentTime.year}";
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -1151,269 +1127,23 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               ControlSection(
                 title: 'Status',
                 padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    // Left: Signal Strength Card
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(14.0),
-                        height: 110,
-                        decoration: _tileDecoration(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    "SIGNAL STRENGTH",
-                                    style: TextStyle(
-                                      fontSize: 9.5.sp,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppPalette.muted,
-                                      letterSpacing: 0.5,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.sensors,
-                                      size: 11.5,
-                                      color: AppPalette.muted,
-                                    ),
-                                    const SizedBox(width: 3),
-                                    Text(
-                                      "$signalPercentage%",
-                                      style: TextStyle(
-                                        fontSize: 9.5.sp,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppPalette.muted,
-                                        fontFamily: 'Montserrat',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            Center(child: buildSignalBars()),
-                            Center(
-                              child: Text(
-                                signalStatus,
-                                style: TextStyle(
-                                  fontSize: 13.5.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: signalValue > 0
-                                      ? AppPalette.success
-                                      : AppPalette.danger,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    // Right: Mains Status Card
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(14.0),
-                        height: 110,
-                        decoration: _tileDecoration(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              "POWER",
-                              style: TextStyle(
-                                fontSize: 9.5.sp,
-                                fontWeight: FontWeight.w800,
-                                color: AppPalette.muted,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            Center(
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  // 1. Centered colored glow shadow (blurRadius: 6.0, color opacity: 0.28)
-                                  ImageFiltered(
-                                    imageFilter: ui.ImageFilter.blur(
-                                      sigmaX: 3.0,
-                                      sigmaY: 3.0,
-                                    ),
-                                    child: Icon(
-                                      mainsStatus == "MAINS ON"
-                                          ? Icons.power
-                                          : Icons.battery_alert,
-                                      color: mainsStatus == "MAINS ON"
-                                          ? AppPalette.success.withValues(alpha: 0.28)
-                                          : AppPalette.warning.withValues(alpha: 0.28),
-                                      size: 30,
-                                    ),
-                                  ),
-                                  // 2. Offset black drop shadow (offset: (0, 2.0), blurRadius: 4.0, color opacity: 0.18)
-                                  Transform.translate(
-                                    offset: const Offset(0, 2.0),
-                                    child: ImageFiltered(
-                                      imageFilter: ui.ImageFilter.blur(
-                                        sigmaX: 2.0,
-                                        sigmaY: 2.0,
-                                      ),
-                                      child: Icon(
-                                        mainsStatus == "MAINS ON"
-                                            ? Icons.power
-                                            : Icons.battery_alert,
-                                        color: AppPalette.ink.withValues(
-                                          alpha: 0.18,
-                                        ),
-                                        size: 30,
-                                      ),
-                                    ),
-                                  ),
-                                  // 3. Foreground main Icon
-                                  Icon(
-                                    mainsStatus == "MAINS ON"
-                                        ? Icons.power
-                                        : Icons.battery_alert,
-                                    color: mainsStatus == "MAINS ON"
-                                        ? AppPalette.success
-                                        : AppPalette.warning,
-                                    size: 30,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Center(
-                              child: Text(
-                                mainsStatus == "MAINS ON"
-                                    ? "Mains ON"
-                                    : "Mains OFF",
-                                style: TextStyle(
-                                  fontSize: 13.5.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: mainsStatus == "MAINS ON"
-                                      ? AppPalette.success
-                                      : AppPalette.warning,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                child: G4StatusTiles(
+                  signalStatus: signalStatus,
+                  signalValue: signalValue,
+                  signalPercentage: signalPercentage,
+                  mainsOn: mainsStatus == "MAINS ON",
                 ),
               ),
               ControlSection(
                 title: 'Inputs',
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildZoneCard(zoneNames[0], zoneStatus[0]),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildZoneCard(zoneNames[1], zoneStatus[1]),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildZoneCard(zoneNames[2], zoneStatus[2]),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildZoneCard(zoneNames[3], zoneStatus[3]),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                child: G4ZoneGrid(names: zoneNames, statuses: zoneStatus),
               ),
               if (!_isCommunicatorOrDialer)
                 ControlSection(
                   title: 'Outputs',
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () {
-                            if (!_checkConnected()) return;
-                            _showConfirmationDialog(
-                              title: "Alarm Reset",
-                              message:
-                                  "Are you sure you want to reset the alarm?",
-                              onConfirm: () async {
-                                await _pulseOutput("ALARM_RESET", 2);
-                              },
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(30),
-                          child: Container(
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppPalette.success,
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            child: Text(
-                              "ALARM RESET",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.sp,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () {
-                            if (!_checkConnected()) return;
-                            _showConfirmationDialog(
-                              title: "Trigger Fogger",
-                              message:
-                                  "WARNING: This will trigger the fogger on the device. Are you sure you want to proceed?",
-                              onConfirm: () async {
-                                await _pulseOutput("TRIGGER FOGGER", 1);
-                              },
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(30),
-                          child: Container(
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppPalette.danger,
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            child: Text(
-                              "TRIGGER FOGGER",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.sp,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: G4OutputButtons(
+                    onAlarmReset: _onAlarmReset,
+                    onTriggerFogger: _onTriggerFogger,
                   ),
                 ),
             ] else if (!_connectionFailed)
@@ -1439,6 +1169,29 @@ class _MqttControlScreenState extends State<MqttControlScreen>
     if (_isConnecting) return ControlLink.connecting;
     if (_isConnected) return ControlLink.connected;
     return ControlLink.disconnected;
+  }
+
+  void _onAlarmReset() {
+    if (!_checkConnected()) return;
+    _showConfirmationDialog(
+      title: "Alarm Reset",
+      message: "Are you sure you want to reset the alarm?",
+      onConfirm: () async {
+        await _pulseOutput("ALARM_RESET", 2);
+      },
+    );
+  }
+
+  void _onTriggerFogger() {
+    if (!_checkConnected()) return;
+    _showConfirmationDialog(
+      title: "Trigger Fogger",
+      message:
+          "WARNING: This will trigger the fogger on the device. Are you sure you want to proceed?",
+      onConfirm: () async {
+        await _pulseOutput("TRIGGER FOGGER", 1);
+      },
+    );
   }
 
   void _onSounderOff() {
@@ -1621,233 +1374,5 @@ class _MqttControlScreenState extends State<MqttControlScreen>
     if (mounted && _isConnected) {
       _onRefresh();
     }
-  }
-
-  /// Small tile inside a section card (signal, power).
-  BoxDecoration _tileDecoration() => BoxDecoration(
-    color: AppPalette.page,
-    borderRadius: BorderRadius.circular(AppRadius.md),
-  );
-
-  // Widget buildSignalBars() {
-  //   return Row(
-  //     mainAxisSize: MainAxisSize.min,
-  //     crossAxisAlignment: CrossAxisAlignment.end,
-  //     children: List.generate(4, (index) {
-  //       final heights = [12.0, 18.0, 24.0, 30.0];
-  //
-  //       return Container(
-  //         margin: const EdgeInsets.only(right: 3.5),
-  //         width: 7,
-  //         height: heights[index],
-  //         decoration: BoxDecoration(
-  //           color: index < signalValue
-  //               ? AppPalette.success
-  //               : AppPalette.border,
-  //           borderRadius: BorderRadius.circular(3),
-  //           boxShadow: [
-  //             BoxShadow(
-  //               color: AppPalette.shadow,
-  //               offset: const Offset(0, 2),
-  //               blurRadius: 4,
-  //             ),
-  //             if (index < signalValue)
-  //               BoxShadow(
-  //                 color: AppPalette.success.withValues(alpha: 0.18),
-  //                 offset: Offset.zero,
-  //                 blurRadius: 6,
-  //                 spreadRadius: 0.5,
-  //               ),
-  //           ],
-  //         ),
-  //       );
-  //     }),
-  //   );
-  // }
-
-  Widget buildSignalBars() {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: List.generate(4, (index) {
-            final heights = [12.0, 18.0, 24.0, 30.0];
-
-            return Container(
-              margin: const EdgeInsets.only(right: 3.5),
-              width: 7,
-              height: heights[index],
-              decoration: BoxDecoration(
-                color: index < signalValue
-                    ? AppPalette.success
-                    : AppPalette.border,
-                borderRadius: BorderRadius.circular(3),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppPalette.shadow,
-                    offset: const Offset(0, 2),
-                    blurRadius: 4,
-                  ),
-                  if (index < signalValue)
-                    BoxShadow(
-                      color: AppPalette.success.withValues(alpha: 0.18),
-                      offset: Offset.zero,
-                      blurRadius: 6,
-                      spreadRadius: 0.5,
-                    ),
-                ],
-              ),
-            );
-          }),
-        ),
-
-        if (signalValue == 0)
-          Positioned(
-            top: -6,
-            right: -14,
-            child: Icon(
-              Icons.close_rounded,
-              color: AppPalette.danger,
-              size: 18,
-              shadows: [Shadow(color: AppPalette.dangerGlow, blurRadius: 4)],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildZoneCard(String title, String status) {
-    final bool isFire = status == "FIRE";
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
-      decoration: BoxDecoration(
-        color: isFire ? AppPalette.dangerTint : AppPalette.successTint,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isFire ? AppPalette.dangerBorder : Colors.transparent,
-          width: 1.0,
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Left: Uniform zone name
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.bold,
-                color: AppPalette.ink,
-                height: 1.2,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8), // Right: Status badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: isFire ? AppPalette.danger : AppPalette.successTint,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(
-                color: isFire ? Colors.white : AppPalette.success,
-                fontWeight: FontWeight.bold,
-                fontSize: 9.5.sp,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class PulsingStatusDot extends StatefulWidget {
-  final bool isConnected;
-
-  /// Overrides the connected/disconnected colour (e.g. while reconnecting).
-  final Color? color;
-
-  const PulsingStatusDot({super.key, required this.isConnected, this.color});
-
-  @override
-  State<PulsingStatusDot> createState() => _PulsingStatusDotState();
-}
-
-class _PulsingStatusDotState extends State<PulsingStatusDot>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color =
-        widget.color ??
-        (widget.isConnected ? AppPalette.success : AppPalette.danger);
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return Container(
-          width: 22,
-          height: 22,
-          alignment: Alignment.center,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Outer breathing halo
-              Container(
-                width: 8 + (_controller.value * 12),
-                height: 8 + (_controller.value * 12),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color.withValues(
-                    alpha: 0.35 * (1.0 - _controller.value),
-                  ),
-                ),
-              ),
-              // Inner glowing status dot
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color,
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.6),
-                      blurRadius: 4,
-                      spreadRadius: 1,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 }
