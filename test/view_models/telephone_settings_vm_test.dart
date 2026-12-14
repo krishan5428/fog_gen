@@ -51,6 +51,36 @@ Future<ProviderContainer> load(FakeSr1 repo) async {
 }
 
 void main() {
+  test(
+    'one socket for the whole screen: read + save + re-read all use it',
+    () async {
+      var created = 0;
+      final repo = FakeSr1();
+      final container = ProviderContainer(
+        overrides: [
+          socketRepoProvider.overrideWith((ref) {
+            created++;
+            return repo;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(telephoneSettingsProvider(panel), (_, _) {});
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      final notifier = container.read(
+        telephoneSettingsProvider(panel).notifier,
+      );
+      notifier.updateLocalSetting(1, number: '9999999999', type: AlertType.sms);
+      await notifier.submitAllChanges();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.writes, isNotEmpty);
+      expect(created, 1);
+    },
+  );
+
   test('reads 10 numbers with their alert type', () async {
     final c = await load(FakeSr1());
     final state = c.read(telephoneSettingsProvider(panel));

@@ -17,10 +17,16 @@ class MoreSettingsNotifier extends Notifier<PanelData> {
 
   final PanelData panelData;
 
-  SocketRepository get _socketRepository => ref.read(socketRepoProvider);
+  /// One socket for this screen's lifetime, kept alive by the watch in
+  /// [build] (a bare `ref.read` of the autoDispose provider could hand out a
+  /// new one on every call, losing its send queue).
+  late SocketRepository _socketRepository;
 
   @override
-  PanelData build() => panelData;
+  PanelData build() {
+    _socketRepository = ref.watch(socketRepoProvider);
+    return panelData;
+  }
 
   void _setupPanelConnection() {
     final app = Application();

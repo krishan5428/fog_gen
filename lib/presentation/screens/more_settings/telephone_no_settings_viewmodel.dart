@@ -114,7 +114,10 @@ class TelephoneSettingsNotifier extends Notifier<TelephoneSettingsState> {
   List<TelephoneNumberSetting> _fetchedSettings = _emptySettings();
   bool _isDisposed = false;
 
-  SocketRepository get _socketRepository => ref.read(socketRepoProvider);
+  /// One socket for this screen's lifetime, kept alive by the watch in
+  /// [build] (a bare `ref.read` of the autoDispose provider could hand out a
+  /// new one on every call, losing its send queue).
+  late SocketRepository _socketRepository;
 
   static List<TelephoneNumberSetting> _emptySettings() => List.generate(
     10,
@@ -124,14 +127,12 @@ class TelephoneSettingsNotifier extends Notifier<TelephoneSettingsState> {
   @override
   TelephoneSettingsState build() {
     _isDisposed = false;
+    _socketRepository = ref.watch(socketRepoProvider);
     _fetchedSettings = _emptySettings();
     ref.onDispose(() => _isDisposed = true);
     _initializePanelConnection();
     unawaited(Future.microtask(fetchTelephoneNumbers));
-    return TelephoneSettingsState(
-      isLoading: true,
-      settings: _emptySettings(),
-    );
+    return TelephoneSettingsState(isLoading: true, settings: _emptySettings());
   }
 
   bool get _isAlive => !_isDisposed && ref.mounted;
