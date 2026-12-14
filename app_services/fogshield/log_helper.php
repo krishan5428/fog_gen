@@ -1,7 +1,11 @@
 <?php
 // log_helper.php — logging for the fogshield/ folder.
-// Date-stamped files under fogshield/logs/<category>/, purged after 30 days
+// Date-stamped files under fogshield/logs/<category>/, purged after 14 days
 // (checked once per day per category). Same scheme as firenex/log_helper.php.
+
+if (!defined('FOGSHIELD_LOG_RETENTION_DAYS')) {
+    define('FOGSHIELD_LOG_RETENTION_DAYS', 14);
+}
 
 // Log root: fogshield/logs, or FOGSHIELD_LOG_DIR when set (tests).
 // FogShield triggers a fogger, not an evacuation. Panels (and old log rows)
@@ -61,15 +65,26 @@ function fogshield_truncateTokenList($tokens) {
     return $str;
 }
 
+function fogshield_log_retention_days() {
+    $env = getenv('FOGSHIELD_LOG_RETENTION_DAYS');
+    if ($env !== false && is_numeric($env) && (int)$env >= 1) {
+        return (int)$env;
+    }
+    return FOGSHIELD_LOG_RETENTION_DAYS;
+}
+
 function fogshield_log_purge($category) {
     $dir = fogshield_log_root() . '/' . $category;
+    if (!is_dir($dir)) return;
     $sentinel = $dir . '/.last_purge';
     if (file_exists($sentinel) && date('Y-m-d', filemtime($sentinel)) === date('Y-m-d')) {
         return;
     }
-    $cutoff = time() - 30 * 24 * 60 * 60;
-    foreach (glob($dir . '/*.txt') ?: [] as $file) {
-        if (filemtime($file) < $cutoff) @unlink($file);
+    $cutoff = time() - fogshield_log_retention_days() * 24 * 60 * 60;
+    $files = array_merge(glob($dir . '/*.txt') ?: [], glob($dir . '/*.log') ?: []);
+    foreach ($files as $file) {
+        $mtime = @filemtime($file);
+        if ($mtime !== false && $mtime < $cutoff) @unlink($file);
     }
     @touch($sentinel);
 }
@@ -110,11 +125,13 @@ function fogshield_recentZoneAlertExists($con, $panel_id, $isAlert, $zoneSlot = 
 // mqtt_4gcom_alert.php, self-throttled so the sweep runs at most
 // once every $intervalMinutes.
 function fogshield_runPanelWatchdogSweep($con, $windowMinutes = 15, $intervalMinutes = 5, $excludePanelId = null) {
-    $sentinel = __DIR__ . '/logs/.last_watchdog_sweep';
+    $root = fogshield_log_root();
+    if (!is_dir($root)) @mkdir($root, 0777, true);
+    $sentinel = $root . '/.last_watchdog_sweep';
     if (is_file($sentinel) && (time() - filemtime($sentinel)) < $intervalMinutes * 60) {
         return;
     }
-    touch($sentinel);
+    @touch($sentinel);
 
     // Compare against a PHP-computed "now" rather than SQL Server's GETDATE()
     // — if the app server and DB server clocks/timezones ever drift (PHP is

@@ -925,5 +925,50 @@ check('config.example.php lists every key, all values blank',
     is_array($example) && array_keys($example) === array_keys(include __DIR__ . '/fx/config.test.php')
     && array_filter($example) === []);
 
+echo "\nhealth.php & 14-day log rotation\n";
+
+$ld = fresh_log_dir();
+[$r, $q, $raw] = run_endpoint('health.php', [], [
+    ['match' => 'SELECT 1 AS ok', 'rows' => [['ok' => 1]]],
+], ['FS_METHOD' => 'GET', 'FOGSHIELD_LOG_DIR' => $ld]);
+check('health.php GET returns 200 OK with DB up, 14d retention & jwt flag (no secret leak)',
+    ($r['status'] ?? null) === true && ($r['code'] ?? null) === 200
+    && ($r['data']['service'] ?? null) === 'fogshield'
+    && ($r['data']['db'] ?? null) === true
+    && ($r['data']['retention_days'] ?? null) === 14
+    && ($r['data']['jwt_configured'] ?? null) === true
+    && !str_contains($raw, 'test-jwt-secret'), $raw);
+
+[$r, $q, $raw] = run_endpoint('health.php', [], [], ['FS_METHOD' => 'POST', 'FOGSHIELD_LOG_DIR' => $ld]);
+check('health.php POST rejected with 405',
+    ($r['status'] ?? null) === false && ($r['code'] ?? null) === 405, $raw);
+
+$ld = fresh_log_dir();
+[$r, $q, $raw] = run_endpoint('health.php', [], [
+    ['match' => 'SELECT 1 AS ok', 'fail' => true],
+], ['FS_METHOD' => 'GET', 'FOGSHIELD_LOG_DIR' => $ld]);
+check('health.php returns 503 when DB query fails (and logs error cleanly)',
+    ($r['status'] ?? null) === false && ($r['code'] ?? null) === 503
+    && ($r['data']['db'] ?? null) === false
+    && !str_contains($raw, 'fake error')
+    && str_contains(read_logs($ld), 'DB probe failed'), $raw);
+
+$rotDir = fresh_log_dir();
+$catDir = "$rotDir/rot_test";
+mkdir($catDir, 0777, true);
+$oldTxt = "$catDir/rot_test_old.txt";
+$oldLog = "$catDir/rot_test_old.log";
+$recentTxt = "$catDir/rot_test_recent.txt";
+file_put_contents($oldTxt, "old\n");
+file_put_contents($oldLog, "old log\n");
+file_put_contents($recentTxt, "recent\n");
+touch($oldTxt, time() - 15 * 86400);
+touch($oldLog, time() - 15 * 86400);
+touch($recentTxt, time() - 13 * 86400);
+putenv("FOGSHIELD_LOG_DIR=$rotDir");
+fogshield_log_write('rot_test', "new entry\n");
+check('14-day log rotation deletes >=15d .txt/.log files and keeps <=13d files',
+    !file_exists($oldTxt) && !file_exists($oldLog) && file_exists($recentTxt));
+
 echo "\n$passes passed, $failures failed\n";
 exit($failures === 0 ? 0 : 1);
