@@ -18,7 +18,7 @@ Future<void> showInfoDialog({
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(message),
+              Text(message, style: AppText.body),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -31,10 +31,7 @@ Future<void> showInfoDialog({
                         Navigator.pop(ctx);
                       }
                     },
-                    child: const Text(
-                      "OK",
-                      style: TextStyle(color: AppPalette.ink),
-                    ),
+                    child: const Text("OK", style: AppText.body),
                   ),
                 ],
               ),

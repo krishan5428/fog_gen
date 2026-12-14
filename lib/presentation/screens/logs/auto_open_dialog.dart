@@ -50,7 +50,7 @@ class _AutoOpenDialogState extends State<AutoOpenDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel', style: TextStyle(color: AppPalette.ink)),
+          child: const Text('Cancel', style: AppText.body),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, true),

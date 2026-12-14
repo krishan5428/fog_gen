@@ -79,11 +79,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
                 // neuronPanels.contains(panel.panelName) ?
                 "Add Number for MOBILE NUMBER ${(index + 1).toString().padLeft(2, '0')}",
                 // : "Add Number for USER${index.toString().padLeft(2, '0')}",
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppPalette.ink,
-                ),
+                style: AppText.title.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
               AppTextField(
@@ -99,7 +95,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
                   child: Text(
                     _errorText!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: AppText.body.copyWith(
                       color: AppPalette.danger,
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
@@ -112,10 +108,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text(
-                      "Cancel",
-                      style: TextStyle(color: AppPalette.ink),
-                    ),
+                    child: const Text("Cancel", style: AppText.body),
                   ),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(

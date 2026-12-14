@@ -21,18 +21,21 @@ class ProgressDialogWithMessage {
             child: Text(
               "SMS ${index + 1}",
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+              style: AppText.caption.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppPalette.ink,
+              ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-              child: Text(message, style: const TextStyle(fontSize: 14)),
+              child: Text(message, style: AppText.body),
             ),
           ),
           const SizedBox(width: 8),
@@ -113,7 +116,7 @@ class ProgressDialogWithMessage {
                     children: [
                       Text(
                         message,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: AppText.bodyStrong,
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
@@ -145,10 +148,7 @@ class ProgressDialogWithMessage {
                                   rootNavigator: true,
                                 ).pop(false);
                               },
-                              child: const Text(
-                                "Cancels",
-                                style: TextStyle(color: AppPalette.ink),
-                              ),
+                              child: const Text("Cancels", style: AppText.body),
                             ),
                             const SizedBox(width: 8),
                             ElevatedButton(

@@ -108,11 +108,7 @@ class _UpdateUserFieldBottomSheetState
                 const SizedBox(height: 20),
                 Text(
                   "Update ${widget.formKey.toUpperCase()}",
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppPalette.ink,
-                  ),
+                  style: AppText.title.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

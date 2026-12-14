@@ -68,13 +68,9 @@ Future<PanelData?> showChangeAddressBottomSheet(
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       "Update Address",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppPalette.ink,
-                      ),
+                      style: AppText.title.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const VerticalSpace(height: 20),
 
@@ -96,7 +92,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                         child: Text(
                           errorText!,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: AppText.body.copyWith(
                             color: AppPalette.danger,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -111,10 +107,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
                       children: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text(
-                            "Cancel",
-                            style: TextStyle(color: AppPalette.ink),
-                          ),
+                          child: const Text("Cancel", style: AppText.body),
                         ),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(

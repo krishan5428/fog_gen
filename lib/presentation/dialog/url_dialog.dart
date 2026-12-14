@@ -16,17 +16,11 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
+              Text(title, style: AppText.title),
+              const SizedBox(height: AppSpacing.md),
               Text(
                 'Choose an action for this link:',
-                style: TextStyle(fontSize: 14, color: AppPalette.muted),
+                style: AppText.body.copyWith(color: AppPalette.muted),
               ),
               const SizedBox(height: 20),
               Row(
@@ -41,10 +35,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
                       //   'Link copied to clipboard',
                       // );
                     },
-                    child: const Text(
-                      "Cancel",
-                      style: TextStyle(color: AppPalette.ink),
-                    ),
+                    child: const Text("Cancel", style: AppText.body),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(

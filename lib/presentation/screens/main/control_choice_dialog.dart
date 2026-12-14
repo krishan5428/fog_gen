@@ -31,22 +31,16 @@ class ControlChoiceDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Text(message, style: const TextStyle(fontSize: 14)),
+            Text(title, style: AppText.heading),
+            const SizedBox(height: AppSpacing.md),
+            Text(message, style: AppText.body),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    "Cancel",
-                    style: TextStyle(color: AppPalette.ink),
-                  ),
+                  child: const Text("Cancel", style: AppText.body),
                 ),
                 Flexible(
                   child: ElevatedButton(

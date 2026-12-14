@@ -21,13 +21,16 @@ class AboutUsPage extends StatelessWidget {
           Container(
             color: AppPalette.borderStrong,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.info, size: 14, color: AppPalette.ink),
-                SizedBox(width: 3),
+                const Icon(Icons.info, size: 14, color: AppPalette.ink),
+                const SizedBox(width: 3),
                 Text(
                   'All mobile numbers and emails are Clickable!',
-                  style: TextStyle(fontSize: 10, color: AppPalette.ink),
+                  style: AppText.caption.copyWith(
+                    fontSize: 10,
+                    color: AppPalette.ink,
+                  ),
                 ),
               ],
             ),
@@ -87,14 +90,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 10, bottom: 8),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: AppPalette.ink,
-        ),
-      ),
+      child: Text(title, style: AppText.heading),
     );
   }
 }
@@ -139,9 +135,7 @@ class SupportItem extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Text(
                     text,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppPalette.ink,
+                    style: AppText.bodyStrong.copyWith(
                       fontWeight: FontWeight.bold,
                       decoration: TextDecoration.underline,
                       decorationColor: AppPalette.ink,

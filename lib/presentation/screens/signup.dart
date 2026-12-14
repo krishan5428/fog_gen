@@ -204,14 +204,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 const SizedBox(height: 30),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
+                  children: [
                     Text(
                       "SignUp ",
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppPalette.ink,
-                      ),
+                      style: AppText.title.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -250,9 +246,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       "By continuing, you accept our ",
-                      style: TextStyle(fontSize: 10, color: AppPalette.muted),
+                      style: AppText.caption.copyWith(fontSize: 10),
                     ),
                     RichText(
                       text: TextSpan(
@@ -279,9 +275,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       "Existing User?",
-                      style: TextStyle(fontSize: 11),
+                      style: AppText.caption.copyWith(color: AppPalette.ink),
                     ),
                     TextButton(
                       onPressed: () {
@@ -291,10 +287,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ),
                         );
                       },
-                      child: const Text(
+                      child: Text(
                         "Login here!",
-                        style: TextStyle(
-                          fontSize: 11,
+                        style: AppText.caption.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppPalette.ink,
                         ),
@@ -331,7 +326,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       decoration: InputDecoration(
         labelText: hintText,
         prefixIcon: Icon(icon, color: AppPalette.ink),
-        labelStyle: const TextStyle(color: AppPalette.ink),
+        labelStyle: AppText.body,
         border: const OutlineInputBorder(
           borderSide: BorderSide(color: AppPalette.ink),
         ),
@@ -412,10 +407,7 @@ class _SignupOtpDialogState extends State<_SignupOtpDialog> {
                   children: [
                     TextButton(
                       onPressed: _verifying ? null : widget.onResend,
-                      child: const Text(
-                        'Resend code',
-                        style: TextStyle(color: AppPalette.ink),
-                      ),
+                      child: const Text('Resend code', style: AppText.body),
                     ),
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -424,10 +416,7 @@ class _SignupOtpDialogState extends State<_SignupOtpDialog> {
                           onPressed: _verifying
                               ? null
                               : () => Navigator.of(context).pop(),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(color: AppPalette.ink),
-                          ),
+                          child: const Text('Cancel', style: AppText.body),
                         ),
                         ElevatedButton(
                           key: const ValueKey('signup-verify-otp'),

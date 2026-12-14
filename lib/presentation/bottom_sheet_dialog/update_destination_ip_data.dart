@@ -99,11 +99,7 @@ void showDestinationIPUpdateData(
                   const SizedBox(height: 20),
                   Text(
                     "UPDATE $title",
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppPalette.ink,
-                    ),
+                    style: AppText.title.copyWith(fontWeight: FontWeight.bold),
                   ),
                   VerticalSpace(height: 20),
                   Container(
@@ -116,11 +112,7 @@ void showDestinationIPUpdateData(
                     child: DropdownButton<String>(
                       value: selectedLetter,
                       isExpanded: true,
-                      style: const TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontWeight: FontWeight.w600,
-                        color: AppPalette.ink,
-                      ),
+                      style: AppText.bodyStrong,
                       underline: const SizedBox(),
                       hint: Text('$title Server'),
                       items: ['DISABLE', 'IP', 'GPRS', 'IP+GPRS']
@@ -161,7 +153,7 @@ void showDestinationIPUpdateData(
                               padding: const EdgeInsets.only(top: 6.0),
                               child: Text(
                                 e,
-                                style: const TextStyle(
+                                style: AppText.body.copyWith(
                                   color: AppPalette.danger,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -177,10 +169,7 @@ void showDestinationIPUpdateData(
                     children: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text(
-                          "Cancel",
-                          style: TextStyle(color: AppPalette.ink),
-                        ),
+                        child: const Text("Cancel", style: AppText.body),
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(

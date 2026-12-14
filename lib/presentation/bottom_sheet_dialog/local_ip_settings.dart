@@ -102,13 +102,9 @@ void showLocalIpSettings(
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
+                  Text(
                     "Local IP Settings",
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppPalette.ink,
-                    ),
+                    style: AppText.title.copyWith(fontWeight: FontWeight.bold),
                   ),
                   VerticalSpace(height: 20),
                   AppTextField(
@@ -161,7 +157,7 @@ void showLocalIpSettings(
                             .map(
                               (e) => Text(
                                 e,
-                                style: const TextStyle(
+                                style: AppText.body.copyWith(
                                   color: AppPalette.danger,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -177,10 +173,7 @@ void showLocalIpSettings(
                     children: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text(
-                          "Cancel",
-                          style: TextStyle(color: AppPalette.ink),
-                        ),
+                        child: const Text("Cancel", style: AppText.body),
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(

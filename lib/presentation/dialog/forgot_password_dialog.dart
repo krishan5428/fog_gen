@@ -143,10 +143,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
             children: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(color: AppPalette.ink),
-                ),
+                child: const Text('Cancel', style: AppText.body),
               ),
               ElevatedButton(
                 key: const ValueKey('forgot-send-otp'),
@@ -238,20 +235,14 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
                     : () => context.read<ForgetPswdCubit>().forgetPassword(
                         mobile: _identifierController.text.trim(),
                       ),
-                child: const Text(
-                  'Resend code',
-                  style: TextStyle(color: AppPalette.ink),
-                ),
+                child: const Text('Resend code', style: AppText.body),
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(color: AppPalette.ink),
-                    ),
+                    child: const Text('Cancel', style: AppText.body),
                   ),
                   ElevatedButton(
                     key: const ValueKey('forgot-reset-submit'),

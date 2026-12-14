@@ -113,12 +113,12 @@ void showDeleteAccountDialog(BuildContext context, {required String mobile}) {
                   children: [
                     Text(
                       'Confirmation',
-                      style: TextStyle(fontSize: fontSize * 1.3),
+                      style: AppText.heading.copyWith(fontSize: fontSize * 1.3),
                     ),
                     SizedBox(height: spacing),
                     Text(
                       'Are you sure you want to delete your profile?\nThis action cannot be undone.',
-                      style: TextStyle(
+                      style: AppText.bodyStrong.copyWith(
                         fontSize: fontSize,
                         fontWeight: FontWeight.bold,
                       ),
@@ -141,9 +141,8 @@ void showDeleteAccountDialog(BuildContext context, {required String mobile}) {
                             padding: EdgeInsets.only(top: spacing / 2),
                             child: Text(
                               errorMessage!,
-                              style: const TextStyle(
+                              style: AppText.body.copyWith(
                                 color: AppPalette.danger,
-                                fontSize: 14,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -158,10 +157,7 @@ void showDeleteAccountDialog(BuildContext context, {required String mobile}) {
                       children: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(color: AppPalette.ink),
-                          ),
+                          child: const Text('Cancel', style: AppText.body),
                         ),
                         SizedBox(width: spacing),
                         ElevatedButton(
@@ -171,7 +167,10 @@ void showDeleteAccountDialog(BuildContext context, {required String mobile}) {
                           ),
                           child: Text(
                             actionButtonText,
-                            style: TextStyle(fontSize: fontSize),
+                            style: AppText.body.copyWith(
+                              color: Colors.white,
+                              fontSize: fontSize,
+                            ),
                           ),
                           onPressed: () {
                             if (!isProceedStep) {

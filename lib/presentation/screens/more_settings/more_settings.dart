@@ -100,9 +100,8 @@ class _MoreSettingsContent extends StatelessWidget {
           backgroundColor: Colors.white,
           title: Text(
             'Destination IP Settings',
-            style: TextStyle(
+            style: AppText.title.copyWith(
               fontSize: fontSize,
-              fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -139,10 +138,7 @@ class _MoreSettingsContent extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text(
-                'Close',
-                style: TextStyle(color: AppPalette.ink),
-              ),
+              child: const Text('Close', style: AppText.body),
             ),
           ],
         );
@@ -155,7 +151,10 @@ class _MoreSettingsContent extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return ListTile(
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+      title: Text(
+        title,
+        style: AppText.body.copyWith(fontWeight: FontWeight.w500),
+      ),
       trailing: const Icon(Icons.arrow_forward_ios, size: 18),
       onTap: onTap,
     );

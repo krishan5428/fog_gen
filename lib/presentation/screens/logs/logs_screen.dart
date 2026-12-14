@@ -44,12 +44,11 @@ class _LogsView extends StatelessWidget {
               if (vm.state == LogsState.success && vm.logs.isNotEmpty) {
                 return TextButton(
                   onPressed: () => _showExportDialog(context, vm),
-                  child: const Text(
+                  child: Text(
                     "Export Log",
-                    style: TextStyle(
+                    style: AppText.bodyStrong.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
                     ),
                   ),
                 );
@@ -112,32 +111,23 @@ class _LogsView extends StatelessWidget {
           headingRowColor: WidgetStateProperty.all(AppPalette.surfaceMuted),
           columnSpacing: 12,
           horizontalMargin: 10,
-          columns: const [
+          columns: [
             DataColumn(
               label: Text(
                 'Alert Name',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Montserrat',
-                ),
+                style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.bold),
               ),
             ),
             DataColumn(
               label: Text(
                 'Time',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Montserrat',
-                ),
+                style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.bold),
               ),
             ),
             DataColumn(
               label: Text(
                 'Date',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Montserrat',
-                ),
+                style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -149,7 +139,7 @@ class _LogsView extends StatelessWidget {
                     width: 120, // Constrain width for long alert names
                     child: Text(
                       log.message,
-                      style: const TextStyle(fontSize: 12),
+                      style: AppText.small,
                       overflow: TextOverflow.ellipsis,
                       maxLines: 2,
                     ),
@@ -158,13 +148,13 @@ class _LogsView extends StatelessWidget {
                 DataCell(
                   Text(
                     timeFormat.format(log.timestamp),
-                    style: const TextStyle(fontSize: 11),
+                    style: AppText.caption.copyWith(color: AppPalette.ink),
                   ),
                 ),
                 DataCell(
                   Text(
                     dateFormat.format(log.timestamp),
-                    style: const TextStyle(fontSize: 11),
+                    style: AppText.caption.copyWith(color: AppPalette.ink),
                   ),
                 ),
               ],

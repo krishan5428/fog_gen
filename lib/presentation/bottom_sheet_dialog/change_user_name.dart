@@ -84,7 +84,7 @@ class _ChangeUserNameBottomSheetState extends State<ChangeUserName> {
             ),
             Text(
               'Update Name',
-              style: TextStyle(
+              style: AppText.title.copyWith(
                 fontWeight: FontWeight.bold,
                 fontSize: fontSize * 1.1,
               ),
@@ -104,10 +104,7 @@ class _ChangeUserNameBottomSheetState extends State<ChangeUserName> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    "Cancel",
-                    style: TextStyle(color: AppPalette.ink),
-                  ),
+                  child: const Text("Cancel", style: AppText.body),
                 ),
                 ElevatedButton(
                   onPressed: () {

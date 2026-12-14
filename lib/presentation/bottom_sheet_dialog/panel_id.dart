@@ -62,13 +62,9 @@ void showPanelIdDialog(
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
+                  Text(
                     "Panel ID",
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppPalette.ink,
-                    ),
+                    style: AppText.title.copyWith(fontWeight: FontWeight.bold),
                   ),
                   VerticalSpace(height: 20),
                   AppTextField(
@@ -109,7 +105,7 @@ void showPanelIdDialog(
                       child: Text(
                         errorText!,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: AppText.body.copyWith(
                           color: AppPalette.danger,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -122,10 +118,7 @@ void showPanelIdDialog(
                     children: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text(
-                          "Cancel",
-                          style: TextStyle(color: AppPalette.ink),
-                        ),
+                        child: const Text("Cancel", style: AppText.body),
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(

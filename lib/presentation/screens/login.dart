@@ -157,11 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Text(
                       "Login ",
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppPalette.ink,
-                      ),
+                      style: AppText.title.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -178,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     border: OutlineInputBorder(
                       borderSide: BorderSide(color: AppPalette.ink),
                     ),
-                    labelStyle: TextStyle(color: AppPalette.ink),
+                    labelStyle: AppText.body,
                     focusedBorder: OutlineInputBorder(
                       borderSide: BorderSide(color: AppPalette.ink, width: 1.5),
                     ),
@@ -207,7 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         });
                       },
                     ),
-                    labelStyle: TextStyle(color: AppPalette.ink),
+                    labelStyle: AppText.body,
                     focusedBorder: OutlineInputBorder(
                       borderSide: BorderSide(color: AppPalette.ink, width: 1.5),
                     ),
@@ -221,7 +217,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Text(
                       "By continuing, you accept our ",
-                      style: TextStyle(fontSize: 10, color: AppPalette.muted),
+                      style: AppText.caption.copyWith(fontSize: 10),
                     ),
                     RichText(
                       text: TextSpan(
@@ -262,8 +258,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                     child: Text(
                       "Forgot Password?",
-                      style: TextStyle(
-                        fontSize: 11,
+                      style: AppText.caption.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppPalette.ink,
                       ),
@@ -276,7 +271,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text("New User?", style: TextStyle(fontSize: 11)),
+                    Text(
+                      "New User?",
+                      style: AppText.caption.copyWith(color: AppPalette.ink),
+                    ),
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).push(
@@ -285,8 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                       child: Text(
                         "Sign up here!",
-                        style: TextStyle(
-                          fontSize: 11,
+                        style: AppText.caption.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppPalette.ink,
                         ),

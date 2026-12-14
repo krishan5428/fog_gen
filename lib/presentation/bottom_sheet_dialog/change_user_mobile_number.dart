@@ -97,7 +97,7 @@ class _ChangeUserMobileBottomSheetState
             ),
             Text(
               'Update User Mobile Number',
-              style: TextStyle(
+              style: AppText.title.copyWith(
                 fontWeight: FontWeight.bold,
                 fontSize: fontSize * 1.1,
               ),
@@ -124,10 +124,7 @@ class _ChangeUserMobileBottomSheetState
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    "Cancel",
-                    style: TextStyle(color: AppPalette.ink),
-                  ),
+                  child: const Text("Cancel", style: AppText.body),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(

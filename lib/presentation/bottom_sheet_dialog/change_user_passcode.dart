@@ -97,7 +97,7 @@ class _ChangeUserPasswordBottomSheetState
             ),
             Text(
               'Update Password',
-              style: TextStyle(
+              style: AppText.title.copyWith(
                 fontWeight: FontWeight.bold,
                 fontSize: fontSize * 1.1,
               ),
@@ -129,10 +129,7 @@ class _ChangeUserPasswordBottomSheetState
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(color: AppPalette.ink),
-                  ),
+                  child: const Text('Cancel', style: AppText.body),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(

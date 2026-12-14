@@ -145,12 +145,14 @@ class VendorProfilePage extends StatelessWidget {
                     children: [
                       Text(
                         'Confirmation',
-                        style: TextStyle(fontSize: fontSize * 1.3),
+                        style: AppText.heading.copyWith(
+                          fontSize: fontSize * 1.3,
+                        ),
                       ),
                       SizedBox(height: spacing),
                       Text(
                         "Are you sure you want to delete Vendor's profile?\nThis action cannot be undone.",
-                        style: TextStyle(
+                        style: AppText.bodyStrong.copyWith(
                           fontSize: fontSize,
                           fontWeight: FontWeight.bold,
                         ),
@@ -164,9 +166,8 @@ class VendorProfilePage extends StatelessWidget {
                             padding: EdgeInsets.only(top: spacing / 2),
                             child: Text(
                               errorMessage!,
-                              style: const TextStyle(
+                              style: AppText.body.copyWith(
                                 color: AppPalette.danger,
-                                fontSize: 14,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -180,10 +181,7 @@ class VendorProfilePage extends StatelessWidget {
                         children: [
                           TextButton(
                             onPressed: () => Navigator.pop(dialogContext),
-                            child: const Text(
-                              'Cancel',
-                              style: TextStyle(color: AppPalette.ink),
-                            ),
+                            child: const Text('Cancel', style: AppText.body),
                           ),
                           SizedBox(width: spacing),
                           ElevatedButton(
@@ -199,7 +197,10 @@ class VendorProfilePage extends StatelessWidget {
                             },
                             child: Text(
                               "DELETE",
-                              style: TextStyle(fontSize: fontSize),
+                              style: AppText.body.copyWith(
+                                color: Colors.white,
+                                fontSize: fontSize,
+                              ),
                             ),
                           ),
                         ],

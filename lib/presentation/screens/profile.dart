@@ -50,7 +50,10 @@ class _ProfilePageState extends State<ProfilePage> {
         return AlertDialog(
           title: Text(
             'More Options',
-            style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700),
+            style: AppText.title.copyWith(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -85,10 +88,7 @@ class _ProfilePageState extends State<ProfilePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: AppPalette.ink),
-              ),
+              child: const Text('Cancel', style: AppText.body),
             ),
           ],
         );
@@ -166,9 +166,8 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         child: Text(
           text,
-          style: TextStyle(
+          style: AppText.bodyStrong.copyWith(
             fontSize: fontSize * 1.1,
-            color: AppPalette.ink,
             fontWeight: FontWeight.w800,
           ),
         ),

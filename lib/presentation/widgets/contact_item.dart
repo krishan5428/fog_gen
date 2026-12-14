@@ -17,10 +17,9 @@ Widget buildContactItem(
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
+              style: AppText.bodyStrong.copyWith(
                 fontSize: 15,
-                color: AppPalette.ink,
+                fontWeight: FontWeight.bold,
               ),
               overflow: TextOverflow.ellipsis,
             ),

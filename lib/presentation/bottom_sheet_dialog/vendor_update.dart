@@ -90,11 +90,7 @@ class _VendorUpdateBottomSheetDialogState
               children: [
                 Text(
                   "Update ${widget.formKey.toUpperCase()}",
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppPalette.ink,
-                  ),
+                  style: AppText.heading,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
