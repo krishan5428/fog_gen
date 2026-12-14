@@ -120,8 +120,7 @@ breaks; if `jwt_secret` is missing, login returns 500.
   list only when the user taps it to open the app. Same fix as above.
 - [ ] **`edit_panel.dart` is no longer used** (the details page edits in place).
   Remove it.
-- [ ] **Version:** changes after `v2.0.0` need a bump (e.g. `2.0.1+16`) before
-  the next store build.
+- [x] **Version:** bumped to `2.0.1+17` in `pubspec.yaml` (was `2.0.0+16`) before the next store build.
 
 ## 5. Live tests (need real devices)
 
