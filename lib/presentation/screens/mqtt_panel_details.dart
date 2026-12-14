@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/features/mqtt/services/admin_number_sync.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
@@ -373,10 +372,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
             message: "Device updated successfully",
             type: ToastificationType.success,
           );
-          CustomNavigation.instance.popWithResult(
-            context: context,
-            result: updatedPanel,
-          );
+          Navigator.pop(context, updatedPanel);
         } else if (state is UpdatePanelsFailure) {
           ProgressDialog.dismiss(context);
           _showToast(
@@ -406,7 +402,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
           isFilter: false,
           isDash: false,
           onBack: () {
-            CustomNavigation.instance.pop(context);
+            Navigator.pop(context);
           },
         ),
         backgroundColor: AppPalette.page,

@@ -7,7 +7,6 @@ import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
 import 'package:fog_gen_new/presentation/screens/settings/settings_screen.dart';
 import 'package:fog_gen_new/presentation/screens/vendor_profile.dart';
 import 'package:fog_gen_new/utils/app_info.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 
 import '../../utils/auth_helper.dart';
 import '../dialog/panel_type.dart';
@@ -109,7 +108,7 @@ class _AddDrawerState extends State<AppDrawer> {
                   _item(
                     'Home',
                     selected: true,
-                    onTap: () => CustomNavigation.instance.pop(context),
+                    onTap: () => Navigator.pop(context),
                   ),
                   _item(
                     'Add panel',
@@ -126,32 +125,34 @@ class _AddDrawerState extends State<AppDrawer> {
                   _section('Account'),
                   _item(
                     'Profile',
-                    onTap: () => CustomNavigation.instance.popAndPush(
-                      context: context,
-                      screen: ProfilePage(),
-                    ),
+                    onTap: () => Navigator.of(context)
+                      ..pop()
+                      ..push(MaterialPageRoute(builder: (_) => ProfilePage())),
                   ),
                   _item(
                     'Vendor details',
-                    onTap: () => CustomNavigation.instance.popAndPush(
-                      context: context,
-                      screen: VendorProfilePage(),
-                    ),
+                    onTap: () => Navigator.of(context)
+                      ..pop()
+                      ..push(
+                        MaterialPageRoute(builder: (_) => VendorProfilePage()),
+                      ),
                   ),
                   _item(
                     'Settings',
-                    onTap: () => CustomNavigation.instance.popAndPush(
-                      context: context,
-                      screen: const SettingsScreen(),
-                    ),
+                    onTap: () => Navigator.of(context)
+                      ..pop()
+                      ..push(
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
+                      ),
                   ),
                   _section('Support'),
                   _item(
                     'Technical support',
-                    onTap: () => CustomNavigation.instance.popAndPush(
-                      context: context,
-                      screen: AboutUsPage(),
-                    ),
+                    onTap: () => Navigator.of(context)
+                      ..pop()
+                      ..push(MaterialPageRoute(builder: (_) => AboutUsPage())),
                   ),
                   _item(
                     'Contact us',

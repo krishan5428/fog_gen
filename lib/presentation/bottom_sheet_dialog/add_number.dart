@@ -1,6 +1,5 @@
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
@@ -46,10 +45,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
         if (state is UpdatePanelsSuccess) {
           ProgressDialog.dismiss(context);
           AppLogger.d('add number success');
-          CustomNavigation.instance.popWithResult(
-            context: context,
-            result: state.panelData,
-          );
+          Navigator.pop(context, state.panelData);
         } else if (state is UpdatePanelsFailure) {
           ProgressDialog.dismiss(context);
           AppLogger.w('add number failure');
@@ -178,7 +174,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
     if (!mounted) return;
 
     if (confirm != true) {
-      CustomNavigation.instance.popWithResult(context: context, result: false);
+      Navigator.pop(context, false);
       return;
     }
 
@@ -215,7 +211,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
       SnackBarHelper.showSnackBar(context, 'Number added successfully!');
     } else {
       SnackBarHelper.showSnackBar(context, 'Cancelled');
-      CustomNavigation.instance.popWithResult(context: context, result: false);
+      Navigator.pop(context, false);
     }
   }
 }

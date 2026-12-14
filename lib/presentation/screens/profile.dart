@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../utils/auth_helper.dart';
-import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../bottom_sheet_dialog/change_email.dart';
 import '../bottom_sheet_dialog/change_user_mobile_number.dart';
@@ -85,7 +84,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => CustomNavigation.instance.pop(context),
+              onPressed: () => Navigator.pop(context),
               child: const Text(
                 'Cancel',
                 style: TextStyle(color: AppPalette.ink),
@@ -98,7 +97,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _openBottomSheet(Widget bottomSheet) {
-    CustomNavigation.instance.pop(context);
+    Navigator.pop(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,

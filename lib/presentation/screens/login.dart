@@ -8,7 +8,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/signup.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
 import '../../constants/urls.dart';
@@ -283,9 +282,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text("New User?", style: TextStyle(fontSize: 11)),
                     TextButton(
                       onPressed: () {
-                        CustomNavigation.instance.push(
-                          context: context,
-                          screen: SignUpScreen(),
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => SignUpScreen()),
                         );
                       },
                       child: Text(

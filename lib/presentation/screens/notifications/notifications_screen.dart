@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/notifications/alert_inbox.dart';
-import '../../../utils/navigation.dart';
 import '../../widgets/app_bar.dart';
 import '../logs/logs_screen.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -48,10 +47,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (item.panelId.isEmpty) return;
     for (final p in widget.panels) {
       if (p.pnlAccNo == item.panelId) {
-        CustomNavigation.instance.push(
-          context: context,
-          screen: LogsScreen(panelData: p),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => LogsScreen(panelData: p)));
         return;
       }
     }

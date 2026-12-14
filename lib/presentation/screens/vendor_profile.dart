@@ -7,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/data/pojo/vendor_data.dart';
 import '../../core/repo/user_repo.dart';
 import '../../utils/auth_helper.dart';
-import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../cubit/vendor/vendor_cubit.dart';
 import '../dialog/progress.dart';
@@ -228,6 +227,6 @@ void _handlingDelete(BuildContext context) async {
   await SharedPreferenceHelper.clearLoginState();
   await SharedPreferenceHelper.clearVendorData();
   if (!context.mounted) return;
-  CustomNavigation.instance.pop(context);
+  Navigator.pop(context);
   context.go(AppRoutes.login);
 }

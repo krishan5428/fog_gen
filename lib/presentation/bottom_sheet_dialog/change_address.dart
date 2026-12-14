@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
 import '../../core/data/pojo/panel_data.dart';
@@ -38,10 +37,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
           }
           if (state is UpdatePanelsSuccess) {
             ProgressDialog.dismiss(context);
-            CustomNavigation.instance.popWithResult(
-              context: context,
-              result: state.panelData,
-            );
+            Navigator.pop(context, state.panelData);
           } else if (state is UpdatePanelsFailure) {
             ProgressDialog.dismiss(context);
             SnackBarHelper.showSnackBar(context, state.message);

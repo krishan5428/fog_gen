@@ -19,7 +19,6 @@ import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
 import '../../core/data/pojo/panel_data.dart';
 import '../../core/utils/application_class.dart';
-import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../screens/panel_details/panel_details.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -99,11 +98,12 @@ class PanelCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 TextButton(
-                  onPressed: () => CustomNavigation.instance.push(
-                    context: context,
-                    screen: _isFourG
-                        ? MqttPanelDetailsScreen(panelData: panelData)
-                        : PanelDetailsScreen(panelData: panelData),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => _isFourG
+                          ? MqttPanelDetailsScreen(panelData: panelData)
+                          : PanelDetailsScreen(panelData: panelData),
+                    ),
                   ),
                   style: TextButton.styleFrom(
                     foregroundColor: AppPalette.ink,
@@ -192,15 +192,16 @@ class PanelCard extends StatelessWidget {
   }
 
   Future<void> _openFourGDashboard(BuildContext context) async {
-    final result = await CustomNavigation.instance.push(
-      context: context,
-      screen: MqttControlScreen(
-        panelName: panelData.panelName,
-        siteName: panelData.siteName,
-        panelId: panelData.pnlAccNo,
-        imei: panelData.panelImei,
-        passcode: panelData.pass,
-        panelData: panelData,
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MqttControlScreen(
+          panelName: panelData.panelName,
+          siteName: panelData.siteName,
+          panelId: panelData.pnlAccNo,
+          imei: panelData.panelImei,
+          passcode: panelData.pass,
+          panelData: panelData,
+        ),
       ),
     );
     if (result == "disconnected" && context.mounted) {
@@ -427,10 +428,9 @@ class PanelCard extends StatelessWidget {
   void onExtendedButtonClicked(BuildContext context, PanelData panelData) {
     // push (not replace): Home stays underneath, so back returns to it with
     // the same list and scroll position.
-    CustomNavigation.instance.push(
-      context: context,
-      screen: MainScreen(panelData: panelData),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => MainScreen(panelData: panelData)));
   }
 
   void onTriggerFogger(BuildContext context) {

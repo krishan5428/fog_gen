@@ -7,7 +7,6 @@ import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_fragme
 import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_viewmodel.dart';
 import 'package:fog_gen_new/presentation/screens/main/widgets/input_controls_widget.dart';
 import 'package:fog_gen_new/presentation/screens/main/widgets/output_controls_widget.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:logger/logger.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
@@ -693,9 +692,10 @@ class _MainViewState extends State<_MainView> {
         else
           const ControlOffline(),
         ControlFooter(
-          onLogs: () => CustomNavigation.instance.push(
-            context: context,
-            screen: LogsScreen(panelData: viewModel.panel),
+          onLogs: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => LogsScreen(panelData: viewModel.panel),
+            ),
           ),
           onSettings: () => _openSettings(viewModel),
         ),
@@ -720,9 +720,10 @@ class _MainViewState extends State<_MainView> {
       await viewModel.disconnect();
     }
     if (!mounted) return;
-    await CustomNavigation.instance.push(
-      context: context,
-      screen: MoreSettingsScreen(panelData: viewModel.panel),
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MoreSettingsScreen(panelData: viewModel.panel),
+      ),
     );
   }
 }

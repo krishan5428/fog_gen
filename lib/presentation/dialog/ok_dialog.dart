@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../utils/navigation.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 Future<void> showInfoDialog({
@@ -29,7 +28,7 @@ Future<void> showInfoDialog({
                       if (onOk != null) {
                         onOk();
                       } else {
-                        CustomNavigation.instance.pop(ctx);
+                        Navigator.pop(ctx);
                       }
                     },
                     child: const Text(

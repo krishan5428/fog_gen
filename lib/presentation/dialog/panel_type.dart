@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../constants/fogshield_models.dart';
 import '../../constants/strings.dart';
 import '../../features/mqtt/screens/add_mqtt_panel.dart';
-import '../../utils/navigation.dart';
 import '../screens/add_panel/add_ip_gprs_panel.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -144,18 +143,19 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {
-            CustomNavigation.instance.pop(context);
-            CustomNavigation.instance.push(
-              context: context,
-              screen: model.hasIp
-                  ? AddPanelFormScreen(
-                      panelType: 'FOGGER PANEL',
-                      panelName: model.panelName,
-                    )
-                  : AddMqttPanelPage(
-                      panelType: fourGComPanelType,
-                      panelName: model.panelName,
-                    ),
+            Navigator.pop(context);
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => model.hasIp
+                    ? AddPanelFormScreen(
+                        panelType: 'FOGGER PANEL',
+                        panelName: model.panelName,
+                      )
+                    : AddMqttPanelPage(
+                        panelType: fourGComPanelType,
+                        panelName: model.panelName,
+                      ),
+              ),
             );
           },
           child: Padding(

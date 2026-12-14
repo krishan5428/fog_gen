@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../../core/data/pojo/panel_data.dart';
-import '../../../utils/navigation.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../bottom_sheet_dialog/change_address.dart';
 import '../../bottom_sheet_dialog/change_admin_mobile_number.dart';
@@ -218,7 +217,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
           pageName: 'Device Details',
           isFilter: false,
           isDash: false,
-          onBack: () => CustomNavigation.instance.pop(context),
+          onBack: () => Navigator.pop(context),
         ),
         backgroundColor: AppPalette.page,
         body: SingleChildScrollView(
@@ -347,9 +346,10 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
                 text: "MORE SETTINGS",
                 icon: Icons.tune,
                 color: AppPalette.ink,
-                onPressed: () => CustomNavigation.instance.push(
-                  context: context,
-                  screen: MoreSettingsScreen(panelData: panel),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => MoreSettingsScreen(panelData: panel),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

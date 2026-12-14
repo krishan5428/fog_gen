@@ -5,7 +5,6 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/data/pojo/panel_data.dart';
 import '../../utils/auth_helper.dart';
-import '../../utils/navigation.dart';
 import '../cubit/panel/panel_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
@@ -42,10 +41,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
           }
           if (state is UpdatePanelsSuccess) {
             ProgressDialog.dismiss(context);
-            CustomNavigation.instance.popWithResult(
-              context: context,
-              result: state.panelData,
-            );
+            Navigator.pop(context, state.panelData);
           } else if (state is UpdatePanelsFailure) {
             ProgressDialog.dismiss(context);
             SnackBarHelper.showSnackBar(context, state.message);

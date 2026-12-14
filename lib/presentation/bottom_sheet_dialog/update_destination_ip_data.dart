@@ -3,7 +3,6 @@ import 'package:fog_gen_new/core/utils/packets.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
-import '../../utils/navigation.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
@@ -242,7 +241,7 @@ void showDestinationIPUpdateData(
                               if (!context.mounted) return;
                               ProgressDialog.dismiss(context);
 
-                              CustomNavigation.instance.pop(context);
+                              Navigator.pop(context);
 
                               if (result.contains('#0*E')) {
                                 SnackBarHelper.showSnackBar(

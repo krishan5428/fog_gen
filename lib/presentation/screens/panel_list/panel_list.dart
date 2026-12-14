@@ -15,7 +15,6 @@ import '../../widgets/app_bar.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/panel_item.dart';
 import '../../../core/data/pojo/panel_data.dart';
-import '../../../utils/navigation.dart';
 import '../logs/logs_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../../../core/notifications/push_tap.dart';
@@ -119,10 +118,9 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
   }
 
   Future<void> _openAddVendor() async {
-    final added = await CustomNavigation.instance.push<bool>(
-      context: context,
-      screen: const AddVendorPage(),
-    );
+    final added = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => const AddVendorPage()));
     if (added == true && mounted) setState(() => _needsVendor = false);
   }
 
@@ -137,11 +135,12 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
     final panel = PushTap.find(panelId, panels);
     if (panel == null && !_listFinal) return;
     PushTap.take();
-    CustomNavigation.instance.push(
-      context: context,
-      screen: panel != null
-          ? LogsScreen(panelData: panel)
-          : NotificationsScreen(panels: panels),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => panel != null
+            ? LogsScreen(panelData: panel)
+            : NotificationsScreen(panels: panels),
+      ),
     );
   }
 
@@ -478,9 +477,10 @@ class _NotificationBellState extends State<_NotificationBell>
   }
 
   Future<void> _open() async {
-    await CustomNavigation.instance.push(
-      context: context,
-      screen: NotificationsScreen(panels: widget.panels),
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => NotificationsScreen(panels: widget.panels),
+      ),
     );
     _refresh();
   }

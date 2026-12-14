@@ -3,7 +3,6 @@ import 'package:fog_gen_new/core/utils/packets.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
-import '../../utils/navigation.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
@@ -170,17 +169,17 @@ void showPanelIdDialog(
                             if (!context.mounted) return;
                             ProgressDialog.dismiss(context);
                             if (response == 'S*001#0*E') {
-                              CustomNavigation.instance.pop(context);
+                              Navigator.pop(context);
                               SnackBarHelper.showSnackBar(
                                 context,
                                 'Submitted successfully',
                               );
                             } else {
-                              CustomNavigation.instance.pop(context);
+                              Navigator.pop(context);
                               SnackBarHelper.showSnackBar(context, 'Error');
                             }
                           } else {
-                            CustomNavigation.instance.pop(context);
+                            Navigator.pop(context);
                             SnackBarHelper.showSnackBar(
                               context,
                               'Operation Cancelled',

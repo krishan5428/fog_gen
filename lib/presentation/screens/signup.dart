@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -63,10 +62,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   //
   //   if (success) {
   //     SnackBarHelper.showSnackBar(context, 'User Registered Successfully!');
-  //     CustomNavigation.instance.pushReplace(
-  //       context: context,
-  //       screen: LoginScreen(),
-  //     );
+  //     context.go(AppRoutes.login);
   //   } else {
   //     SnackBarHelper.showSnackBar(context, 'Registered failed!');
   //   }
@@ -220,9 +216,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     Text("Existing User?", style: TextStyle(fontSize: 11)),
                     TextButton(
                       onPressed: () {
-                        CustomNavigation.instance.push(
-                          context: context,
-                          screen: LoginScreen(),
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => LoginScreen()),
                         );
                       },
                       child: Text(

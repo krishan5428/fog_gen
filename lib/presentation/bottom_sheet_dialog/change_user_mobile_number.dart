@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../../utils/snackbar_helper.dart';
 import '../cubit/user/user_cubit.dart';
@@ -124,7 +123,7 @@ class _ChangeUserMobileBottomSheetState
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: () => CustomNavigation.instance.pop(context),
+                  onPressed: () => Navigator.pop(context),
                   child: const Text(
                     "Cancel",
                     style: TextStyle(color: AppPalette.ink),

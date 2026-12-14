@@ -9,7 +9,6 @@ import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../../core/repo/user_repo.dart';
 import '../../../utils/auth_helper.dart';
-import '../../../utils/navigation.dart';
 import '../../../utils/responsive.dart';
 import '../../cubit/panel/panel_cubit.dart';
 import '../../cubit/user/user_cubit.dart';
@@ -158,8 +157,7 @@ void showDeleteAccountDialog(BuildContext context, {required String mobile}) {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         TextButton(
-                          onPressed: () =>
-                              CustomNavigation.instance.pop(context),
+                          onPressed: () => Navigator.pop(context),
                           child: const Text(
                             'Cancel',
                             style: TextStyle(color: AppPalette.ink),
@@ -219,6 +217,6 @@ Future<void> _finishDelete(BuildContext context) async {
   await Future.delayed(const Duration(seconds: 1));
   await endSession(userRepo: userRepo, panelCubit: panelCubit);
   if (!context.mounted) return;
-  CustomNavigation.instance.pop(context);
+  Navigator.pop(context);
   context.go(AppRoutes.login);
 }

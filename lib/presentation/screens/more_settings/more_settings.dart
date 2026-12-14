@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/presentation/screens/more_settings/telephone_no_settings_page.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/responsive.dart';
 
 import '../../widgets/app_bar.dart';
@@ -37,9 +36,10 @@ class _MoreSettingsContent extends StatelessWidget {
         title: 'Add / Remove Numbers',
         icon: Icons.person_add_alt_1,
         onTap: () {
-          CustomNavigation.instance.push(
-            context: context,
-            screen: TelephoneNoSettingsPage(panelData: panelData),
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TelephoneNoSettingsPage(panelData: panelData),
+            ),
           );
         },
       ),
@@ -138,7 +138,7 @@ class _MoreSettingsContent extends StatelessWidget {
           ),
           actions: [
             TextButton(
-              onPressed: () => CustomNavigation.instance.pop(dialogContext),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text(
                 'Close',
                 style: TextStyle(color: AppPalette.ink),

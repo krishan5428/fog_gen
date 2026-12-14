@@ -1,4 +1,3 @@
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/open_web_page.dart';
@@ -36,7 +35,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
                   TextButton(
                     onPressed: () {
                       // Clipboard.setData(ClipboardData(text: url));
-                      CustomNavigation.instance.pop(dialogContext);
+                      Navigator.pop(dialogContext);
                       // SnackBarHelper.showSnackBar(
                       //   pContext,
                       //   'Link copied to clipboard',
@@ -50,7 +49,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
                   const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: () {
-                      CustomNavigation.instance.pop(dialogContext);
+                      Navigator.pop(dialogContext);
                       openWebPage(pContext, url);
                     },
                     style: ElevatedButton.styleFrom(

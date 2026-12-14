@@ -58,7 +58,7 @@ class _UpdateUserFieldBottomSheetState
         // }
 
         // if (mounted) {
-        //   CustomNavigation.instance.popWithResult(context: context, result: true);
+        //   Navigator.pop(context, true);
         //   SnackBarHelper.showSnackBar(
         //     context,
         //     '${widget.formKey.toUpperCase()} updated successfully',

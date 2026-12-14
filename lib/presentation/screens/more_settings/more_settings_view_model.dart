@@ -8,7 +8,6 @@ import 'package:fog_gen_new/presentation/bottom_sheet_dialog/panel_id.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/update_destination_ip_data.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
 class MoreSettingsViewModel extends ChangeNotifier {
@@ -102,7 +101,7 @@ class MoreSettingsViewModel extends ChangeNotifier {
 
       if (response.contains("003")) {
         // We pop the "Selection Dialog" here
-        CustomNavigation.instance.pop(context);
+        Navigator.pop(context);
 
         // Show the data dialog
         showDestinationIPUpdateData(
@@ -112,13 +111,13 @@ class MoreSettingsViewModel extends ChangeNotifier {
           title,
         );
       } else {
-        CustomNavigation.instance.pop(context);
+        Navigator.pop(context);
         SnackBarHelper.showSnackBar(context, 'Unexpected response: $response');
       }
     } catch (e) {
       if (!context.mounted) return;
       ProgressDialog.dismiss(context);
-      CustomNavigation.instance.pop(context);
+      Navigator.pop(context);
       SnackBarHelper.showSnackBar(context, 'Failed to send packet: $e');
     }
   }
