@@ -82,9 +82,12 @@ check('Push goes through the FogShield Firebase project', ($f[0]['appType'] ?? '
 check('Each device once (duplicate token removed)', ($f[0]['tokens'] ?? []) === ['t1', 't2']);
 check('Legacy title and body kept',
     ($f[0]['title'] ?? '') === 'Alert!' && ($f[0]['body'] ?? '') === "Lab\nFog Triggered\nActive On 25-11-2026 10:09:15");
-check('Data the app reads: site_name, event_name, event_time',
+check('Data the app reads: site_name, event_name, event_time, category',
     ($f[0]['customData']['site_name'] ?? '') === 'Lab' && $f[0]['customData']['event_name'] === 'Fog Triggered'
-    && $f[0]['customData']['event_time'] === '25-11-2026 10:09:15' && $f[0]['customData']['log_id'] === '11');
+    && $f[0]['customData']['event_time'] === '25-11-2026 10:09:15' && $f[0]['customData']['log_id'] === '11'
+    && ($f[0]['customData']['category'] ?? '') === 'alarm');
+check('SR1 alert persisted to tbl_fogshield_notifications',
+    ($ni = find_query($q, 'INSERT INTO tbl_fogshield_notifications')) && $ni['params'][0] === 3 && $ni['params'][1] === '999999' && $ni['params'][7] === 'alarm');
 check('Global logs written (tbl_jsn_sync, tbl_gbl_logs)', find_query($q, 'INSERT INTO tbl_jsn_sync') && find_query($q, 'INSERT INTO tbl_gbl_logs'));
 check('FogShield log row marked SENT', ($u = find_query($q, 'UPDATE tbl_fogshield_logs SET status')) && $u['params'][0] === 'SENT' && $u['params'][2] === 11);
 $t = find_query($q, 'tbl_fogshield_device_tokens t');
@@ -98,9 +101,11 @@ $hbPkt = array_merge($pkt, ['eventCode' => 'HBT999', 'eventName' => 'Panel/HEART
 [$r, $q, $f, $raw] = run_handlers(['fogshield/sync_panel_log.php'],
     array_merge($vars, ['json_pkt' => json_encode($hbPkt), 'decoded_json' => $hbPkt]), $happy);
 $j = $r['fogshield/sync_panel_log.php'] ?? null;
-check('Heartbeat → no push, no FogShield log row; global log still written',
+check('Heartbeat → no push, no FogShield log/notification row; global log still written',
     $j && $j['status'] === true && ($j['notifications_sent'] ?? null) === 0 && count($f) === 0
-    && find_query($q, 'INSERT INTO tbl_fogshield_logs') === null && find_query($q, 'INSERT INTO tbl_gbl_logs'), $raw);
+    && find_query($q, 'INSERT INTO tbl_fogshield_logs') === null
+    && find_query($q, 'INSERT INTO tbl_fogshield_notifications') === null
+    && find_query($q, 'INSERT INTO tbl_gbl_logs'), $raw);
 $hbPkt2 = array_merge($hbPkt, ['eventCode' => 'X01', 'eventName' => 'Panel/Heartbeat']);
 [$r, $q, $f] = run_handlers(['fogshield/sync_panel_log.php'],
     array_merge($vars, ['json_pkt' => json_encode($hbPkt2), 'decoded_json' => $hbPkt2]), $happy);
@@ -176,8 +181,11 @@ $fogTrigger = "ST*$imei\$100\$04\$01\$012\$081\$1*ED";
 [$r, $q, $f, $raw] = run_handlers(['fogshield/mqtt_4gcom_alert.php'], $g4vars($fogTrigger), $g4panel);
 $j = $r['fogshield/mqtt_4gcom_alert.php'] ?? null;
 check('Trigger Fogger ack (012, output 1) → one push', $j && $j['status'] === true && count($f) === 1, $raw);
-check('G4 push uses the FogShield project and app tag',
-    ($f[0]['appType'] ?? '') === 'fogshield' && ($f[0]['customData']['app'] ?? '') === 'fogshield');
+check('G4 push uses the FogShield project, app tag, and alarm category',
+    ($f[0]['appType'] ?? '') === 'fogshield' && ($f[0]['customData']['app'] ?? '') === 'fogshield'
+    && ($f[0]['customData']['category'] ?? '') === 'alarm');
+check('G4 alert persisted to tbl_fogshield_notifications',
+    ($g4n = find_query($q, 'INSERT INTO tbl_fogshield_notifications')) && $g4n['params'][0] === 3 && $g4n['params'][1] === '100124' && $g4n['params'][7] === 'alarm');
 $fogText = ($f[0]['title'] ?? '') . ' ' . ($f[0]['body'] ?? '');
 check('Wording from 4gcom_events.xml ("Fogger triggered", never "Evacuation")',
     str_contains($fogText, 'Fogger triggered') && stripos($fogText, 'evacuat') === false, json_encode($f[0] ?? null));

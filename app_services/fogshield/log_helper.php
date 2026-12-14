@@ -202,12 +202,16 @@ function fogshield_notifyPanelOffline($con, $panel, $windowMinutes) {
         $log_id = $logRow['id'];
     }
 
+    if (function_exists('fogshield_save_notification')) {
+        fogshield_save_notification($con, $usr_id, (string)$panel_id, (string)$site_name, $title, $body, 'PANEL_OFFLINE', $event_name, 'alarm', $c_on);
+    }
+
     if (empty($tokens)) {
         fogshield_log_write('watchdog', "[" . date('H:i:s') . "] No tokens for usr_id=$usr_id, panel_id=$panel_id - logged only" . PHP_EOL);
         return;
     }
 
-    $customData = ['panel_id' => $panel_id, 'site_name' => $site_name, 'event' => 'PANEL_OFFLINE', 'dt' => $displayTime, 'app' => 'fogshield', 'log_id' => $log_id !== null ? (string)$log_id : ''];
+    $customData = ['panel_id' => $panel_id, 'site_name' => $site_name, 'event' => 'PANEL_OFFLINE', 'dt' => $displayTime, 'category' => 'alarm', 'app' => 'fogshield', 'log_id' => $log_id !== null ? (string)$log_id : ''];
     $result = sendFCMNotification($tokens, $title, $body, $customData, 'fogshield');
 
     foreach ($result['invalid_tokens'] as $badToken) {

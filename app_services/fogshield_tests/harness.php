@@ -5,6 +5,9 @@ $_SERVER['REQUEST_METHOD'] = getenv('FS_METHOD') ?: 'POST';
 if (getenv('FS_AUTH') !== false && getenv('FS_AUTH') !== '') {
     $_SERVER['HTTP_AUTHORIZATION'] = getenv('FS_AUTH');
 }
+if (getenv('FS_REMOTE_ADDR') !== false && getenv('FS_REMOTE_ADDR') !== '') {
+    $_SERVER['REMOTE_ADDR'] = getenv('FS_REMOTE_ADDR');
+}
 $_POST = json_decode($argv[2] ?? '{}', true) ?: [];
 
 // FS_RAW_INPUT stands in for the request body (php://input), which the CLI

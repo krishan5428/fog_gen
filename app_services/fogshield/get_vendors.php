@@ -6,16 +6,12 @@ include("../../common/db.php");
 require_once(__DIR__ . '/auth.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(["status" => false, "msg" => "Only POST allowed"]);
+    echo json_encode(["status" => false, "code" => 405, "msg" => "Only POST allowed", "data" => null]);
     exit;
 }
 
-$usr_id = fogshield_resolve_user_id($con);
-
-if ($usr_id === '') {
-    echo json_encode(["status" => false, "msg" => "usr_id is required"]);
-    exit;
-}
+$authUser = requireUser($con, true);
+$usr_id = (string)$authUser['usr_id'];
 
 $sql = "SELECT vendor_name, vendor_email, vendor_mob_no, vendor_address
         FROM tbl_fogshield_users
@@ -32,25 +28,39 @@ if ($stmt && sqlsrv_has_rows($stmt)) {
 
     if ($hasVendor) {
         echo json_encode([
-            "status"  => true,
-            "vendor"  => $row
+            "status" => true,
+            "code"   => 200,
+            "msg"    => "Vendor details retrieved",
+            "data"   => $row,
+            "vendor" => $row,
         ]);
     } else {
         echo json_encode([
             "status" => false,
-            "msg"    => "No vendor details found for this user"
+            "code"   => 404,
+            "msg"    => "No vendor details found for this user",
+            "data"   => null,
         ]);
     }
 } else {
     if ($stmt === false) {
         error_log("get_vendors.php SQL error: " . print_r(sqlsrv_errors(), true));
         require_once(__DIR__ . '/log_helper.php');
-        fogshield_log('vendor_get', "ERROR: query failed", ['usr_id' => $usr_id ?? null, 'error' => sqlsrv_errors()]);
+        fogshield_log('vendor_get', "ERROR: query failed", ['usr_id' => $usr_id, 'error' => sqlsrv_errors()]);
+        echo json_encode([
+            "status" => false,
+            "code"   => 500,
+            "msg"    => "Query failed",
+            "data"   => null,
+        ]);
+    } else {
+        echo json_encode([
+            "status" => false,
+            "code"   => 404,
+            "msg"    => "User not found",
+            "data"   => null,
+        ]);
     }
-    echo json_encode([
-        "status" => false,
-        "msg"    => "User not found"
-    ]);
 }
 
 sqlsrv_close($con);

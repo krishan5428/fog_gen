@@ -5,19 +5,23 @@
 // Response (success): { status: true, msg, data: {row}, panelData: {row} }
 //   data = FireNex name; panelData = what the FogShield app's repo checks.
 include("../../common/db.php");
+@include_once("../../common/fcm.php");
 require_once(__DIR__ . '/log_helper.php');
 require_once(__DIR__ . '/auth.php');
+require_once(__DIR__ . '/notification_helper.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(["status" => false, "msg" => "Only POST allowed"]);
+    echo json_encode(["status" => false, "code" => 405, "msg" => "Only POST allowed", "data" => null]);
     exit;
 }
 
-$pnl_id = $_POST['pnl_id'] ?? null;
-$usr_id = fogshield_resolve_user_id($con);
-if (!$pnl_id || $usr_id === '') {
-    echo json_encode(["status" => false, "msg" => "pnl_id and usr_id are required"]);
+$authUser = requireUser($con, true);
+$usr_id   = (string)$authUser['usr_id'];
+$pnl_id   = $_POST['pnl_id'] ?? null;
+if (!$pnl_id) {
+    echo json_encode(["status" => false, "code" => 422, "msg" => "pnl_id is required", "data" => null]);
+    sqlsrv_close($con);
     exit;
 }
 
@@ -45,7 +49,8 @@ foreach ($updatableFields as $field) {
 }
 
 if (empty($updates)) {
-    echo json_encode(["status" => false, "msg" => "No updatable fields provided"]);
+    echo json_encode(["status" => false, "code" => 422, "msg" => "No updatable fields provided", "data" => null]);
+    sqlsrv_close($con);
     exit;
 }
 
@@ -62,12 +67,12 @@ $stmt = sqlsrv_query($con,
 
 if ($stmt === false) {
     fogshield_log('panel_update', "ERROR: update failed", ['pnl_id' => $pnl_id, 'error' => sqlsrv_errors()]);
-    echo json_encode(["status" => false, "msg" => "Update failed"]);
+    echo json_encode(["status" => false, "code" => 500, "msg" => "Update failed", "data" => null]);
     sqlsrv_close($con);
     exit;
 }
 if (sqlsrv_rows_affected($stmt) < 1) {
-    echo json_encode(["status" => false, "msg" => "No matching panel found"]);
+    echo json_encode(["status" => false, "code" => 404, "msg" => "No matching panel found", "data" => null]);
     sqlsrv_close($con);
     exit;
 }
@@ -81,8 +86,12 @@ if ($row) {
     }
 }
 
+fogshield_audit($con, (int)$usr_id, (int)$pnl_id, 'update_panel', 'ok', ['fields' => $changed]);
+fogshield_send_hub_changed($con, (int)$usr_id, 'panel_updated', isset($row['pnl_acc_no']) ? (string)$row['pnl_acc_no'] : null);
+
 echo json_encode([
     "status"    => true,
+    "code"      => 200,
     "msg"       => "Panel updated successfully",
     "data"      => $row,
     "panelData" => $row,

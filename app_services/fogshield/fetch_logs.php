@@ -16,14 +16,16 @@ require_once(__DIR__ . '/auth.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(["status" => false, "msg" => "Invalid request method"]);
+    echo json_encode(["status" => false, "code" => 405, "msg" => "Invalid request method", "data" => null]);
     exit;
 }
 
-$usr_id     = fogshield_resolve_user_id($con);
+$authUser   = requireUser($con, true);
+$usr_id     = (string)$authUser['usr_id'];
 $pnl_acc_no = trim($_POST['pnl_acc_no'] ?? '');
-if ($usr_id === '' || $pnl_acc_no === '') {
-    echo json_encode(["status" => false, "msg" => "usr_id and pnl_acc_no are required"]);
+if ($pnl_acc_no === '') {
+    echo json_encode(["status" => false, "code" => 422, "msg" => "pnl_acc_no is required", "data" => null]);
+    sqlsrv_close($con);
     exit;
 }
 
@@ -34,7 +36,7 @@ $stmt = sqlsrv_query($con,
     [$pnl_acc_no, $usr_id]);
 $panel = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
 if (!$panel) {
-    echo json_encode(["status" => false, "msg" => "Panel not found"]);
+    echo json_encode(["status" => false, "code" => 404, "msg" => "Panel not found", "data" => null]);
     sqlsrv_close($con);
     exit;
 }
@@ -64,7 +66,7 @@ if ($isG4) {
 
 if ($stmt === false) {
     fogshield_log('logs', "ERROR: query failed", ['pnl_acc_no' => $pnl_acc_no, 'error' => sqlsrv_errors()]);
-    echo json_encode(["status" => false, "msg" => "Query failed"]);
+    echo json_encode(["status" => false, "code" => 500, "msg" => "Query failed", "data" => null]);
     sqlsrv_close($con);
     exit;
 }
@@ -89,5 +91,11 @@ while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
     $logs[] = $row;
 }
 
-echo json_encode(["status" => true, "msg" => "Logs retrieved successfully", "logs" => $logs]);
+echo json_encode([
+    "status" => true,
+    "code"   => 200,
+    "msg"    => "Logs retrieved successfully",
+    "data"   => $logs,
+    "logs"   => $logs,
+]);
 sqlsrv_close($con);

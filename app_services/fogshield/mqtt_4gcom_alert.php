@@ -24,6 +24,7 @@
  */
 require_once(__DIR__ . '/event_filter.php');
 require_once(__DIR__ . '/log_helper.php');
+require_once(__DIR__ . '/notification_helper.php');
 require_once(__DIR__ . '/config_loader.php');
 
 function fsh4g_log($msg) {
@@ -114,12 +115,14 @@ function fsh4g_dashboardLoginAlert($con, $usr_id, $panel_id, $site_name, $c_on) 
         $log_id = $logRow['id'];
     }
 
+    fogshield_save_notification($con, (int)$usr_id, (string)$panel_id, (string)$site_name, $title, $body, 'UTILITY_LOGIN', $event_name, 'alarm', $c_on);
+
     if (empty($tokens)) {
         fsh4g_log("Application Login: No tokens");
         return;
     }
 
-    $customData = ['panel_id' => $panel_id, 'site_name' => $site_name, 'event' => 'UTILITY_LOGIN', 'dt' => $displayTime, 'app' => 'fogshield', 'log_id' => $log_id !== null ? (string)$log_id : ''];
+    $customData = ['panel_id' => $panel_id, 'site_name' => $site_name, 'event' => 'UTILITY_LOGIN', 'dt' => $displayTime, 'category' => 'alarm', 'app' => 'fogshield', 'log_id' => $log_id !== null ? (string)$log_id : ''];
     $result = sendFCMNotification($tokens, $title, $body, $customData, 'fogshield');
 
     foreach ($result['invalid_tokens'] as $badToken) {
@@ -231,12 +234,14 @@ function fsh4g_dashboardStateDiff($con, $usr_id, $panel_id, $site_name, $imei,
             continue;
         }
 
+        fogshield_save_notification($con, (int)$usr_id, (string)$panel_id, (string)$site_name, $title, $body, $eventCode, explode("\n", $body)[0], 'alarm', $c_on);
+
         if (empty($tokens)) {
             fsh4g_log("FCM SKIPPED ($eventCode): no tokens for usr_id=$usr_id");
             continue;
         }
 
-        $customData = ['panel_id' => $panel_id, 'imei' => $imei, 'site_name' => $site_name, 'event' => $eventCode, 'app' => 'fogshield', 'log_id' => $log_id !== null ? (string)$log_id : ''];
+        $customData = ['panel_id' => $panel_id, 'imei' => $imei, 'site_name' => $site_name, 'event' => $eventCode, 'category' => 'alarm', 'app' => 'fogshield', 'log_id' => $log_id !== null ? (string)$log_id : ''];
         $result = sendFCMNotification($tokens, $title, $body, $customData, 'fogshield');
 
         foreach ($result['invalid_tokens'] as $badToken) {
@@ -284,12 +289,14 @@ function fsh4g_sendSettingsNotification($con, $usr_id, $panel_id, $site_name, $i
         $log_id = $logRow['id'];
     }
 
+    fogshield_save_notification($con, (int)$usr_id, (string)$panel_id, (string)$site_name, $title, $body, $eventCode, explode("\n", $body)[0], 'alarm', $c_on);
+
     if (empty($tokens)) {
         fsh4g_log("FCM SKIPPED ($eventCode): no tokens for usr_id=$usr_id");
         return;
     }
 
-    $customData = ['panel_id' => $panel_id, 'imei' => $imei, 'site_name' => $site_name, 'event_code' => $eventCode, 'app' => 'fogshield', 'log_id' => $log_id !== null ? (string)$log_id : ''];
+    $customData = ['panel_id' => $panel_id, 'imei' => $imei, 'site_name' => $site_name, 'event_code' => $eventCode, 'category' => 'alarm', 'app' => 'fogshield', 'log_id' => $log_id !== null ? (string)$log_id : ''];
     $result = sendFCMNotification($tokens, $title, $body, $customData, 'fogshield');
 
     foreach ($result['invalid_tokens'] as $badToken) {

@@ -1,0 +1,164 @@
+<?php
+// fogshield/email_otp_helper.php — 6-digit email OTP codes (signup + password
+// reset) and shared SMTP mail sender. Codes are stored hashed (SHA-256) in
+// tbl_fogshield_email_codes and expire after 10 minutes (max 5 attempts).
+
+require_once __DIR__ . '/config_loader.php';
+require_once __DIR__ . '/log_helper.php';
+require_once __DIR__ . '/auth.php';
+
+define('FOGSHIELD_OTP_TTL_MINUTES', 10);
+define('FOGSHIELD_OTP_MAX_ATTEMPTS', 5);
+
+function fogshield_send_mail(string $to, string $subject, string $body): bool {
+    if (!class_exists('PHPMailer')) {
+        require_once '../../phpmailer/PHPMailerAutoload.php';
+    }
+    $smtpUser = fogshield_config('smtp_user');
+    $smtpPass = fogshield_config('smtp_pass');
+    if ($smtpUser === '' || $smtpPass === '') {
+        error_log("Mailer Error: smtp_user/smtp_pass missing in fogshield/config.php");
+        return false;
+    }
+    $mail = new PHPMailer(true);
+    try {
+        $mail->isSMTP();
+        $mail->Host       = 'smtp.gmail.com';
+        $mail->SMTPAuth   = true;
+        $mail->Username   = $smtpUser;
+        $mail->Password   = $smtpPass;
+        $mail->SMTPSecure = 'tls';
+        $mail->Port       = 587;
+
+        $mail->setFrom($smtpUser, 'Securico FogShield');
+        $mail->addAddress($to, 'Securico FogShield User');
+        $mail->isHTML(false);
+        $mail->Subject = $subject;
+        $mail->Body    = $body;
+
+        $mail->send();
+        return true;
+    } catch (Exception $e) {
+        error_log("Mailer Error: " . $mail->ErrorInfo);
+        return false;
+    }
+}
+
+function fogshield_mask_email(string $email): string {
+    $parts = explode('@', trim($email), 2);
+    if (count($parts) !== 2) {
+        return '***';
+    }
+    [$local, $domain] = $parts;
+    $keep = strlen($local) <= 2 ? 1 : 2;
+    return substr($local, 0, $keep) . '***@' . $domain;
+}
+
+/**
+ * Generates a 6-digit OTP, invalidates prior unused codes for the same
+ * (purpose, email), stores its SHA-256 hash, and returns ['code', 'id'] or null.
+ */
+function fogshield_create_email_code(
+    $con,
+    string $purpose,
+    string $email,
+    ?string $mobile = null,
+    ?string $ip = null
+): ?array {
+    $emailNorm = strtolower(trim($email));
+    $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    $hash = hash('sha256', $code);
+    $now = date('Y-m-d H:i:s');
+    $expiresAt = date('Y-m-d H:i:s', time() + FOGSHIELD_OTP_TTL_MINUTES * 60);
+
+    sqlsrv_query(
+        $con,
+        "UPDATE tbl_fogshield_email_codes SET consumed_at = ?
+         WHERE purpose = ? AND LOWER(email) = ? AND consumed_at IS NULL",
+        [$now, $purpose, $emailNorm]
+    );
+
+    $stmt = sqlsrv_query(
+        $con,
+        "INSERT INTO tbl_fogshield_email_codes (purpose, email, mobile, code_hash, attempts, expires_at, ip, c_on)
+         OUTPUT INSERTED.id
+         VALUES (?, ?, ?, ?, 0, ?, ?, ?)",
+        [$purpose, $emailNorm, $mobile, $hash, $expiresAt, $ip, $now]
+    );
+    if ($stmt === false) {
+        return null;
+    }
+    $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    return [
+        'id'   => (int)($row['id'] ?? 0),
+        'code' => $code,
+    ];
+}
+
+function fogshield_consume_email_code($con, int $id): void {
+    if ($id <= 0) return;
+    sqlsrv_query(
+        $con,
+        "UPDATE tbl_fogshield_email_codes SET consumed_at = ? WHERE id = ?",
+        [date('Y-m-d H:i:s'), $id]
+    );
+}
+
+/**
+ * Verifies a 6-digit OTP for (purpose, email). Enforces expiry and max 5 tries.
+ * Returns ['ok' => true] or ['ok' => false, 'code' => int, 'msg' => string].
+ */
+function fogshield_verify_email_code($con, string $purpose, string $email, string $code): array {
+    $emailNorm = strtolower(trim($email));
+    $codeClean = trim($code);
+    if ($codeClean === '' || !preg_match('/^\d{6}$/', $codeClean)) {
+        return ['ok' => false, 'code' => 422, 'msg' => 'Enter the 6-digit verification code.'];
+    }
+
+    $now = date('Y-m-d H:i:s');
+    $stmt = sqlsrv_query(
+        $con,
+        "SELECT TOP 1 id, code_hash, attempts, expires_at
+         FROM tbl_fogshield_email_codes
+         WHERE purpose = ? AND LOWER(email) = ? AND consumed_at IS NULL
+         ORDER BY id DESC",
+        [$purpose, $emailNorm]
+    );
+    $row = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
+    if (!$row) {
+        return ['ok' => false, 'code' => 400, 'msg' => 'Verification code is invalid or expired.'];
+    }
+
+    $expRaw = $row['expires_at'] ?? null;
+    $expTs = $expRaw instanceof DateTime ? $expRaw->getTimestamp() : strtotime((string)$expRaw);
+    if ($expTs !== false && $expTs < time()) {
+        return ['ok' => false, 'code' => 400, 'msg' => 'Verification code has expired. Request a new one.'];
+    }
+
+    $attempts = (int)($row['attempts'] ?? 0);
+    if ($attempts >= FOGSHIELD_OTP_MAX_ATTEMPTS) {
+        return ['ok' => false, 'code' => 429, 'msg' => 'Too many wrong codes. Please request a new one.'];
+    }
+
+    $expectedHash = (string)($row['code_hash'] ?? '');
+    $actualHash = hash('sha256', $codeClean);
+    if (!hash_equals($expectedHash, $actualHash)) {
+        $nextAttempts = $attempts + 1;
+        sqlsrv_query(
+            $con,
+            "UPDATE tbl_fogshield_email_codes SET attempts = ? WHERE id = ?",
+            [$nextAttempts, (int)$row['id']]
+        );
+        if ($nextAttempts >= FOGSHIELD_OTP_MAX_ATTEMPTS) {
+            return ['ok' => false, 'code' => 429, 'msg' => 'Too many wrong codes. Please request a new one.'];
+        }
+        return ['ok' => false, 'code' => 400, 'msg' => 'Invalid verification code.'];
+    }
+
+    sqlsrv_query(
+        $con,
+        "UPDATE tbl_fogshield_email_codes SET consumed_at = ? WHERE id = ?",
+        [$now, (int)$row['id']]
+    );
+    return ['ok' => true];
+}

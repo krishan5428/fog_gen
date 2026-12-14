@@ -17,11 +17,12 @@ function logToFile($message, $data = []) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(["status" => false, "msg" => "Only POST allowed"]);
+    echo json_encode(["status" => false, "code" => 405, "msg" => "Only POST allowed", "data" => null]);
     exit;
 }
 
-$usr_id         = fogshield_resolve_user_id($con);
+$authUser       = requireUser($con, true);
+$usr_id         = (string)$authUser['usr_id'];
 $vendor_name    = $_POST['vendor_name']    ?? '';
 $vendor_email   = $_POST['vendor_email']   ?? '';
 // Accept both param names for mobile
@@ -34,13 +35,7 @@ logToFile("Add vendor attempt", [
     'vendor_email'   => $vendor_email,
     'vendor_mob_no'  => $vendor_mob_no,
     'vendor_address' => $vendor_address,
-    'raw_post'       => $_POST
 ]);
-
-if ($usr_id === '') {
-    echo json_encode(["status" => false, "msg" => "usr_id is required"]);
-    exit;
-}
 
 $sql = "UPDATE tbl_fogshield_users 
         SET vendor_name = ?, vendor_email = ?, vendor_mob_no = ?, vendor_address = ? 
@@ -53,14 +48,15 @@ if ($stmt) {
     $affected = sqlsrv_rows_affected($stmt);
     logToFile("Vendor updated", ['usr_id' => $usr_id, 'rows_affected' => $affected]);
     if ($affected > 0) {
-        echo json_encode(["status" => true, "msg" => "Vendor details updated successfully"]);
+        fogshield_audit($con, (int)$usr_id, null, 'add_vendor', 'ok');
+        echo json_encode(["status" => true, "code" => 200, "msg" => "Vendor details updated successfully", "data" => null]);
     } else {
-        echo json_encode(["status" => false, "msg" => "No user found with this usr_id"]);
+        echo json_encode(["status" => false, "code" => 404, "msg" => "No user found with this usr_id", "data" => null]);
     }
 } else {
     $err = sqlsrv_errors();
     logToFile("ERROR: Vendor update failed", ['usr_id' => $usr_id, 'error' => $err]);
-    echo json_encode(["status" => false, "msg" => "Update failed"]);
+    echo json_encode(["status" => false, "code" => 500, "msg" => "Update failed", "data" => null]);
 }
 
 sqlsrv_close($con);

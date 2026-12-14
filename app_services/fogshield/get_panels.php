@@ -9,15 +9,12 @@ require_once(__DIR__ . '/auth.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(["status" => false, "msg" => "Only POST allowed"]);
+    echo json_encode(["status" => false, "code" => 405, "msg" => "Only POST allowed", "data" => null]);
     exit;
 }
 
-$usr_id = fogshield_resolve_user_id($con);
-if ($usr_id === '') {
-    echo json_encode(["status" => false, "msg" => "usr_id is required"]);
-    exit;
-}
+$authUser = requireUser($con, true);
+$usr_id = (string)$authUser['usr_id'];
 
 $live = fogshield_live_status_sql();
 $stmt = sqlsrv_query($con,
@@ -28,7 +25,7 @@ $stmt = sqlsrv_query($con,
 
 if ($stmt === false) {
     fogshield_log('panel_get', "ERROR: query failed", ['usr_id' => $usr_id, 'error' => sqlsrv_errors()]);
-    echo json_encode(["status" => false, "msg" => "Query failed"]);
+    echo json_encode(["status" => false, "code" => 500, "msg" => "Query failed", "data" => null]);
     sqlsrv_close($con);
     exit;
 }
@@ -49,7 +46,9 @@ while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
 
 echo json_encode([
     "status" => true,
+    "code"   => 200,
     "msg"    => count($panels) > 0 ? "Panels retrieved" : "No panels found",
+    "data"   => $panels,
     "panels" => $panels,
 ]);
 sqlsrv_close($con);

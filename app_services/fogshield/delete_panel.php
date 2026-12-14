@@ -1,26 +1,26 @@
 <?php
 // fogshield/delete_panel.php — soft-delete the user's own panel.
-// Like firenex/delete_panel.php for the owner: status = 'DELETED' (the row
-// stays so the same hardware gets its old number back if re-added), then the
-// routing row, zone names, custom event names, logs and G4 state baseline
-// are removed so a future
-// panel given the same number starts clean.
-// Not copied from FireNex: the "panel not found → delete all of this user's
-// share rows" branch (no sharing in phase 1, and it removed unrelated shares).
+// Status becomes 'DELETED' (the row stays so the same hardware gets its old
+// number back if re-added), routing + zone/event maps + G4 state baseline are
+// removed so alerts stop routing, while tbl_fogshield_logs history is kept.
 include("../../common/db.php");
+@include_once("../../common/fcm.php");
 require_once(__DIR__ . '/log_helper.php');
 require_once(__DIR__ . '/auth.php');
+require_once(__DIR__ . '/notification_helper.php');
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(["status" => false, "msg" => "Only POST allowed"]);
+    echo json_encode(["status" => false, "code" => 405, "msg" => "Only POST allowed", "data" => null]);
     exit;
 }
 
-$pnl_id = $_POST['pnl_id'] ?? null;
-$usr_id = fogshield_resolve_user_id($con);
-if (!$pnl_id || $usr_id === '') {
-    echo json_encode(["status" => false, "msg" => "pnl_id and usr_id are required"]);
+$authUser = requireUser($con, true);
+$usr_id   = (string)$authUser['usr_id'];
+$pnl_id   = $_POST['pnl_id'] ?? null;
+if (!$pnl_id) {
+    echo json_encode(["status" => false, "code" => 422, "msg" => "pnl_id is required", "data" => null]);
+    sqlsrv_close($con);
     exit;
 }
 
@@ -34,7 +34,7 @@ $stmt = sqlsrv_query($con,
 $row = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
 if (!$row) {
     fogshield_log('panel_delete', "Panel not found", ['pnl_id' => $pnl_id, 'usr_id' => $usr_id]);
-    echo json_encode(["status" => false, "msg" => "Panel not found"]);
+    echo json_encode(["status" => false, "code" => 404, "msg" => "Panel not found", "data" => null]);
     sqlsrv_close($con);
     exit;
 }
@@ -71,7 +71,7 @@ $del = $permanent
         [(int)$pnl_id, $usr_id]);
 if (!$del || sqlsrv_rows_affected($del) < 1) {
     fogshield_log('panel_delete', "ERROR: delete failed", ['pnl_id' => $pnl_id, 'error' => sqlsrv_errors()]);
-    echo json_encode(["status" => false, "msg" => "Delete failed"]);
+    echo json_encode(["status" => false, "code" => 500, "msg" => "Delete failed", "data" => null]);
     sqlsrv_close($con);
     exit;
 }
@@ -80,10 +80,22 @@ if (!empty($pnl_acc_no)) {
     sqlsrv_query($con, "DELETE FROM tbl_pnl_map WHERE panel_id = ? AND app_name = 'fogshield'", [$pnl_acc_no]);
     sqlsrv_query($con, "DELETE FROM tbl_fogshield_zone_map WHERE panel_id = ?", [$pnl_acc_no]);
     sqlsrv_query($con, "DELETE FROM tbl_fogshield_event_map WHERE panel_id = ?", [$pnl_acc_no]);
-    sqlsrv_query($con, "DELETE FROM tbl_fogshield_logs WHERE panel_id = ?", [$pnl_acc_no]);
     sqlsrv_query($con, "DELETE FROM tbl_fogshield_4gcom_panel_state WHERE panel_id = ?", [$pnl_acc_no]);
 }
 
+fogshield_audit($con, (int)$usr_id, (int)$pnl_id, 'delete_panel', 'ok', [
+    'pnl_acc_no' => $pnl_acc_no,
+    'permanent'  => $permanent,
+]);
+
+fogshield_send_hub_changed($con, (int)$usr_id, 'panel_deleted', (string)($pnl_acc_no ?? ''));
+
 fogshield_log('panel_delete', "Panel deleted", ['pnl_id' => $pnl_id, 'usr_id' => $usr_id, 'pnl_acc_no' => $pnl_acc_no, 'permanent' => $permanent]);
-echo json_encode(["status" => true, "msg" => "Panel deleted successfully", "permanent" => $permanent]);
+echo json_encode([
+    "status"    => true,
+    "code"      => 200,
+    "msg"       => "Panel deleted successfully",
+    "data"      => ["pnl_id" => (int)$pnl_id, "permanent" => $permanent],
+    "permanent" => $permanent,
+]);
 sqlsrv_close($con);

@@ -26,6 +26,9 @@ function sqlsrv_fetch_array($stmt, $type = null) {
     return array_shift($stmt->rows);
 }
 function sqlsrv_rows_affected($stmt) { return is_object($stmt) ? $stmt->affected : false; }
+function sqlsrv_begin_transaction($con) { return sqlsrv_query($con, 'BEGIN TRANSACTION') !== false; }
+function sqlsrv_commit($con) { return sqlsrv_query($con, 'COMMIT TRANSACTION') !== false; }
+function sqlsrv_rollback($con) { return sqlsrv_query($con, 'ROLLBACK TRANSACTION') !== false; }
 function sqlsrv_errors() { return [['message' => 'fake error']]; }
 function sqlsrv_close($con) { return true; }
 

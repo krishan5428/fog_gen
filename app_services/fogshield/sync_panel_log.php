@@ -18,6 +18,7 @@
  */
 
 require_once __DIR__ . '/log_helper.php';
+require_once __DIR__ . '/notification_helper.php';
 
 if (!function_exists('fsh_sync_log')) {
     function fsh_sync_log($msg) {
@@ -125,8 +126,37 @@ if ($fs_heartbeat) {
         'event_time'    => $fs_formatted,
         'panel_id'      => (string)$fs_panel_id,
         'event_code'    => $fs_code,
+        'category'      => 'alarm',
         'app'           => 'fogshield',
     ];
+
+    // Persist inbox notification for every live owner of this account number.
+    $fs_notif_owners = [];
+    $fs_own_st = sqlsrv_query($con,
+        "SELECT DISTINCT usr_id FROM tbl_panel_fogshield
+         WHERE pnl_acc_no = ? AND " . fogshield_live_status_sql(),
+        [$fs_panel_id]);
+    while ($fs_own_st && ($fs_own_row = sqlsrv_fetch_array($fs_own_st, SQLSRV_FETCH_ASSOC))) {
+        $fs_oid = (int)($fs_own_row['usr_id'] ?? 0);
+        if ($fs_oid > 0) $fs_notif_owners[] = $fs_oid;
+    }
+    if (empty($fs_notif_owners) && $fs_usr_id > 0) {
+        $fs_notif_owners[] = $fs_usr_id;
+    }
+    foreach (array_values(array_unique($fs_notif_owners)) as $fs_oid) {
+        fogshield_save_notification(
+            $con,
+            $fs_oid,
+            (string)$fs_panel_id,
+            (string)$fs_site,
+            $fs_title,
+            $fs_body,
+            $fs_code,
+            $fs_event_name,
+            'alarm',
+            $fs_c_on
+        );
+    }
 
     // Every live owner of this account number gets the push, as the legacy path
     // does (two users may have added the same panel).

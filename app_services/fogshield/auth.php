@@ -8,6 +8,7 @@ require_once __DIR__ . '/log_helper.php';
 
 define('FOGSHIELD_TOKEN_DAYS', 30);
 define('FOGSHIELD_MAX_FAILED_LOGINS', 5);
+define('FOGSHIELD_IP_MAX_FAILED_LOGINS', 4);
 define('FOGSHIELD_LOCK_MINUTES', 15);
 
 function fogshield_b64url_encode(string $data): string {
@@ -166,6 +167,10 @@ function fogshield_current_token(): ?string {
  * Creates a DB session row and returns ['token', 'expires_at', 'session_id'].
  */
 function fogshield_issue_session($con, array $user, ?string $deviceInfo = null, ?string $ip = null): array {
+    if (strlen(fogshield_jwt_secret()) < 32) {
+        throw new RuntimeException('jwt_secret is missing or shorter than 32 characters');
+    }
+
     $jti = bin2hex(random_bytes(16));
     $exp = time() + FOGSHIELD_TOKEN_DAYS * 86400;
     $expiresAt = date('Y-m-d H:i:s', $exp);
@@ -297,11 +302,11 @@ function requireUser($con, bool $strict = true): ?array {
 }
 
 /**
- * Resolves the acting user ID during the Phase 2-3 transitional window:
- * Bearer JWT takes precedence when present (and invalid/revoked tokens exit
- * with 401); otherwise falls back to $_POST[$postKey] unless $strict is true.
+ * Resolves the acting user ID from the verified Bearer JWT ($strict = true by
+ * default in Phase 4.1). Only falls back to $_POST[$postKey] when a caller
+ * explicitly passes $strict = false.
  */
-function fogshield_resolve_user_id($con, string $postKey = 'usr_id', bool $strict = false): string {
+function fogshield_resolve_user_id($con, string $postKey = 'usr_id', bool $strict = true): string {
     $authUser = requireUser($con, $strict);
     if ($authUser !== null) {
         return (string)$authUser['usr_id'];
@@ -456,6 +461,79 @@ function fogshield_login_succeeded($con, int $usrId): void {
         $con,
         "UPDATE tbl_fogshield_users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE usr_id = ?",
         [date('Y-m-d H:i:s'), $usrId]
+    );
+}
+
+/**
+ * Checks per-IP failed login attempts within FOGSHIELD_LOCK_MINUTES so an
+ * attacker cannot lock another user's account just by knowing their mobile.
+ * Returns remaining lock seconds (> 0) if blocked, or 0 if allowed.
+ */
+function fogshield_ip_login_lock_seconds($con, ?string $ip): int {
+    if ($ip === null || $ip === '') {
+        return 0;
+    }
+    $windowSeconds = FOGSHIELD_LOCK_MINUTES * 60;
+    $cutoff = date('Y-m-d H:i:s', time() - $windowSeconds);
+    $stmt = sqlsrv_query(
+        $con,
+        "SELECT COUNT(*) AS cnt, MIN(c_on) AS oldest_at
+         FROM tbl_fogshield_audit_log
+         WHERE action = 'login' AND result = 'failed' AND ip = ? AND c_on >= ?",
+        [$ip, $cutoff]
+    );
+    $row = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
+    $cnt = (int)($row['cnt'] ?? 0);
+    if ($cnt < FOGSHIELD_IP_MAX_FAILED_LOGINS) {
+        return 0;
+    }
+    $oldest = $row['oldest_at'] ?? null;
+    $oldestTs = $oldest instanceof DateTimeInterface
+        ? $oldest->getTimestamp()
+        : (!empty($oldest) ? strtotime((string)$oldest) : false);
+    if ($oldestTs === false) {
+        return $windowSeconds;
+    }
+    $remaining = ($oldestTs + $windowSeconds) - time();
+    return $remaining > 0 ? $remaining : 60;
+}
+
+/**
+ * Daily cleanup of expired or revoked rows in tbl_fogshield_sessions (and
+ * their orphaned device tokens, plus stale email OTP rows). Throttled to
+ * once per calendar day unless $force is true.
+ */
+function fogshield_cleanup_sessions($con, bool $force = false): void {
+    $root = fogshield_log_root();
+    $sentinel = $root . '/.last_session_cleanup';
+    if (!$force && is_file($sentinel) && date('Y-m-d', (int)filemtime($sentinel)) === date('Y-m-d')) {
+        return;
+    }
+    if (!is_dir($root)) {
+        @mkdir($root, 0777, true);
+    }
+    @touch($sentinel);
+
+    $now = date('Y-m-d H:i:s');
+    sqlsrv_query(
+        $con,
+        "DELETE FROM tbl_fogshield_device_tokens
+         WHERE session_id IS NOT NULL
+           AND session_id IN (SELECT id FROM tbl_fogshield_sessions WHERE expires_at < ? OR revoked = 1)",
+        [$now]
+    );
+    sqlsrv_query(
+        $con,
+        "DELETE FROM tbl_fogshield_sessions WHERE expires_at < ? OR revoked = 1",
+        [$now]
+    );
+
+    $otpCutoff = date('Y-m-d H:i:s', time() - 86400);
+    sqlsrv_query(
+        $con,
+        "DELETE FROM tbl_fogshield_email_codes
+         WHERE expires_at < ? OR (consumed_at IS NOT NULL AND consumed_at < ?)",
+        [$otpCutoff, $otpCutoff]
     );
 }
 

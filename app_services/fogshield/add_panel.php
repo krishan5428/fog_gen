@@ -8,59 +8,87 @@
 //   panel_id is the same value as panel_acc_no (FireNex name, kept for parity).
 include("../../common/db.php");
 include("../../common/panel_id_lock.php");
+@include_once("../../common/fcm.php");
 require_once(__DIR__ . '/log_helper.php');
 require_once(__DIR__ . '/auth.php');
+require_once(__DIR__ . '/notification_helper.php');
 header('Content-Type: application/json');
 
 function fs_add_log($message, $data = []) {
     fogshield_log('panel_add', $message, $data);
 }
 
-function fs_add_fail($con, $msg, $extra = []) {
-    echo json_encode(array_merge(["status" => false, "msg" => $msg], $extra));
+function fs_add_fail($con, $msg, $extra = [], int $code = 400, bool $rollback = false) {
+    if ($rollback && $con) {
+        sqlsrv_rollback($con);
+    }
+    echo json_encode(array_merge(["status" => false, "code" => $code, "msg" => $msg, "data" => null], $extra));
     if ($con) sqlsrv_close($con);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    fs_add_fail(null, "Only POST allowed");
+    fs_add_fail(null, "Only POST allowed", [], 405);
 }
 
-$usr_id     = fogshield_resolve_user_id($con);
+$authUser   = requireUser($con, true);
+$usr_id     = (string)$authUser['usr_id'];
 $pnl_mac    = trim($_POST['pnl_mac'] ?? '');     // SR1: read from the panel; duplicate check only
 $panel_imei = trim($_POST['panel_imei'] ?? '');  // G4 only
 $pnl_type   = trim($_POST['pnl_type'] ?? '');
 
-if ($usr_id === '')   fs_add_fail($con, "usr_id is required");
-if ($pnl_type === '') fs_add_fail($con, "pnl_type is required");
+if ($pnl_type === '') fs_add_fail($con, "pnl_type is required", [], 422);
 
 // Exactly the pnl_type values the FogShield app sends. Alert routing depends
 // on these, so an unknown value is rejected instead of stored.
 $allowedPnlTypes = ['FOGGER PANEL', '4GCOM'];
 if (!in_array($pnl_type, $allowedPnlTypes, true)) {
     fs_add_log("Rejected unknown pnl_type", ['pnl_type' => $pnl_type]);
-    fs_add_fail($con, "Unknown panel type: $pnl_type");
+    fs_add_fail($con, "Unknown panel type: $pnl_type", [], 422);
 }
 if ($pnl_type === '4GCOM' && $panel_imei === '') {
     fs_add_log("Rejected 4GCOM panel with no IMEI");
-    fs_add_fail($con, "panel_imei is required for 4GCOM panels");
+    fs_add_fail($con, "panel_imei is required for 4GCOM panels", [], 422);
 }
 
 $live = fogshield_live_status_sql();
+
+if (!sqlsrv_begin_transaction($con)) {
+    fs_add_log("ERROR: could not begin transaction", ['error' => sqlsrv_errors()]);
+    fs_add_fail($con, "Failed to add panel", [], 500);
+}
+
+// Serialize panel number allocation + duplicate checks across concurrent
+// requests using a transaction-scoped SQL Server application lock.
+$lockStmt = sqlsrv_query(
+    $con,
+    "DECLARE @res INT;
+     EXEC @res = sp_getapplock @Resource = 'fogshield_add_panel_id', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+     SELECT @res AS lock_result;"
+);
+if ($lockStmt === false) {
+    fs_add_log("ERROR: sp_getapplock failed", ['error' => sqlsrv_errors()]);
+    fs_add_fail($con, "Unable to assign panel ID, please try again later", [], 500, true);
+}
+$lockRow = sqlsrv_fetch_array($lockStmt, SQLSRV_FETCH_ASSOC);
+if ($lockRow !== null && (int)($lockRow['lock_result'] ?? -1) < 0) {
+    fs_add_log("ERROR: sp_getapplock denied/timed out", ['lock_result' => $lockRow['lock_result'] ?? null]);
+    fs_add_fail($con, "Unable to assign panel ID, please try again later", [], 503, true);
+}
 
 // ── Duplicates: a live panel with the same MAC / IMEI blocks re-adding ──
 if ($pnl_mac !== '') {
     $stmt = sqlsrv_query($con, "SELECT pnl_acc_no FROM tbl_panel_fogshield WHERE pnl_mac = ? AND $live", [$pnl_mac]);
     if ($stmt && ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC))) {
         fs_add_log("Duplicate MAC rejected", ['pnl_mac' => $pnl_mac, 'pnl_acc_no' => $row['pnl_acc_no']]);
-        fs_add_fail($con, "Panel already exists with this MAC address", ["panel_id" => $row['pnl_acc_no']]);
+        fs_add_fail($con, "Panel already exists with this MAC address", ["panel_id" => $row['pnl_acc_no']], 409, true);
     }
 }
 if ($panel_imei !== '') {
     $stmt = sqlsrv_query($con, "SELECT pnl_id FROM tbl_panel_fogshield WHERE panel_imei = ? AND $live", [$panel_imei]);
     if ($stmt && ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC))) {
         fs_add_log("Duplicate IMEI rejected", ['panel_imei' => $panel_imei, 'pnl_id' => $row['pnl_id']]);
-        fs_add_fail($con, "Panel already exists with this IMEI");
+        fs_add_fail($con, "Panel already exists with this IMEI", [], 409, true);
     }
 }
 
@@ -128,7 +156,7 @@ if ($pnl_acc_no === null) {
         $next++;
         if (++$tries > 1000 || $next > 999999) {
             fs_add_log("ERROR: no free panel number in range");
-            fs_add_fail($con, "Unable to assign panel ID, please try again later");
+            fs_add_fail($con, "Unable to assign panel ID, please try again later", [], 503, true);
         }
     }
     $pnl_acc_no = str_pad((string)$next, 6, '0', STR_PAD_LEFT);
@@ -165,7 +193,7 @@ $stmt = sqlsrv_query($con, $sql, $params);
 $row  = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
 if (!$row || empty($row['pnl_id'])) {
     fs_add_log("ERROR: insert failed", ['error' => sqlsrv_errors()]);
-    fs_add_fail($con, "Failed to add panel");
+    fs_add_fail($con, "Failed to add panel", [], 500, true);
 }
 $pnl_id = (int)$row['pnl_id'];
 
@@ -189,7 +217,8 @@ $map = sqlsrv_query($con,
      $panel_imei !== '' ? $panel_imei : null,
      $pnl_mac !== '' ? $pnl_mac : null]);
 if ($map === false) {
-    fs_add_log("WARNING: tbl_pnl_map seed failed", ['error' => sqlsrv_errors()]);
+    fs_add_log("ERROR: tbl_pnl_map seed failed", ['error' => sqlsrv_errors()]);
+    fs_add_fail($con, "Failed to add panel", [], 500, true);
 }
 
 // Zone names: tbl_fogshield_zone_map (FireNex keeps these in
@@ -199,17 +228,36 @@ $zone = sqlsrv_query($con,
      VALUES (?, ?, 'Zone 1', 'Zone 2', 'Zone 3', 'Zone 4', 'Fog Alert', GETDATE())",
     [$pnl_acc_no, (int)$usr_id]);
 if ($zone === false) {
-    fs_add_log("WARNING: zone map seed failed", ['error' => sqlsrv_errors()]);
+    fs_add_log("ERROR: zone map seed failed", ['error' => sqlsrv_errors()]);
+    fs_add_fail($con, "Failed to add panel", [], 500, true);
 }
+
+if (!sqlsrv_commit($con)) {
+    fs_add_log("ERROR: commit failed", ['error' => sqlsrv_errors()]);
+    fs_add_fail($con, "Failed to add panel", [], 500, true);
+}
+
+fogshield_audit($con, (int)$usr_id, $pnl_id, 'add_panel', 'ok', [
+    'pnl_acc_no' => $pnl_acc_no,
+    'pnl_type'   => $pnl_type,
+]);
 
 fs_add_log("Panel added", [
     'usr_id' => $usr_id, 'pnl_id' => $pnl_id, 'pnl_acc_no' => $pnl_acc_no,
     'pnl_type' => $pnl_type, 'panel_imei' => $panel_imei,
 ]);
 
+fogshield_send_hub_changed($con, (int)$usr_id, 'panel_added', (string)$pnl_acc_no);
+
 echo json_encode([
     "status"       => true,
+    "code"         => 200,
     "msg"          => "Panel added successfully",
+    "data"         => [
+        "pnl_id"       => $pnl_id,
+        "panel_acc_no" => $pnl_acc_no,
+        "panel_id"     => $pnl_acc_no,
+    ],
     "pnl_id"       => $pnl_id,
     "panel_acc_no" => $pnl_acc_no,
     "panel_id"     => $pnl_acc_no,
