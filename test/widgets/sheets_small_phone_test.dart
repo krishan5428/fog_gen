@@ -78,22 +78,22 @@ void main() {
       const ChangeUserPasswordBottomSheet(userId: '1', formKey: 'pass'),
     ),
     'Forgot password': forgotPasswordDialog,
-    'Panel filter': (c) => showDialog<void>(
-      context: c,
-      builder: (_) => const PanelFilterDialog(),
-    ),
+    'Panel filter': (c) =>
+        showDialog<void>(context: c, builder: (_) => const PanelFilterDialog()),
   };
 
   for (final size in const [Size(320, 568), Size(360, 640)]) {
     cases.forEach((name, show) {
-      testWidgets('$name opens on ${size.width.toInt()}x${size.height.toInt()}',
-          (tester) async {
-        await open(tester, size, show);
-        final kit = find.byWidgetPredicate(
-          (w) => w is AppTextField || w is AppButton,
-        );
-        expect(kit, findsWidgets, reason: '$name uses the UI kit');
-      });
+      testWidgets(
+        '$name opens on ${size.width.toInt()}x${size.height.toInt()}',
+        (tester) async {
+          await open(tester, size, show);
+          final kit = find.byWidgetPredicate(
+            (w) => w is AppTextField || w is AppButton,
+          );
+          expect(kit, findsWidgets, reason: '$name uses the UI kit');
+        },
+      );
     });
   }
 }

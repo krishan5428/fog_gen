@@ -151,7 +151,8 @@ class AlertInbox {
       time: now ?? DateTime.now(),
       category: data['category']?.toString() ?? 'alarm',
       siteName: data['site_name']?.toString() ?? '',
-      eventCode: data['event_code']?.toString() ?? data['event']?.toString() ?? '',
+      eventCode:
+          data['event_code']?.toString() ?? data['event']?.toString() ?? '',
       eventName: data['event_name']?.toString() ?? '',
     );
   }
@@ -185,11 +186,7 @@ class AlertInbox {
   }) async {
     final user = await _user(userId);
     if (user == null) return;
-    await _write(
-      user,
-      serverItems.take(maxPerUser).toList(),
-      notify: notify,
-    );
+    await _write(user, serverItems.take(maxPerUser).toList(), notify: notify);
   }
 
   static Future<List<AlertItem>> list({int? userId}) async {

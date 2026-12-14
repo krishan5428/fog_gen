@@ -279,7 +279,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text("Existing User?", style: TextStyle(fontSize: 11)),
+                    const Text(
+                      "Existing User?",
+                      style: TextStyle(fontSize: 11),
+                    ),
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).push(

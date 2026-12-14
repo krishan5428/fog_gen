@@ -10,7 +10,11 @@ import 'package:url_launcher/url_launcher.dart';
 /// Blocking screen shown when the server's `min_version` is higher than the
 /// installed app version (UI-3.4). Cannot be dismissed with the back button.
 class UpdateAppScreen extends StatefulWidget {
-  const UpdateAppScreen({super.key, this.launchStoreOverride, this.recheckOverride});
+  const UpdateAppScreen({
+    super.key,
+    this.launchStoreOverride,
+    this.recheckOverride,
+  });
 
   final Future<bool> Function(Uri uri)? launchStoreOverride;
   final Future<bool> Function()? recheckOverride;
@@ -160,7 +164,9 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
                             if (minVersion.isNotEmpty) 'Required: $minVersion+',
                           ].join('   •   '),
                           textAlign: TextAlign.center,
-                          style: AppText.small.copyWith(color: AppPalette.inkSoft),
+                          style: AppText.small.copyWith(
+                            color: AppPalette.inkSoft,
+                          ),
                         ),
                       ),
                     ],

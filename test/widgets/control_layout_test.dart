@@ -182,45 +182,44 @@ void main() {
     });
 
     for (final size in const [Size(320, 568), Size(360, 640)]) {
-      testWidgets(
-        'STATUS / INPUTS / OUTPUTS fit ${size.width.toInt()} px',
-        (tester) async {
-          _size(tester, size);
-          final vm = PanelSR1ViewModel(socketRepository: SocketRepository());
-          addTearDown(vm.dispose);
-          await tester.pumpWidget(
-            harness(
-              Scaffold(
-                body: ChangeNotifierProvider.value(
-                  value: vm,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: const [
-                      ControlSection(
-                        title: 'Status',
-                        child: PanelSR1Fragment(isUserEvent: false),
-                      ),
-                      ControlSection(
-                        title: 'Inputs',
-                        child: InputControlsWidget(),
-                      ),
-                      ControlSection(
-                        title: 'Outputs',
-                        child: OutputControlsWidget(),
-                      ),
-                    ],
-                  ),
+      testWidgets('STATUS / INPUTS / OUTPUTS fit ${size.width.toInt()} px', (
+        tester,
+      ) async {
+        _size(tester, size);
+        final vm = PanelSR1ViewModel(socketRepository: SocketRepository());
+        addTearDown(vm.dispose);
+        await tester.pumpWidget(
+          harness(
+            Scaffold(
+              body: ChangeNotifierProvider.value(
+                value: vm,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: const [
+                    ControlSection(
+                      title: 'Status',
+                      child: PanelSR1Fragment(isUserEvent: false),
+                    ),
+                    ControlSection(
+                      title: 'Inputs',
+                      child: InputControlsWidget(),
+                    ),
+                    ControlSection(
+                      title: 'Outputs',
+                      child: OutputControlsWidget(),
+                    ),
+                  ],
                 ),
               ),
             ),
-          );
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(tester.takeException(), isNull);
-          expect(find.text('STATUS'), findsOneWidget);
-          expect(find.text('OUTPUTS'), findsOneWidget);
-          await _leave(tester);
-        },
-      );
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+        expect(find.text('STATUS'), findsOneWidget);
+        expect(find.text('OUTPUTS'), findsOneWidget);
+        await _leave(tester);
+      });
     }
   });
 
@@ -235,20 +234,19 @@ void main() {
     );
 
     for (final size in const [Size(320, 568), Size(360, 800)]) {
-      testWidgets(
-        'same header and footer as SR1 (${size.width.toInt()} px)',
-        (tester) async {
-          _size(tester, size);
-          await tester.pumpWidget(harness(g4()));
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(tester.takeException(), isNull);
-          expect(find.byType(ControlHeader), findsOneWidget);
-          expect(find.text('TEST SITE'), findsOneWidget);
-          expect(find.byType(ControlFooter), findsOneWidget);
-          expect(find.text('SOUNDER OFF'), findsOneWidget);
-          await _leave(tester);
-        },
-      );
+      testWidgets('same header and footer as SR1 (${size.width.toInt()} px)', (
+        tester,
+      ) async {
+        _size(tester, size);
+        await tester.pumpWidget(harness(g4()));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+        expect(find.byType(ControlHeader), findsOneWidget);
+        expect(find.text('TEST SITE'), findsOneWidget);
+        expect(find.byType(ControlFooter), findsOneWidget);
+        expect(find.text('SOUNDER OFF'), findsOneWidget);
+        await _leave(tester);
+      });
     }
   });
 }

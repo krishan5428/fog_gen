@@ -97,147 +97,163 @@ class _OtpFakeUserRepo extends NoUserRepo {
 void main() {
   setUp(setUpHarness);
 
-  testWidgets('UI-3.2 forgotPasswordDialog: mobile/email → OTP → new password',
-      (tester) async {
-    final repo = _OtpFakeUserRepo();
-    await tester.pumpWidget(
-      harness(
-        Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () => forgotPasswordDialog(context),
-                child: const Text('Open Forgot'),
+  testWidgets(
+    'UI-3.2 forgotPasswordDialog: mobile/email → OTP → new password',
+    (tester) async {
+      final repo = _OtpFakeUserRepo();
+      await tester.pumpWidget(
+        harness(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => forgotPasswordDialog(context),
+                  child: const Text('Open Forgot'),
+                ),
               ),
             ),
           ),
+          userRepo: repo,
         ),
-        userRepo: repo,
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open Forgot'));
-    await tester.pumpAndSettle();
-    expect(find.text('Forgot Password'), findsOneWidget);
+      await tester.tap(find.text('Open Forgot'));
+      await tester.pumpAndSettle();
+      expect(find.text('Forgot Password'), findsOneWidget);
 
-    // Invalid identifier blocked locally.
-    await tester.enterText(
-      find.byKey(const ValueKey('forgot-identifier')),
-      '123',
-    );
-    await tester.tap(find.byKey(const ValueKey('forgot-send-otp')));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a valid 10-digit mobile or email'), findsOneWidget);
-    expect(repo.lastForgotIdentifier, isNull);
+      // Invalid identifier blocked locally.
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-identifier')),
+        '123',
+      );
+      await tester.tap(find.byKey(const ValueKey('forgot-send-otp')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter a valid 10-digit mobile or email'),
+        findsOneWidget,
+      );
+      expect(repo.lastForgotIdentifier, isNull);
 
-    // Valid email transitions to step 2.
-    await tester.enterText(
-      find.byKey(const ValueKey('forgot-identifier')),
-      'john@example.com',
-    );
-    await tester.tap(find.byKey(const ValueKey('forgot-send-otp')));
-    await tester.pumpAndSettle();
+      // Valid email transitions to step 2.
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-identifier')),
+        'john@example.com',
+      );
+      await tester.tap(find.byKey(const ValueKey('forgot-send-otp')));
+      await tester.pumpAndSettle();
 
-    expect(repo.lastForgotIdentifier, 'john@example.com');
-    expect(find.text('Reset Password'), findsOneWidget);
-    expect(find.textContaining('j***@example.com'), findsOneWidget);
+      expect(repo.lastForgotIdentifier, 'john@example.com');
+      expect(find.text('Reset Password'), findsOneWidget);
+      expect(find.textContaining('j***@example.com'), findsOneWidget);
 
-    // Fill OTP + mismatched confirm -> validation blocks submit.
-    await tester.enterText(find.byKey(const ValueKey('forgot-otp')), '123456');
-    await tester.enterText(
-      find.byKey(const ValueKey('forgot-new-password')),
-      'NewPass123',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('forgot-confirm-password')),
-      'Mismatch',
-    );
-    await tester.tap(find.byKey(const ValueKey('forgot-reset-submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Passwords do not match'), findsOneWidget);
-    expect(repo.lastResetOtp, isNull);
+      // Fill OTP + mismatched confirm -> validation blocks submit.
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-otp')),
+        '123456',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-new-password')),
+        'NewPass123',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-confirm-password')),
+        'Mismatch',
+      );
+      await tester.tap(find.byKey(const ValueKey('forgot-reset-submit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Passwords do not match'), findsOneWidget);
+      expect(repo.lastResetOtp, isNull);
 
-    // Fix confirm password and submit -> closes dialog.
-    await tester.enterText(
-      find.byKey(const ValueKey('forgot-confirm-password')),
-      'NewPass123',
-    );
-    await tester.tap(find.byKey(const ValueKey('forgot-reset-submit')));
-    await tester.pumpAndSettle();
+      // Fix confirm password and submit -> closes dialog.
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-confirm-password')),
+        'NewPass123',
+      );
+      await tester.tap(find.byKey(const ValueKey('forgot-reset-submit')));
+      await tester.pumpAndSettle();
 
-    expect(repo.lastResetIdentifier, 'john@example.com');
-    expect(repo.lastResetOtp, '123456');
-    expect(repo.lastResetNewPassword, 'NewPass123');
-    expect(find.text('Reset Password'), findsNothing);
+      expect(repo.lastResetIdentifier, 'john@example.com');
+      expect(repo.lastResetOtp, '123456');
+      expect(repo.lastResetNewPassword, 'NewPass123');
+      expect(find.text('Reset Password'), findsNothing);
 
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets(
-      'UI-3.3 SignUpScreen: email OTP verification auto-logs in to AddVendorPage',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({'is_logged_in': false});
-    final repo = _OtpFakeUserRepo(vendorAdded: false);
-
-    await tester.pumpWidget(harness(const SignUpScreen(), userRepo: repo));
-    await tester.pumpAndSettle();
-
-    final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'Alice');
-    await tester.enterText(fields.at(1), '9876543210');
-    await tester.enterText(fields.at(2), 'alice@example.com');
-    await tester.enterText(fields.at(3), 'secret123');
-    await tester.enterText(fields.at(4), 'secret123');
-
-    await tester.ensureVisible(find.text('SIGN UP'));
-    await tester.tap(find.text('SIGN UP'));
-    await tester.pumpAndSettle();
-
-    expect(repo.lastSignupEmail, 'alice@example.com');
-    expect(find.text('Verify Email'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const ValueKey('signup-otp')), '654321');
-    await tester.tap(find.byKey(const ValueKey('signup-verify-otp')));
-    await tester.pumpAndSettle();
-
-    expect(repo.lastSignupOtp, '654321');
-    expect(await SharedPreferenceHelper.getLoginState(), isTrue);
-    expect(await SharedPreferenceHelper.getToken(), 'jwt-signup-token');
-    expect(find.byType(AddVendorPage), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
-  });
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets(
-      'UI-3.3 SignUpScreen: auto-login navigates to home when vendor already added',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({'is_logged_in': false});
-    final repo = _OtpFakeUserRepo(vendorAdded: true);
+    'UI-3.3 SignUpScreen: email OTP verification auto-logs in to AddVendorPage',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'is_logged_in': false});
+      final repo = _OtpFakeUserRepo(vendorAdded: false);
 
-    await tester.pumpWidget(harness(const SignUpScreen(), userRepo: repo));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(harness(const SignUpScreen(), userRepo: repo));
+      await tester.pumpAndSettle();
 
-    final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'Bob');
-    await tester.enterText(fields.at(1), '9876543211');
-    await tester.enterText(fields.at(2), 'bob@example.com');
-    await tester.enterText(fields.at(3), 'secret123');
-    await tester.enterText(fields.at(4), 'secret123');
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'Alice');
+      await tester.enterText(fields.at(1), '9876543210');
+      await tester.enterText(fields.at(2), 'alice@example.com');
+      await tester.enterText(fields.at(3), 'secret123');
+      await tester.enterText(fields.at(4), 'secret123');
 
-    await tester.ensureVisible(find.text('SIGN UP'));
-    await tester.tap(find.text('SIGN UP'));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('SIGN UP'));
+      await tester.tap(find.text('SIGN UP'));
+      await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(const ValueKey('signup-otp')), '112233');
-    await tester.tap(find.byKey(const ValueKey('signup-verify-otp')));
-    await tester.pumpAndSettle();
+      expect(repo.lastSignupEmail, 'alice@example.com');
+      expect(find.text('Verify Email'), findsOneWidget);
 
-    expect(find.byType(PanelListPage), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('signup-otp')),
+        '654321',
+      );
+      await tester.tap(find.byKey(const ValueKey('signup-verify-otp')));
+      await tester.pumpAndSettle();
 
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
-  });
+      expect(repo.lastSignupOtp, '654321');
+      expect(await SharedPreferenceHelper.getLoginState(), isTrue);
+      expect(await SharedPreferenceHelper.getToken(), 'jwt-signup-token');
+      expect(find.byType(AddVendorPage), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'UI-3.3 SignUpScreen: auto-login navigates to home when vendor already added',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'is_logged_in': false});
+      final repo = _OtpFakeUserRepo(vendorAdded: true);
+
+      await tester.pumpWidget(harness(const SignUpScreen(), userRepo: repo));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'Bob');
+      await tester.enterText(fields.at(1), '9876543211');
+      await tester.enterText(fields.at(2), 'bob@example.com');
+      await tester.enterText(fields.at(3), 'secret123');
+      await tester.enterText(fields.at(4), 'secret123');
+
+      await tester.ensureVisible(find.text('SIGN UP'));
+      await tester.tap(find.text('SIGN UP'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('signup-otp')),
+        '112233',
+      );
+      await tester.tap(find.byKey(const ValueKey('signup-verify-otp')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PanelListPage), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    },
+  );
 }

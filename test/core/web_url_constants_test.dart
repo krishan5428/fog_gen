@@ -72,18 +72,21 @@ void main() {
     expect(WebUrlConstants.audioCloudBaseUrl.endsWith('/'), isFalse);
   });
 
-  test('no cleartext http:// URLs are hardcoded outside web_url_constants.dart', () {
-    final libDir = Directory('lib');
-    final hostUrlPattern = RegExp(r'http://[a-zA-Z0-9._-]+');
-    final offenders = <String>[];
-    for (final entity in libDir.listSync(recursive: true)) {
-      if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      if (entity.path.endsWith('web_url_constants.dart')) continue;
-      final content = entity.readAsStringSync();
-      if (hostUrlPattern.hasMatch(content)) {
-        offenders.add(entity.path);
+  test(
+    'no cleartext http:// URLs are hardcoded outside web_url_constants.dart',
+    () {
+      final libDir = Directory('lib');
+      final hostUrlPattern = RegExp(r'http://[a-zA-Z0-9._-]+');
+      final offenders = <String>[];
+      for (final entity in libDir.listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        if (entity.path.endsWith('web_url_constants.dart')) continue;
+        final content = entity.readAsStringSync();
+        if (hostUrlPattern.hasMatch(content)) {
+          offenders.add(entity.path);
+        }
       }
-    }
-    expect(offenders, isEmpty);
-  });
+      expect(offenders, isEmpty);
+    },
+  );
 }

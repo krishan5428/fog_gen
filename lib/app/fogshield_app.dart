@@ -56,8 +56,12 @@ class _FogShieldAppState extends State<FogShieldApp> {
     final nm = NotificationManager.instance;
     _notificationSubs.addAll([
       nm.foregroundMessages.listen(_showForegroundToast),
-      nm.hubChangedEvents.listen((_) => unawaited(_refreshPanelsOnHubChanged())),
-      nm.tokenRefreshes.listen((token) => unawaited(_updateTokenOnServer(token))),
+      nm.hubChangedEvents.listen(
+        (_) => unawaited(_refreshPanelsOnHubChanged()),
+      ),
+      nm.tokenRefreshes.listen(
+        (token) => unawaited(_updateTokenOnServer(token)),
+      ),
     ]);
   }
 
@@ -133,10 +137,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
         context: navContext,
         type: ToastificationType.info,
         style: ToastificationStyle.flat,
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         description: Text(body, maxLines: 4),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 5),

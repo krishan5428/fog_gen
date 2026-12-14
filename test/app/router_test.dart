@@ -41,17 +41,20 @@ Future<void> leave(WidgetTester tester) async {
 void main() {
   setUp(setUpHarness);
 
-  test('start on the splash; only splash, Login and update gate are open to all', () {
-    expect(
-      createAppRouter().routeInformationProvider.value.uri.path,
-      AppRoutes.splash,
-    );
-    expect(AppRoutes.public, {
-      AppRoutes.splash,
-      AppRoutes.login,
-      AppRoutes.updateRequired,
-    });
-  });
+  test(
+    'start on the splash; only splash, Login and update gate are open to all',
+    () {
+      expect(
+        createAppRouter().routeInformationProvider.value.uri.path,
+        AppRoutes.splash,
+      );
+      expect(AppRoutes.public, {
+        AppRoutes.splash,
+        AppRoutes.login,
+        AppRoutes.updateRequired,
+      });
+    },
+  );
 
   for (final place in [AppRoutes.home, AppRoutes.addVendor]) {
     testWidgets('logged out: $place → Login', (tester) async {

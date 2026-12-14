@@ -77,9 +77,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       unawaited(NotificationManager.instance.markItemRead(item));
       if (mounted) {
         setState(() {
-          _items = _items
-              ?.map((e) => e.id == item.id ? e.read() : e)
-              .toList();
+          _items = _items?.map((e) => e.id == item.id ? e.read() : e).toList();
         });
       }
     }

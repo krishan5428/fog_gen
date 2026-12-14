@@ -168,9 +168,7 @@ void main() {
 
     testWidgets('error Retry calls back', (tester) async {
       var retries = 0;
-      await tester.pumpWidget(
-        _wrap(StateView.error(onRetry: () => retries++)),
-      );
+      await tester.pumpWidget(_wrap(StateView.error(onRetry: () => retries++)));
       expect(find.text('Something went wrong'), findsOneWidget);
       await tester.tap(find.text('RETRY'));
       expect(retries, 1);
@@ -186,11 +184,7 @@ void main() {
           ),
         ),
       );
-      await tester.fling(
-        find.text('Nothing here'),
-        const Offset(0, 300),
-        1000,
-      );
+      await tester.fling(find.text('Nothing here'), const Offset(0, 300), 1000);
       await tester.pumpAndSettle();
       expect(refreshed, 1);
     });

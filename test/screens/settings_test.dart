@@ -171,7 +171,7 @@ void main() {
     expect(
       Navigator.of(tester.element(find.byType(LoginScreen))).canPop(),
       isFalse,
-    );    // Let the "Updated Successfully" snackbar (3 s + fade) finish.
+    ); // Let the "Updated Successfully" snackbar (3 s + fade) finish.
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
   });

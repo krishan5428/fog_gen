@@ -57,37 +57,40 @@ void main() {
       expect(isVersionOutdated('1.1.0', ''), isFalse);
     });
 
-    test('AppUpdateChecker parses server response and skips offline failure',
-        () async {
-      final checker = AppUpdateChecker.instance;
-      checker.reset();
+    test(
+      'AppUpdateChecker parses server response and skips offline failure',
+      () async {
+        final checker = AppUpdateChecker.instance;
+        checker.reset();
 
-      // Default NoNetworkAdapter fails open
-      expect(await checker.check(currentVersion: '1.1.0'), isFalse);
-      expect(checker.isUpdateRequired, isFalse);
+        // Default NoNetworkAdapter fails open
+        expect(await checker.check(currentVersion: '1.1.0'), isFalse);
+        expect(checker.isUpdateRequired, isFalse);
 
-      final dio = Dio(BaseOptions(baseUrl: 'https://example.com/'))
-        ..httpClientAdapter = _ConfigAdapter({
-          'status': true,
-          'min_version': '2.0.0',
-          'latest_version': '2.1.0',
-          'android_url': 'https://play.google.com/store/apps/details?id=app',
-          'ios_url': 'https://apps.apple.com/app/id1',
-          'force_update_msg': 'Upgrade required now.',
-        });
+        final dio = Dio(BaseOptions(baseUrl: 'https://example.com/'))
+          ..httpClientAdapter = _ConfigAdapter({
+            'status': true,
+            'min_version': '2.0.0',
+            'latest_version': '2.1.0',
+            'android_url': 'https://play.google.com/store/apps/details?id=app',
+            'ios_url': 'https://apps.apple.com/app/id1',
+            'force_update_msg': 'Upgrade required now.',
+          });
 
-      expect(await checker.check(dio: dio, currentVersion: '1.1.0'), isTrue);
-      expect(checker.isUpdateRequired, isTrue);
-      expect(checker.config?.message, 'Upgrade required now.');
+        expect(await checker.check(dio: dio, currentVersion: '1.1.0'), isTrue);
+        expect(checker.isUpdateRequired, isTrue);
+        expect(checker.config?.message, 'Upgrade required now.');
 
-      expect(await checker.check(dio: dio, currentVersion: '2.0.0'), isFalse);
-      expect(checker.isUpdateRequired, isFalse);
-    });
+        expect(await checker.check(dio: dio, currentVersion: '2.0.0'), isFalse);
+        expect(checker.isUpdateRequired, isFalse);
+      },
+    );
   });
 
   group('UI-3.4 & UI-4.1 UpdateAppScreen & router guard', () {
-    testWidgets('blocks home and login routes when min_version > installed',
-        (tester) async {
+    testWidgets('blocks home and login routes when min_version > installed', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -137,8 +140,9 @@ void main() {
       expect(find.byType(LoginScreen), findsOneWidget);
     });
 
-    testWidgets('UpdateAppScreen launches store URL and fits 320px phone',
-        (tester) async {
+    testWidgets('UpdateAppScreen launches store URL and fits 320px phone', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -150,7 +154,8 @@ void main() {
         config: const AppConfigData(
           minVersion: '2.0.0',
           latestVersion: '2.1.0',
-          androidUrl: 'https://play.google.com/store/apps/details?id=com.securico.fog_gen_new',
+          androidUrl:
+              'https://play.google.com/store/apps/details?id=com.securico.fog_gen_new',
           iosUrl: 'https://apps.apple.com/app/fogshield',
           message: 'Please update to continue.',
         ),
