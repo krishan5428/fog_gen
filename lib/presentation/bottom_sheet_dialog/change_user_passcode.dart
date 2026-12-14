@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:fog_gen_new/app/router.dart';
-import 'package:go_router/go_router.dart';
+import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../utils/navigation.dart';
@@ -68,16 +67,8 @@ class _ChangeUserPasswordBottomSheetState
           );
 
           if (confirmed == true && context.mounted) {
-            final navigator = Navigator.of(context);
-            final router = GoRouter.of(context);
             SnackBarHelper.showSnackBar(context, 'Updated Successfully');
-            navigator.pop();
-
-            // Delay to ensure the bottom sheet is fully removed
-            Future.microtask(() {
-              if (!navigator.mounted) return;
-              router.go(AppRoutes.login);
-            });
+            closeSheetAndLogInAgain(context);
           }
         } else if (state is UserUpdateFailure) {
           ProgressDialog.dismiss(context);

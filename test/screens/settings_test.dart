@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/core/repo/user_repo.dart';
 import 'package:fog_gen_new/core/responses/del_user_response.dart';
+import 'package:fog_gen_new/core/responses/update_user_response.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_user_passcode.dart';
 import 'package:fog_gen_new/presentation/screens/login.dart';
 import 'package:fog_gen_new/presentation/screens/profile.dart';
@@ -23,6 +24,13 @@ class _FakeUserRepo extends NoUserRepo {
   Future<void> logout({String? userId, String? deviceToken}) async {
     logouts++;
   }
+
+  @override
+  Future<UpdateUserResponse> updateValue(
+    String userId,
+    String value,
+    String key,
+  ) async => UpdateUserResponse(msg: 'Updated');
 
   @override
   Future<DeleteUserResponse> deleteUser(String mobile, String password) async {
@@ -129,6 +137,36 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('settings-password')));
     await tester.pumpAndSettle();
     expect(find.byType(ChangeUserPasswordBottomSheet), findsOneWidget);
+  });
+
+  testWidgets('password changed: really logged out (server logout, saved '
+      'login cleared), Login is the only page', (tester) async {
+    final repo = _FakeUserRepo();
+    await pumpSettings(tester, repo: repo);
+    await tester.tap(find.byKey(const ValueKey('settings-password')));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+      of: find.byType(ChangeUserPasswordBottomSheet),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(0), 'secret');
+    await tester.enterText(fields.at(1), 'newpass');
+    await tester.enterText(fields.at(2), 'newpass');
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(repo.logouts, 1);
+    expect(await SharedPreferenceHelper.getLoginState(), isFalse);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(
+      Navigator.of(tester.element(find.byType(LoginScreen))).canPop(),
+      isFalse,
+    );    // Let the "Updated Successfully" snackbar (3 s + fade) finish.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Log out: server logout, session cleared, Login screen', (

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:go_router/go_router.dart';
@@ -15,17 +17,44 @@ import '../../dialog/progress.dart';
 
 /// Account actions shared by the drawer and the Settings page (UI-3.1).
 
-/// Logs out on the server (drops this phone's push token), clears the
-/// session and goes to Login.
-Future<void> logOut(BuildContext context) async {
-  ProgressDialog.show(context, message: 'Logging you out!');
-  final userRepo = context.read<UserRepo>();
-  final panelCubit = context.read<PanelCubit>();
+/// Ends the session: server logout (drops this phone's push token), the
+/// panel list forgotten, the saved login cleared. The caller then goes to
+/// Login. Takes the repo and cubit up front, so it still works after the
+/// calling sheet has closed.
+Future<void> endSession({
+  required UserRepo userRepo,
+  required PanelCubit panelCubit,
+}) async {
   final userId = await SharedPreferenceHelper.getUserId();
   final deviceToken = await SharedPreferenceHelper.getDeviceToken();
   await userRepo.logout(userId: userId?.toString(), deviceToken: deviceToken);
   panelCubit.resetState();
   await SharedPreferenceHelper.clearLoginState();
+}
+
+/// After a password / email / name / mobile change: close the sheet and
+/// log in again. The session is really ended, so a restart doesn't skip
+/// the login.
+void closeSheetAndLogInAgain(BuildContext sheetContext) {
+  final navigator = Navigator.of(sheetContext);
+  final router = GoRouter.of(sheetContext);
+  final userRepo = sheetContext.read<UserRepo>();
+  final panelCubit = sheetContext.read<PanelCubit>();
+  navigator.pop();
+  unawaited(() async {
+    await endSession(userRepo: userRepo, panelCubit: panelCubit);
+    router.go(AppRoutes.login);
+  }());
+}
+
+/// Logs out on the server (drops this phone's push token), clears the
+/// session and goes to Login.
+Future<void> logOut(BuildContext context) async {
+  ProgressDialog.show(context, message: 'Logging you out!');
+  await endSession(
+    userRepo: context.read<UserRepo>(),
+    panelCubit: context.read<PanelCubit>(),
+  );
 
   if (!context.mounted) return;
 
@@ -188,11 +217,7 @@ Future<void> _finishDelete(BuildContext context) async {
   final userRepo = context.read<UserRepo>();
   final panelCubit = context.read<PanelCubit>();
   await Future.delayed(const Duration(seconds: 1));
-  final userId = await SharedPreferenceHelper.getUserId();
-  final deviceToken = await SharedPreferenceHelper.getDeviceToken();
-  await userRepo.logout(userId: userId?.toString(), deviceToken: deviceToken);
-  panelCubit.resetState();
-  await SharedPreferenceHelper.clearLoginState();
+  await endSession(userRepo: userRepo, panelCubit: panelCubit);
   if (!context.mounted) return;
   CustomNavigation.instance.pop(context);
   context.go(AppRoutes.login);
