@@ -26,6 +26,18 @@ if ($rawIdentifier === '' || $otp === '' || $newPassword === '') {
     exit;
 }
 
+// Same rule as the app (6+). Checked before the OTP so a short password
+// does not use up one of the 5 tries.
+if (strlen($newPassword) < FOGSHIELD_PASSWORD_MIN_LENGTH) {
+    echo json_encode([
+        "status" => false,
+        "code"   => 422,
+        "msg"    => "Password must be at least " . FOGSHIELD_PASSWORD_MIN_LENGTH . " characters.",
+    ]);
+    sqlsrv_close($con);
+    exit;
+}
+
 if (strpos($rawIdentifier, '@') !== false) {
     $stmt = sqlsrv_query(
         $con,

@@ -9,6 +9,63 @@ require_once __DIR__ . '/auth.php';
 
 define('FOGSHIELD_OTP_TTL_MINUTES', 10);
 define('FOGSHIELD_OTP_MAX_ATTEMPTS', 5);
+// Sending limits: each new code resets the 5 tries, so codes themselves
+// must be limited or the tries mean nothing (and the inbox gets flooded).
+define('FOGSHIELD_OTP_RESEND_WAIT_SECONDS', 60);
+define('FOGSHIELD_OTP_MAX_PER_EMAIL_HOUR', 5);
+define('FOGSHIELD_OTP_MAX_PER_IP_HOUR', 20);
+define('FOGSHIELD_PASSWORD_MIN_LENGTH', 6);
+
+function fogshield_ts($value): ?int {
+    if ($value instanceof DateTimeInterface) return $value->getTimestamp();
+    if ($value === null || $value === '') return null;
+    $ts = strtotime((string)$value);
+    return $ts === false ? null : $ts;
+}
+
+/**
+ * Checks the sending limits before a new code is made for (purpose, email).
+ * Returns null when a code may be sent, or ['code' => 429, 'msg' => ...].
+ * A failed count query lets the code through, so a DB hiccup never locks
+ * people out of signup or password reset.
+ */
+function fogshield_email_code_throttle($con, string $purpose, string $email, ?string $ip = null): ?array {
+    $emailNorm = strtolower(trim($email));
+    $hourAgo = date('Y-m-d H:i:s', time() - 3600);
+
+    $stmt = sqlsrv_query(
+        $con,
+        "SELECT COUNT(*) AS sent_count, MAX(c_on) AS last_sent
+         FROM tbl_fogshield_email_codes
+         WHERE purpose = ? AND LOWER(email) = ? AND c_on >= ?",
+        [$purpose, $emailNorm, $hourAgo]
+    );
+    $row = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
+    if ($row) {
+        $lastTs = fogshield_ts($row['last_sent'] ?? null);
+        if ($lastTs !== null && time() - $lastTs < FOGSHIELD_OTP_RESEND_WAIT_SECONDS) {
+            return ['code' => 429, 'msg' => 'Please wait a minute before asking for another code.'];
+        }
+        if ((int)($row['sent_count'] ?? 0) >= FOGSHIELD_OTP_MAX_PER_EMAIL_HOUR) {
+            return ['code' => 429, 'msg' => 'Too many codes requested. Please try again in an hour.'];
+        }
+    }
+
+    if ($ip !== null && $ip !== '') {
+        $stmt = sqlsrv_query(
+            $con,
+            "SELECT COUNT(*) AS ip_count
+             FROM tbl_fogshield_email_codes
+             WHERE ip = ? AND c_on >= ?",
+            [$ip, $hourAgo]
+        );
+        $row = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
+        if ($row && (int)($row['ip_count'] ?? 0) >= FOGSHIELD_OTP_MAX_PER_IP_HOUR) {
+            return ['code' => 429, 'msg' => 'Too many codes requested. Please try again in an hour.'];
+        }
+    }
+    return null;
+}
 
 function fogshield_send_mail(string $to, string $subject, string $body): bool {
     if (!class_exists('PHPMailer')) {

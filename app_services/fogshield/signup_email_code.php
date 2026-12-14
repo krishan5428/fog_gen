@@ -51,7 +51,16 @@ if ($rawMobile !== '') {
     }
 }
 
-$created = fogshield_create_email_code($con, 'signup', $email, $mobile, fogshield_client_ip());
+$clientIp = fogshield_client_ip();
+$throttle = fogshield_email_code_throttle($con, 'signup', $email, $clientIp);
+if ($throttle !== null) {
+    fogshield_log('signup_otp', "Rejected: OTP limit reached", ['email' => $email]);
+    echo json_encode(["status" => false, "code" => $throttle['code'], "msg" => $throttle['msg']]);
+    sqlsrv_close($con);
+    exit;
+}
+
+$created = fogshield_create_email_code($con, 'signup', $email, $mobile, $clientIp);
 if (!$created) {
     fogshield_log('signup_otp', "ERROR: could not create code", ['email' => $email, 'error' => sqlsrv_errors()]);
     echo json_encode(["status" => false, "code" => 500, "msg" => "Server error. Please try again."]);

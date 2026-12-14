@@ -76,7 +76,14 @@ if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     fs_json(false, "Invalid or missing registered email.", ["code" => 422]);
 }
 
-$created = fogshield_create_email_code($con, 'reset', $email, $userMobile !== '' ? $userMobile : null, fogshield_client_ip());
+$clientIp = fogshield_client_ip();
+$throttle = fogshield_email_code_throttle($con, 'reset', $email, $clientIp);
+if ($throttle !== null) {
+    fs_forgot_log("Rejected: OTP limit reached", $rawIdentifier);
+    fs_json(false, $throttle['msg'], ["code" => $throttle['code']]);
+}
+
+$created = fogshield_create_email_code($con, 'reset', $email, $userMobile !== '' ? $userMobile : null, $clientIp);
 if (!$created) {
     fs_forgot_log("ERROR: could not store reset OTP", $rawIdentifier);
     fs_json(false, "Server error.", ["code" => 500]);

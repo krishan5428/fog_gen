@@ -741,6 +741,70 @@ check('Reset password: valid OTP → bcrypt update, unlocks, revokes all session
 check('Reset password: wrong OTP rejected, password unchanged',
     $r['status'] === false && find_query($q, 'UPDATE tbl_fogshield_users') === null);
 
+[$r, $q] = run_endpoint('reset_password.php', ['mobile' => '9000000001', 'otp' => '654321', 'new_password' => '12345'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [['usr_id' => 7, 'email' => 'a@x.in']]],
+    ['match' => 'FROM tbl_fogshield_email_codes', 'rows' => [$validResetRow]],
+]);
+check('Reset password: under 6 chars → 422, OTP not used, password unchanged',
+    $r['status'] === false && ($r['code'] ?? null) === 422
+    && find_query($q, 'FROM tbl_fogshield_email_codes') === null
+    && find_query($q, 'UPDATE tbl_fogshield_users') === null);
+
+// OTP sending limits (each new code gives 5 fresh tries, so codes are limited).
+$resetUserRule = ['match' => 'FROM tbl_fogshield_users', 'rows' => [['usr_id' => 7, 'email' => 'a@x.in', 'mobile' => '9000000001']]];
+$noMail = tempnam(sys_get_temp_dir(), 'fsm');
+[$r, $q] = run_endpoint('forgot_password.php', ['mobile' => '9000000001'], [
+    $resetUserRule,
+    ['match' => 'COUNT\\(\\*\\) AS sent_count', 'rows' => [['sent_count' => 1, 'last_sent' => date('Y-m-d H:i:s', time() - 20)]]],
+], ['FS_MAIL_LOG' => $noMail]);
+check('Forgot password: second code within 60 s → 429, no new code, no mail',
+    $r['status'] === false && ($r['code'] ?? null) === 429
+    && find_query($q, 'INSERT INTO tbl_fogshield_email_codes') === null
+    && trim((string)file_get_contents($noMail)) === '');
+
+[$r, $q] = run_endpoint('forgot_password.php', ['mobile' => '9000000001'], [
+    $resetUserRule,
+    ['match' => 'COUNT\\(\\*\\) AS sent_count', 'rows' => [['sent_count' => 5, 'last_sent' => date('Y-m-d H:i:s', time() - 600)]]],
+], ['FS_MAIL_LOG' => $noMail]);
+check('Forgot password: 5 codes in the last hour → 429, no new code',
+    $r['status'] === false && ($r['code'] ?? null) === 429
+    && find_query($q, 'INSERT INTO tbl_fogshield_email_codes') === null);
+
+[$r, $q] = run_endpoint('forgot_password.php', ['mobile' => '9000000001'], [
+    $resetUserRule,
+    ['match' => 'COUNT\\(\\*\\) AS ip_count', 'rows' => [['ip_count' => 20]]],
+], ['FS_MAIL_LOG' => $noMail, 'REMOTE_ADDR' => '10.1.2.3']);
+check('Forgot password: 20 codes from one IP in an hour → 429',
+    $r['status'] === false && ($r['code'] ?? null) === 429
+    && find_query($q, 'INSERT INTO tbl_fogshield_email_codes') === null);
+
+[$r, $q] = run_endpoint('forgot_password.php', ['mobile' => '9000000001'], [
+    $resetUserRule,
+    ['match' => 'COUNT\\(\\*\\) AS sent_count', 'rows' => [['sent_count' => 2, 'last_sent' => date('Y-m-d H:i:s', time() - 120)]]],
+    ['match' => 'INSERT INTO tbl_fogshield_email_codes', 'rows' => [['id' => 20]]],
+], ['FS_MAIL_LOG' => $noMail]);
+$cnt = find_query($q, 'COUNT\\(\\*\\) AS sent_count');
+check('Forgot password: under the limits → code sent; count is per purpose + email',
+    $r['status'] === true && $cnt && $cnt['params'][0] === 'reset' && $cnt['params'][1] === 'a@x.in');
+
+[$r, $q] = run_endpoint('forgot_password.php', ['mobile' => '9000000001'], [
+    $resetUserRule,
+    ['match' => 'COUNT\\(\\*\\) AS sent_count', 'fail' => true],
+    ['match' => 'INSERT INTO tbl_fogshield_email_codes', 'rows' => [['id' => 21]]],
+], ['FS_MAIL_LOG' => $noMail]);
+check('Forgot password: limit query fails → code still sent (no lock-out)', $r['status'] === true);
+unlink($noMail);
+
+[$r, $q] = run_endpoint('signup_email_code.php', ['email' => 'A@X.in', 'mobile' => '9000000009'], [
+    ['match' => 'SELECT TOP 1 usr_id FROM tbl_fogshield_users', 'rows' => []],
+    ['match' => 'COUNT\\(\\*\\) AS sent_count', 'rows' => [['sent_count' => 1, 'last_sent' => date('Y-m-d H:i:s', time() - 5)]]],
+]);
+$cnt = find_query($q, 'COUNT\\(\\*\\) AS sent_count');
+check('Signup OTP: second code within 60 s → 429, no new code',
+    $r['status'] === false && ($r['code'] ?? null) === 429
+    && find_query($q, 'INSERT INTO tbl_fogshield_email_codes') === null
+    && $cnt && $cnt['params'][0] === 'signup' && $cnt['params'][1] === 'a@x.in');
+
 echo "vendors: add_vendor / get_vendors / del_vendor\n";
 
 [$r, $q] = run_endpoint('add_vendor.php', ['usr_id' => '999', 'vendor_name' => 'V', 'vendor_email' => 'v@x.in', 'vendor_mobile' => '9111111111', 'vendor_address' => 'Addr'], array_merge($validSessionRules, [
