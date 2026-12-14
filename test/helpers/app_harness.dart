@@ -3,37 +3,31 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/app_frame.dart';
 import 'package:fog_gen_new/app/app_theme.dart';
 import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/api/api_client.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
+import 'package:fog_gen_new/core/notifications/notification_manager.dart';
 import 'package:fog_gen_new/core/notifications/notification_repository.dart';
 import 'package:fog_gen_new/core/repo/panel_repo.dart';
 import 'package:fog_gen_new/core/repo/user_repo.dart';
 import 'package:fog_gen_new/core/repo/vendor_repo.dart';
 import 'package:fog_gen_new/core/responses/panel_response.dart';
-import 'package:fog_gen_new/presentation/cubit/mappings/panel_sim_number_cubit.dart';
-import 'package:fog_gen_new/presentation/cubit/mappings/site_cubit.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
-import 'package:fog_gen_new/presentation/cubit/user/user_cubit.dart';
-import 'package:fog_gen_new/presentation/cubit/vendor/vendor_cubit.dart';
+import 'package:fog_gen_new/core/update/app_update_checker.dart';
 import 'package:fog_gen_new/utils/app_info.dart';
+import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:provider/provider.dart' as legacy_provider;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
-import 'package:fog_gen_new/app/app_frame.dart';
-import 'package:fog_gen_new/app/router.dart';
-import 'package:fog_gen_new/core/notifications/notification_manager.dart';
-import 'package:fog_gen_new/core/update/app_update_checker.dart';
-import 'package:go_router/go_router.dart';
 
 /// Every HTTP call fails at once: no test may reach the real backend.
 class NoNetworkAdapter implements HttpClientAdapter {
@@ -184,6 +178,7 @@ Widget harness(
   PanelRepo? panelRepo,
   VendorRepo? vendorRepo,
   NotificationRepository? notificationRepo,
+  List<Override> overrides = const [],
 }) {
   final users = userRepo ?? NoUserRepo();
   final pRepo = panelRepo ?? OfflinePanelRepo(panels);
@@ -195,30 +190,17 @@ Widget harness(
       panelRepoProvider.overrideWithValue(pRepo),
       vendorRepoProvider.overrideWithValue(vRepo),
       notificationRepoProvider.overrideWithValue(nRepo),
+      ...overrides,
     ],
-    child: legacy_provider.MultiProvider(
-      providers: [
-        legacy_provider.Provider<UserRepo>(create: (_) => users),
-      ],
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider(create: (_) => UserCubit(users)),
-          BlocProvider(create: (_) => PanelCubit(pRepo)),
-          BlocProvider(create: (_) => VendorCubit(vRepo)),
-          BlocProvider(create: (_) => SiteCubit()),
-          BlocProvider(create: (_) => PanelSimNumberCubit()),
-        ],
-        child: ToastificationWrapper(
-          child: ScreenUtilInit(
-            designSize: kDesignSize,
-            minTextAdapt: true,
-            // Same frame as the app (UI-2.5): tablet column, text clamp.
-            builder: (_, __) => MaterialApp.router(
-              theme: AppTheme.lightTheme,
-              builder: (context, child) => AppFrame(child: child!),
-              routerConfig: testRouter(screen),
-            ),
-          ),
+    child: ToastificationWrapper(
+      child: ScreenUtilInit(
+        designSize: kDesignSize,
+        minTextAdapt: true,
+        // Same frame as the app (UI-2.5): tablet column, text clamp.
+        builder: (_, __) => MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          builder: (context, child) => AppFrame(child: child!),
+          routerConfig: testRouter(screen),
         ),
       ),
     ),

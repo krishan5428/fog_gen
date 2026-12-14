@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
-import 'package:logger/logger.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
+import 'package:logger/logger.dart';
 
 import '../../../../core/responses/socket_repository.dart';
 
@@ -28,8 +30,111 @@ enum PanelSR1ViewEvent {
   showConnectionTimeout,
 }
 
-class PanelSR1ViewModel extends ChangeNotifier {
-  final SocketRepository _socketRepository;
+@immutable
+class PanelSR1State {
+  const PanelSR1State({
+    this.isPanelStatusLoading = true,
+    this.isZoneStatusLoading = true,
+    this.isConnectionHealthy = true,
+    this.isSystemErrorDetected = false,
+    this.date = '--/--/----',
+    this.time = '--:--:--',
+    this.isAm = true,
+    this.adminStatus = 'DISARMED',
+    this.userStatus = 'DISARMED',
+    this.outputSounderStatus = 'OFF',
+    this.outputAuto1Status = 'OFF',
+    this.outputAuto2Status = 'OFF',
+    this.outputAuto3Status = 'OFF',
+    this.inputStatuses = const [
+      'UNKNOWN',
+      'UNKNOWN',
+      'UNKNOWN',
+      'UNKNOWN',
+      'UNKNOWN',
+    ],
+    this.isMainsOk = false,
+    this.isFireFaultDetected = false,
+    this.signalStrengthLevel = 0,
+    this.event = PanelSR1ViewEvent.none,
+    this.eventData,
+    this.eventSeq = 0,
+  });
+
+  final bool isPanelStatusLoading;
+  final bool isZoneStatusLoading;
+  final bool isConnectionHealthy;
+  final bool isSystemErrorDetected;
+  final String date;
+  final String time;
+  final bool isAm;
+  final String adminStatus;
+  final String userStatus;
+  final String outputSounderStatus;
+  final String outputAuto1Status;
+  final String outputAuto2Status;
+  final String outputAuto3Status;
+  final List<String> inputStatuses;
+  final bool isMainsOk;
+  final bool isFireFaultDetected;
+  final int signalStrengthLevel;
+  final PanelSR1ViewEvent event;
+  final Map<String, dynamic>? eventData;
+  final int eventSeq;
+
+  PanelSR1State copyWith({
+    bool? isPanelStatusLoading,
+    bool? isZoneStatusLoading,
+    bool? isConnectionHealthy,
+    bool? isSystemErrorDetected,
+    String? date,
+    String? time,
+    bool? isAm,
+    String? adminStatus,
+    String? userStatus,
+    String? outputSounderStatus,
+    String? outputAuto1Status,
+    String? outputAuto2Status,
+    String? outputAuto3Status,
+    List<String>? inputStatuses,
+    bool? isMainsOk,
+    bool? isFireFaultDetected,
+    int? signalStrengthLevel,
+    PanelSR1ViewEvent? event,
+    Map<String, dynamic>? eventData,
+    bool clearEventData = false,
+    int? eventSeq,
+  }) {
+    return PanelSR1State(
+      isPanelStatusLoading: isPanelStatusLoading ?? this.isPanelStatusLoading,
+      isZoneStatusLoading: isZoneStatusLoading ?? this.isZoneStatusLoading,
+      isConnectionHealthy: isConnectionHealthy ?? this.isConnectionHealthy,
+      isSystemErrorDetected:
+          isSystemErrorDetected ?? this.isSystemErrorDetected,
+      date: date ?? this.date,
+      time: time ?? this.time,
+      isAm: isAm ?? this.isAm,
+      adminStatus: adminStatus ?? this.adminStatus,
+      userStatus: userStatus ?? this.userStatus,
+      outputSounderStatus: outputSounderStatus ?? this.outputSounderStatus,
+      outputAuto1Status: outputAuto1Status ?? this.outputAuto1Status,
+      outputAuto2Status: outputAuto2Status ?? this.outputAuto2Status,
+      outputAuto3Status: outputAuto3Status ?? this.outputAuto3Status,
+      inputStatuses: inputStatuses ?? this.inputStatuses,
+      isMainsOk: isMainsOk ?? this.isMainsOk,
+      isFireFaultDetected: isFireFaultDetected ?? this.isFireFaultDetected,
+      signalStrengthLevel: signalStrengthLevel ?? this.signalStrengthLevel,
+      event: event ?? this.event,
+      eventData: clearEventData ? null : (eventData ?? this.eventData),
+      eventSeq: eventSeq ?? this.eventSeq,
+    );
+  }
+}
+
+class PanelSR1Notifier extends Notifier<PanelSR1State> {
+  PanelSR1Notifier(this.socketRepository);
+
+  final SocketRepository socketRepository;
   final log = Logger();
 
   // WATCHDOG: timestamp of last valid response received from panel
@@ -40,174 +145,127 @@ class PanelSR1ViewModel extends ChangeNotifier {
   Timer? _normalPollingTimer;
   DateTime? _currentPanelTime;
 
-  bool _isPanelStatusLoading = true;
-  bool get isPanelStatusLoading => _isPanelStatusLoading;
-
-  bool _isZoneStatusLoading = true;
-  bool get isZoneStatusLoading => _isZoneStatusLoading;
-
-  bool _isConnectionHealthy = true;
-  bool get isConnectionHealthy => _isConnectionHealthy;
-
-  bool _isSystemErrorDetected = false;
-  bool get isSystemErrorDetected => _isSystemErrorDetected;
-
-  String _date = "--/--/----";
-  String get date => _date;
-
-  String _time = "--:--:--";
-  String get time => _time;
-
-  bool _isAm = true;
-  bool get isAm => _isAm;
-
-  String _adminStatus = "DISARMED";
-  String get adminStatus => _adminStatus;
-
-  String _userStatus = "DISARMED";
-  String get userStatus => _userStatus;
-
-  String _outputSounderStatus = "OFF";
-  String get outputSounderStatus => _outputSounderStatus;
-
-  String _outputAuto1Status = "OFF";
-  String get outputAuto1Status => _outputAuto1Status;
-
-  String _outputAuto2Status = "OFF";
-  String get outputAuto2Status => _outputAuto2Status;
-
-  String _outputAuto3Status = "OFF";
-  String get outputAuto3Status => _outputAuto3Status;
-
-  final List<String> _inputStatuses = List.filled(5, "UNKNOWN");
-  List<String> get inputStatuses => _inputStatuses;
-
-  bool _isMainsOk = false;
-  bool get isMainsOk => _isMainsOk;
-
-  final bool _isFireFaultDetected = false;
-  bool get isFireFaultDetected => _isFireFaultDetected;
-
-  int _signalStrengthLevel = 0;
-  int get signalStrengthLevel => _signalStrengthLevel;
-
-  PanelSR1ViewEvent _event = PanelSR1ViewEvent.none;
-  PanelSR1ViewEvent get event => _event;
-
-  Map<String, dynamic>? _eventData;
-  Map<String, dynamic>? get eventData => _eventData;
-
   bool _isDisposed = false;
   bool _isFastPolling = false;
   bool _isNormalPolling = false;
 
-  PanelSR1ViewModel({required SocketRepository socketRepository})
-    : _socketRepository = socketRepository {
-    _requestInitialData();
+  @override
+  PanelSR1State build() {
+    _isDisposed = false;
+    _isFastPolling = false;
+    _isNormalPolling = false;
+    _lastResponseTime = DateTime.now();
+    _currentPanelTime = null;
+
+    ref.onDispose(() {
+      log.d("Disposing PanelSR1Notifier and stopping all timers.");
+      _isDisposed = true;
+      _clockTimer?.cancel();
+      _fastPollingTimer?.cancel();
+      _normalPollingTimer?.cancel();
+    });
+
+    unawaited(Future.microtask(_requestInitialData));
+    return const PanelSR1State();
   }
 
-  @override
-  void notifyListeners() {
-    if (!_isDisposed) {
-      super.notifyListeners();
-    }
-  }
-
-  @override
-  void dispose() {
-    log.d("Disposing PanelSR1ViewModel and stopping all timers.");
-    _isDisposed = true;
-    _clockTimer?.cancel();
-    _fastPollingTimer?.cancel();
-    _normalPollingTimer?.cancel();
-    super.dispose();
-  }
+  bool get _isAlive => !_isDisposed && ref.mounted;
 
   void _setEvent(PanelSR1ViewEvent event, {Map<String, dynamic>? data}) {
-    _event = event;
-    _eventData = data;
-    notifyListeners();
+    if (!_isAlive) return;
+    state = state.copyWith(
+      event: event,
+      eventData: data,
+      clearEventData: data == null,
+      eventSeq: state.eventSeq + 1,
+    );
   }
 
   void resetEvent() {
-    _event = PanelSR1ViewEvent.none;
-    _eventData = null;
+    if (!_isAlive) return;
+    state = state.copyWith(
+      event: PanelSR1ViewEvent.none,
+      clearEventData: true,
+    );
   }
 
   Future<void> _requestInitialData() async {
+    if (!_isAlive) return;
     log.d("Requesting initial panel data");
-    _isPanelStatusLoading = true;
-    _isZoneStatusLoading = true;
-    notifyListeners();
+    if (!state.isPanelStatusLoading || !state.isZoneStatusLoading) {
+      state = state.copyWith(
+        isPanelStatusLoading: true,
+        isZoneStatusLoading: true,
+      );
+    }
 
     try {
       // 1. Get User Status (009)
-      final userStatusResponse = await _socketRepository.sendPacketSR1(
+      final userStatusResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["009"]),
         isPriority: true,
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(userStatusResponse);
-      _isPanelStatusLoading = false;
-      notifyListeners();
+      state = state.copyWith(isPanelStatusLoading: false);
 
       // 2. Get Input Status (008)
-      final inputResponse = await _socketRepository.sendPacketSR1(
+      final inputResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["008"]),
         isPriority: true,
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(inputResponse);
-      _isZoneStatusLoading = false;
-      notifyListeners();
+      state = state.copyWith(isZoneStatusLoading: false);
 
       // 3. Get Outputs (007)
-      final outputResponse = await _socketRepository.sendPacketSR1(
+      final outputResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["007"]),
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(outputResponse);
 
       // 4. Get Time (011)
-      final timeResponse = await _socketRepository.sendPacketSR1(
+      final timeResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["011"]),
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(timeResponse);
 
       // 5. Get Signal (020)
-      final signalResponse = await _socketRepository.sendPacketSR1(
+      final signalResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["020"]),
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(signalResponse);
 
       _startStatusPolling();
     } catch (e) {
-      if (!_isDisposed) {
+      if (_isAlive) {
         log.e("Failed to get initial panel data: $e");
-        _isPanelStatusLoading = false;
-        _isZoneStatusLoading = false;
-        _isConnectionHealthy = false;
-        notifyListeners();
+        state = state.copyWith(
+          isPanelStatusLoading: false,
+          isZoneStatusLoading: false,
+          isConnectionHealthy: false,
+        );
         _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
       }
     }
   }
 
   Future<void> _requestFastPollUpdate() async {
-    if (_isDisposed || _isFastPolling) return;
+    if (!_isAlive || _isFastPolling) return;
     _isFastPolling = true;
 
     try {
-      final inputResponse = await _socketRepository.sendPacketSR1(
+      final inputResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["008"]),
         isPriority: true,
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(inputResponse);
     } catch (e) {
-      if (!_isDisposed) {
+      if (_isAlive) {
         log.w("Fast poll (zone) failed: $e");
       }
     } finally {
@@ -216,39 +274,36 @@ class PanelSR1ViewModel extends ChangeNotifier {
   }
 
   Future<void> _requestNormalPollUpdate() async {
-    // log.v("NORMAL POLL REQUEST STARTED"); // Reduced log noise
-    if (_isDisposed || _isNormalPolling) return;
+    if (!_isAlive || _isNormalPolling) return;
     _isNormalPolling = true;
 
     try {
-      final userStatusResponse = await _socketRepository.sendPacketSR1(
+      final userStatusResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["009"]),
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(userStatusResponse);
 
-      final outputResponse = await _socketRepository.sendPacketSR1(
+      final outputResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["007"]),
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(outputResponse);
 
-      final signalResponse = await _socketRepository.sendPacketSR1(
+      final signalResponse = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["020"]),
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
       _processReadResponse(signalResponse);
 
-      if (!_isConnectionHealthy) {
-        _isConnectionHealthy = true;
-        notifyListeners();
+      if (!state.isConnectionHealthy) {
+        state = state.copyWith(isConnectionHealthy: true);
         log.i("Connection restored (detected in normal poll)");
       }
     } catch (e) {
-      if (!_isDisposed) {
+      if (_isAlive) {
         log.w("Normal poll failed: $e");
-        _isConnectionHealthy = false;
-        notifyListeners();
+        state = state.copyWith(isConnectionHealthy: false);
       }
     } finally {
       _isNormalPolling = false;
@@ -262,7 +317,7 @@ class PanelSR1ViewModel extends ChangeNotifier {
 
     // Fast Polling (2s) for Zones
     _fastPollingTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
-      if (_isDisposed) {
+      if (!_isAlive) {
         timer.cancel();
         return;
       }
@@ -271,7 +326,7 @@ class PanelSR1ViewModel extends ChangeNotifier {
 
     // Normal Polling (5s) for System Status
     _normalPollingTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-      if (_isDisposed) {
+      if (!_isAlive) {
         timer.cancel();
         return;
       }
@@ -298,11 +353,10 @@ class PanelSR1ViewModel extends ChangeNotifier {
   @visibleForTesting
   void processReadResponseForTesting(String data) {
     _processReadResponse(data);
-    notifyListeners();
   }
 
   void _processReadResponse(String data) {
-    if (_isDisposed) return;
+    if (!_isAlive) return;
 
     // Classify by the reply's packet id ("S*<id>#...*E"), not by whether the
     // text contains it anywhere: an 008 reply with mains code 9 ("…009") or
@@ -316,7 +370,9 @@ class PanelSR1ViewModel extends ChangeNotifier {
 
     if (isValidPacket) {
       _lastResponseTime = DateTime.now(); // Reset Watchdog
-      if (!_isConnectionHealthy) _isConnectionHealthy = true;
+      if (!state.isConnectionHealthy) {
+        state = state.copyWith(isConnectionHealthy: true);
+      }
     } else {
       // Ignore random noise or partial packets
       return;
@@ -336,29 +392,35 @@ class PanelSR1ViewModel extends ChangeNotifier {
         final splitData = Packets.splitPacket(data);
         if (splitData.isNotEmpty && splitData[0].length >= 4) {
           final statusString = splitData[0];
+          final nextInputs = List<String>.from(state.inputStatuses);
+          nextInputs[0] = _getInputStatusDesc(statusString[0]);
+          nextInputs[1] = _getInputStatusDesc(statusString[1]);
+          nextInputs[2] = _getInputStatusDesc(statusString[2]);
+          nextInputs[3] = _getInputStatusDesc(statusString[3]);
 
-          _inputStatuses[0] = _getInputStatusDesc(statusString[0]);
-          _inputStatuses[1] = _getInputStatusDesc(statusString[1]);
-          _inputStatuses[2] = _getInputStatusDesc(statusString[2]);
-          _inputStatuses[3] = _getInputStatusDesc(statusString[3]);
-
+          bool nextSysError = state.isSystemErrorDetected;
           if (statusString.length >= 5) {
-            final systemErrorValue = statusString[4];
-            _isSystemErrorDetected = systemErrorValue != '0';
+            nextSysError = statusString[4] != '0';
           }
 
+          bool nextMainsOk = state.isMainsOk;
           if (statusString.length >= 6) {
-            _isMainsOk = statusString[5] == '1' || statusString[5] == '9';
+            nextMainsOk = statusString[5] == '1' || statusString[5] == '9';
           }
+
+          state = state.copyWith(
+            inputStatuses: nextInputs,
+            isSystemErrorDetected: nextSysError,
+            isMainsOk: nextMainsOk,
+          );
         }
       } else if (packetId == "020") {
         final splitData = Packets.splitPacket(data);
         if (splitData.isNotEmpty && splitData[0].length == 1) {
           final level = int.tryParse(splitData[0]) ?? 0;
-          _signalStrengthLevel = level.clamp(0, 4);
+          state = state.copyWith(signalStrengthLevel: level.clamp(0, 4));
         }
       }
-      notifyListeners();
     } catch (e) {
       log.e("Error parsing read response: $e");
     }
@@ -376,34 +438,34 @@ class PanelSR1ViewModel extends ChangeNotifier {
         args: ["007", "00$autoNumber", command],
       );
 
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         packet,
         isPriority: true,
       );
 
-      if (_isDisposed) return;
+      if (!_isAlive) return;
 
       if (response.contains("S*007#")) {
         log.i("[Automation] ACK received.");
 
         if (autoNumber == 1) {
-          _outputAuto1Status = turnOn ? "ON" : "OFF";
+          state = state.copyWith(outputAuto1Status: turnOn ? "ON" : "OFF");
           _setEvent(
             turnOn
                 ? PanelSR1ViewEvent.showFoggerArmedToast
                 : PanelSR1ViewEvent.showFoggerDisarmedToast,
           );
         } else if (autoNumber == 3) {
-          _outputAuto3Status = turnOn ? "ON" : "OFF";
+          state = state.copyWith(outputAuto3Status: turnOn ? "ON" : "OFF");
           _setEvent(
             turnOn
                 ? PanelSR1ViewEvent.showExhaustFanOnToast
                 : PanelSR1ViewEvent.showExhaustFanOffToast,
           );
         }
-        notifyListeners();
 
         await Future.delayed(const Duration(milliseconds: 250));
+        if (!_isAlive) return;
 
         await refreshOutputStatus();
         if (autoNumber == 1) await refreshInputStatus();
@@ -412,27 +474,27 @@ class PanelSR1ViewModel extends ChangeNotifier {
       }
     } catch (e) {
       log.e("[Automation] Exception: $e");
-      if (!_isDisposed) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
+      if (_isAlive) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
     }
   }
 
   Future<void> sendAutomationPulseCommand(int autoNumber) async {
     try {
-      if (autoNumber == 2 && _outputAuto1Status != "ON") {
+      if (autoNumber == 2 && state.outputAuto1Status != "ON") {
         log.w("Blocked Fogger Trigger: System not ARMED.");
         _setEvent(PanelSR1ViewEvent.showFoggerNotActiveToast);
         return;
       }
 
       const command = "3"; // Pulse
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         Packets.getPacket(
           isReadPacket: false,
           args: ["007", "00$autoNumber", command],
         ),
         isPriority: true,
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
 
       if (response.contains("S*007#")) {
         if (autoNumber == 1) {
@@ -445,19 +507,20 @@ class PanelSR1ViewModel extends ChangeNotifier {
         }
 
         await Future.delayed(const Duration(milliseconds: 250));
+        if (!_isAlive) return;
         await refreshOutputStatus();
       } else {
         _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
       }
     } catch (e) {
       log.e("Failed to send automation pulse: $e");
-      if (!_isDisposed) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
+      if (_isAlive) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
     }
   }
 
   Future<void> sendInputPulseCommand(int inputNumber) async {
     try {
-      if (inputNumber == 1 && _outputAuto1Status != "ON") {
+      if (inputNumber == 1 && state.outputAuto1Status != "ON") {
         _setEvent(PanelSR1ViewEvent.showFoggerNotActiveToast);
         return;
       }
@@ -465,14 +528,14 @@ class PanelSR1ViewModel extends ChangeNotifier {
       const command = "3";
       final packetIndex = (inputNumber - 1).toString().padLeft(3, '0');
 
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         Packets.getPacket(
           isReadPacket: false,
           args: ["008", packetIndex, command],
         ),
         isPriority: true,
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
 
       if (response.contains("S*008#")) {
         _setEvent(
@@ -481,91 +544,92 @@ class PanelSR1ViewModel extends ChangeNotifier {
         );
 
         await Future.delayed(const Duration(milliseconds: 250));
+        if (!_isAlive) return;
         await refreshInputStatus();
       } else {
         _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
       }
     } catch (e) {
       log.e("Failed to send input pulse: $e");
-      if (!_isDisposed) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
+      if (_isAlive) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
     }
   }
 
   Future<void> sendSounderOffAckCommand() async {
     try {
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: false, args: ["007", "000", "2"]),
         isPriority: true,
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
 
       if (response.contains("S*007#")) {
-        _outputSounderStatus = "ACK";
+        state = state.copyWith(outputSounderStatus: "ACK");
         _setEvent(PanelSR1ViewEvent.showSounderOffSuccessToast);
-        notifyListeners();
 
         await Future.delayed(const Duration(milliseconds: 250));
+        if (!_isAlive) return;
         await refreshOutputStatus();
       } else {
         _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
       }
     } catch (e) {
-      if (!_isDisposed) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
+      if (_isAlive) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
     }
   }
 
   Future<void> sendSounderOnCommand() async {
     try {
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: false, args: ["007", "000", "1"]),
         isPriority: true,
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
 
       if (response.contains("S*007#")) {
-        _outputSounderStatus = "ON";
+        state = state.copyWith(outputSounderStatus: "ON");
         _setEvent(PanelSR1ViewEvent.showSounderToggleSuccessToast);
-        notifyListeners();
 
         await Future.delayed(const Duration(milliseconds: 250));
+        if (!_isAlive) return;
         await refreshOutputStatus();
       } else {
         _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
       }
     } catch (e) {
-      if (!_isDisposed) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
+      if (_isAlive) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
     }
   }
 
   Future<void> sendAlarmResetCommand() async {
     try {
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: false, args: ["007", "000", "4"]),
         isPriority: true,
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
 
       if (response.contains("S*007#")) {
-        _outputSounderStatus = "OFF";
+        state = state.copyWith(outputSounderStatus: "OFF");
         _setEvent(PanelSR1ViewEvent.showAlarmResetSuccessToast);
-        notifyListeners();
 
         await Future.delayed(const Duration(milliseconds: 250));
+        if (!_isAlive) return;
         await refreshOutputStatus();
       } else {
         _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
       }
     } catch (e) {
-      if (!_isDisposed) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
+      if (_isAlive) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
     }
   }
 
   Future<void> refreshOutputStatus() async {
     try {
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["007"]),
       );
-      if (!_isDisposed) _processReadResponse(response);
+      if (_isAlive) _processReadResponse(response);
     } catch (e) {
       log.e("Failed to refresh output status: $e");
     }
@@ -573,11 +637,11 @@ class PanelSR1ViewModel extends ChangeNotifier {
 
   Future<void> refreshInputStatus() async {
     try {
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["008"]),
         isPriority: true,
       );
-      if (!_isDisposed) _processReadResponse(response);
+      if (_isAlive) _processReadResponse(response);
     } catch (e) {
       log.e("Failed to refresh input status: $e");
     }
@@ -595,13 +659,13 @@ class PanelSR1ViewModel extends ChangeNotifier {
     final formattedDateTime = "$hour$minute$second$day$month$year";
 
     try {
-      final response = await _socketRepository.sendPacketSR1(
+      final response = await socketRepository.sendPacketSR1(
         Packets.getPacket(
           isReadPacket: false,
           args: ["011", formattedDateTime],
         ),
       );
-      if (_isDisposed) return;
+      if (!_isAlive) return;
 
       if (response.contains("S*011#0*E")) {
         _currentPanelTime = now;
@@ -611,7 +675,7 @@ class PanelSR1ViewModel extends ChangeNotifier {
         _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
       }
     } catch (e) {
-      if (!_isDisposed) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
+      if (_isAlive) _setEvent(PanelSR1ViewEvent.showCommandFailedToast);
     }
   }
 
@@ -645,32 +709,38 @@ class PanelSR1ViewModel extends ChangeNotifier {
   void _updateOutputStatus(List<String> strings) {
     if (strings.isEmpty || strings.length < 4) return;
 
+    String sounder = state.outputSounderStatus;
     if (strings[0].length > 1) {
       final sounderState = strings[0][1];
       if (sounderState == '1') {
-        _outputSounderStatus = "ON";
+        sounder = "ON";
       } else if (sounderState == '2') {
-        _outputSounderStatus = "ACK";
+        sounder = "ACK";
       } else {
-        _outputSounderStatus = "OFF";
+        sounder = "OFF";
       }
     }
 
-    _outputAuto1Status = (strings[1].length > 1 && strings[1][1] == '0')
-        ? "OFF"
-        : "ON";
-    _outputAuto2Status = (strings[2].length > 1 && strings[2][1] == '0')
-        ? "OFF"
-        : "ON";
-    _outputAuto3Status = (strings[3].length > 1 && strings[3][1] == '0')
-        ? "OFF"
-        : "ON";
+    state = state.copyWith(
+      outputSounderStatus: sounder,
+      outputAuto1Status: (strings[1].length > 1 && strings[1][1] == '0')
+          ? "OFF"
+          : "ON",
+      outputAuto2Status: (strings[2].length > 1 && strings[2][1] == '0')
+          ? "OFF"
+          : "ON",
+      outputAuto3Status: (strings[3].length > 1 && strings[3][1] == '0')
+          ? "OFF"
+          : "ON",
+    );
   }
 
   void _updateUserStatus(List<String> chars) {
     if (chars.length >= 2) {
-      _adminStatus = (chars[0] == '0') ? "ARMED" : "DISARMED";
-      _userStatus = (chars[1] == '0') ? "ARMED" : "DISARMED";
+      state = state.copyWith(
+        adminStatus: (chars[0] == '0') ? "ARMED" : "DISARMED",
+        userStatus: (chars[1] == '0') ? "ARMED" : "DISARMED",
+      );
     }
   }
 
@@ -693,7 +763,7 @@ class PanelSR1ViewModel extends ChangeNotifier {
   void _startClock() {
     _clockTimer?.cancel();
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_isDisposed) {
+      if (!_isAlive) {
         timer.cancel();
         return;
       }
@@ -705,12 +775,18 @@ class PanelSR1ViewModel extends ChangeNotifier {
       }
 
       final dt = _currentPanelTime!;
-      _date =
-          "${dt.day.toString().padLeft(2, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.year}";
-      _time =
-          "${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}";
-      _isAm = dt.hour < 12;
-      notifyListeners();
+      state = state.copyWith(
+        date:
+            "${dt.day.toString().padLeft(2, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.year}",
+        time:
+            "${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}",
+        isAm: dt.hour < 12,
+      );
     });
   }
 }
+
+final panelSR1Provider = NotifierProvider.autoDispose
+    .family<PanelSR1Notifier, PanelSR1State, SocketRepository>(
+      PanelSR1Notifier.new,
+    );

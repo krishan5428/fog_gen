@@ -35,7 +35,6 @@ class _UpdateUserFieldBottomSheetState
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // final userViewModel = context.read<UserViewModel>();
     setState(() => _loading = true);
 
     try {

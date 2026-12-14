@@ -1,28 +1,29 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:fog_gen_new/utils/common_classes.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/data/pojo/panel_data.dart';
 import '../bottom_sheet_dialog/add_number.dart';
-import '../cubit/panel/panel_cubit.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/vertical_gap.dart';
-import 'package:fog_gen_new/core/logging/app_logger.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
-class AddNumberSolitarePage extends StatefulWidget {
+class AddNumberSolitarePage extends ConsumerStatefulWidget {
   final PanelData panelData;
   const AddNumberSolitarePage({super.key, required this.panelData});
 
   @override
-  State<AddNumberSolitarePage> createState() => _AddNumberSolitarePageState();
+  ConsumerState<AddNumberSolitarePage> createState() =>
+      _AddNumberSolitarePageState();
 }
 
-class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
+class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
   late PanelData panelData;
 
   @override
@@ -191,11 +192,12 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
       if (!context.mounted) return;
 
       if (isSend!) {
-        context.read<PanelCubit>().updatePanelData(
+        ref.read(panelsProvider.notifier).updatePanelData(
           userId: panel.usrId,
           panelId: panel.pnlId,
           key: 'mobile_number$index',
           value: "0000000000",
+          flow: PanelActionFlow.addNumber,
         );
         SnackBarHelper.showSnackBar(context, 'Number deleted successfully!');
       } else {
@@ -211,20 +213,20 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
     final numbers = getNumbers(panelData);
     final existingNumbers = getExistingNumbers(panelData);
 
-    return BlocListener<PanelCubit, PanelState>(
-      listener: (context, state) {
-        if (state is UpdatePanelsSuccess) {
-          AppLogger.d('delete number success');
-          // _handleUpdateNumberSuccess(context, state.msg);
-          setState(() {
-            panelData = state.panelData;
-          });
-        } else if (state is UpdatePanelsFailure) {
-          AppLogger.w('delete number failure');
-          SnackBarHelper.showSnackBar(context, state.message);
-        }
-      },
-      child: Scaffold(
+    ref.listen<PanelsState>(panelsProvider, (prev, next) {
+      if (next.eventSeq == prev?.eventSeq) return;
+      if (next.event == PanelEvent.updateSuccess && next.updatedPanel != null) {
+        AppLogger.d('delete number success');
+        setState(() {
+          panelData = next.updatedPanel!;
+        });
+      } else if (next.event == PanelEvent.updateFailure) {
+        AppLogger.w('delete number failure');
+        SnackBarHelper.showSnackBar(context, next.eventMessage);
+      }
+    });
+
+    return Scaffold(
         appBar: const CustomAppBar(
           pageName: 'Add Number',
           isFilter: false,
@@ -343,7 +345,6 @@ class _AddNumberSolitarePageState extends State<AddNumberSolitarePage> {
                 },
               ),
             ],
-          ),
         ),
       ),
     );

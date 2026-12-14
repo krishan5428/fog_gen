@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/application_class.dart';
@@ -10,14 +12,15 @@ import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
-class MoreSettingsViewModel extends ChangeNotifier {
-  final PanelData panelData;
-  final SocketRepository _socketRepository;
+class MoreSettingsNotifier extends Notifier<PanelData> {
+  MoreSettingsNotifier(this.panelData);
 
-  MoreSettingsViewModel({
-    required this.panelData,
-    SocketRepository? socketRepository,
-  }) : _socketRepository = socketRepository ?? SocketRepository();
+  final PanelData panelData;
+
+  SocketRepository get _socketRepository => ref.read(socketRepoProvider);
+
+  @override
+  PanelData build() => panelData;
 
   void _setupPanelConnection() {
     final app = Application();
@@ -137,3 +140,8 @@ class MoreSettingsViewModel extends ChangeNotifier {
     );
   }
 }
+
+final moreSettingsProvider = NotifierProvider.autoDispose
+    .family<MoreSettingsNotifier, PanelData, PanelData>(
+      MoreSettingsNotifier.new,
+    );

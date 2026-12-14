@@ -1,20 +1,20 @@
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
-import 'package:fog_gen_new/utils/auth_helper.dart';
-import 'package:fog_gen_new/features/mqtt/screens/imei_scanner_sheet.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:logger/logger.dart';
-import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
-import 'package:fog_gen_new/presentation/widgets/vertical_gap.dart';
-import 'package:toastification/toastification.dart';
-import 'package:fog_gen_new/presentation/dialog/progress.dart';
-import 'package:fog_gen_new/presentation/cubit/mappings/panel_sim_number_cubit.dart';
-import 'package:fog_gen_new/presentation/cubit/mappings/site_cubit.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
+import 'dart:async';
 
-class AddMqttPanelPage extends StatefulWidget {
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/features/mqtt/screens/imei_scanner_sheet.dart';
+import 'package:fog_gen_new/presentation/dialog/progress.dart';
+import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
+import 'package:fog_gen_new/presentation/widgets/vertical_gap.dart';
+import 'package:fog_gen_new/utils/auth_helper.dart';
+import 'package:logger/logger.dart';
+import 'package:toastification/toastification.dart';
+
+class AddMqttPanelPage extends ConsumerStatefulWidget {
   final String panelType;
   final String panelName;
 
@@ -25,162 +25,156 @@ class AddMqttPanelPage extends StatefulWidget {
   });
 
   @override
-  State<AddMqttPanelPage> createState() => _AddMqttPanelPageState();
+  ConsumerState<AddMqttPanelPage> createState() => _AddMqttPanelPageState();
 }
 
-class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
+class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
   final _logger = Logger();
 
   final siteController = TextEditingController();
-
   final imeiController = TextEditingController();
-
   final passwordController = TextEditingController();
-
   final adminNumberController = TextEditingController();
-
   final simNumberController = TextEditingController();
-
   final addressController = TextEditingController();
 
   @override
+  void dispose() {
+    siteController.dispose();
+    imeiController.dispose();
+    passwordController.dispose();
+    adminNumberController.dispose();
+    simNumberController.dispose();
+    addressController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocListener<PanelCubit, PanelState>(
-      listener: (context, state) {
-        _logger.d("📢 STATE: ${state.runtimeType}");
+    ref.listen<PanelsState>(panelsProvider, (prev, next) {
+      if (!mounted) return;
+      if (next.actionFlow != PanelActionFlow.addMqtt) return;
+      if (next.eventSeq == prev?.eventSeq) return;
 
-        if (state is AddPanelSuccess) {
-          _logger.i("✅ AddPanelSuccess received");
-          ProgressDialog.dismiss(context);
-          _showToast(
-            "Device Added Successfully",
-            type: ToastificationType.success,
-          );
+      _logger.d('📢 EVENT: ${next.event}');
+
+      if (next.event == PanelEvent.addSuccess) {
+        _logger.i('✅ AddPanelSuccess received');
+        ProgressDialog.dismiss(context);
+        _showToast(
+          'Device Added Successfully',
+          type: ToastificationType.success,
+        );
+        Navigator.pop(context);
+      } else if (next.event == PanelEvent.addFailure) {
+        _logger.w('❌ AddPanelFailure received');
+        ProgressDialog.dismiss(context);
+        _showToast(next.eventMessage);
+      }
+    });
+
+    return Scaffold(
+      backgroundColor: AppPalette.page,
+      appBar: CustomAppBar(
+        pageName: 'Add Device Details',
+        isFilter: false,
+        isDash: false,
+        onBack: () {
           Navigator.pop(context);
-        }
-
-        if (state is AddPanelFailure) {
-          _logger.w("❌ AddPanelFailure received");
-          ProgressDialog.dismiss(context);
-          _showToast(state.message);
-        }
-      },
-      child: Scaffold(
-        backgroundColor: AppPalette.page,
-        appBar: CustomAppBar(
-          pageName: 'Add Device Details',
-          isFilter: false,
-          isDash: false,
-          onBack: () {
-            Navigator.pop(context);
-          },
-        ),
-        body: Column(
-          children: [
-            Container(
-              color: AppPalette.borderStrong,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              child: Row(
-                children: [
-                  Icon(Icons.info, size: 15, color: AppPalette.ink),
-                  SizedBox(width: 5),
-                  Text(
-                    'Please add the device with Specific Device Details...',
-                    style: TextStyle(color: AppPalette.ink, fontSize: 11.sp),
-                  ),
-                ],
-              ),
+        },
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: AppPalette.borderStrong,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            child: Row(
+              children: [
+                const Icon(Icons.info, size: 15, color: AppPalette.ink),
+                const SizedBox(width: 5),
+                Text(
+                  'Please add the device with Specific Device Details...',
+                  style: TextStyle(color: AppPalette.ink, fontSize: 11.sp),
+                ),
+              ],
             ),
-
-            Expanded(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                  child: Column(
-                    children: [
-                      AppTextField(
-                        label: "Site Name",
-                        controller: siteController,
-                        maxLength: 15,
-                        showCounter: true,
-                      ),
-
-                      const VerticalSpace(height: 10),
-
-                      AppTextField(
-                        label: "Device IMEI",
-                        controller: imeiController,
-                        maxLength: 15,
-                        keyboardType: TextInputType.number,
-                        suffixIcon: IconButton(
-                          icon: const Icon(
-                            Icons.qr_code_scanner,
-                            color: AppPalette.ink,
-                          ),
-                          onPressed: () async {
-                            final scannedImei = await showImeiScanner(context);
-                            if (scannedImei != null && mounted) {
-                              setState(() {
-                                imeiController.text = scannedImei;
-                              });
-                            }
-                          },
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                child: Column(
+                  children: [
+                    AppTextField(
+                      label: 'Site Name',
+                      controller: siteController,
+                      maxLength: 15,
+                      showCounter: true,
+                    ),
+                    const VerticalSpace(height: 10),
+                    AppTextField(
+                      label: 'Device IMEI',
+                      controller: imeiController,
+                      maxLength: 15,
+                      keyboardType: TextInputType.number,
+                      suffixIcon: IconButton(
+                        icon: const Icon(
+                          Icons.qr_code_scanner,
+                          color: AppPalette.ink,
                         ),
-                        showCounter: true,
+                        onPressed: () async {
+                          final scannedImei = await showImeiScanner(context);
+                          if (scannedImei != null && mounted) {
+                            setState(() {
+                              imeiController.text = scannedImei;
+                            });
+                          }
+                        },
                       ),
-
-                      const VerticalSpace(height: 10),
-
-                      AppTextField(
-                        label: "Password",
-                        controller: passwordController,
-                        maxLength: 4,
-                        keyboardType: TextInputType.number,
-                        showCounter: true,
-                      ),
-
-                      const VerticalSpace(height: 10),
-
-                      AppTextField(
-                        label: "Admin SIM Number",
-                        controller: adminNumberController,
-                        maxLength: 10,
-                        keyboardType: TextInputType.number,
-                        showCounter: true,
-                      ),
-
-                      const VerticalSpace(height: 10),
-
-                      AppTextField(
-                        label: "Device SIM Number",
-                        controller: simNumberController,
-                        maxLength: 13,
-                        keyboardType: TextInputType.number,
-                        showCounter: true,
-                      ),
-
-                      const VerticalSpace(height: 10),
-
-                      AppTextField(
-                        label: "Address",
-                        controller: addressController,
-                        maxLength: 40,
-                        showCounter: true,
-                      ),
-
-                      const VerticalSpace(height: 15),
-
-                      AppButton.primary(
-                        label: "SAVE DEVICE",
-                        onPressed: _submit,
-                      ),
-                    ],
-                  ),
+                      showCounter: true,
+                    ),
+                    const VerticalSpace(height: 10),
+                    AppTextField(
+                      label: 'Password',
+                      controller: passwordController,
+                      maxLength: 4,
+                      keyboardType: TextInputType.number,
+                      showCounter: true,
+                    ),
+                    const VerticalSpace(height: 10),
+                    AppTextField(
+                      label: 'Admin SIM Number',
+                      controller: adminNumberController,
+                      maxLength: 10,
+                      keyboardType: TextInputType.number,
+                      showCounter: true,
+                    ),
+                    const VerticalSpace(height: 10),
+                    AppTextField(
+                      label: 'Device SIM Number',
+                      controller: simNumberController,
+                      maxLength: 13,
+                      keyboardType: TextInputType.number,
+                      showCounter: true,
+                    ),
+                    const VerticalSpace(height: 10),
+                    AppTextField(
+                      label: 'Address',
+                      controller: addressController,
+                      maxLength: 40,
+                      showCounter: true,
+                    ),
+                    const VerticalSpace(height: 15),
+                    AppButton.primary(
+                      label: 'SAVE DEVICE',
+                      onPressed: _submit,
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -191,13 +185,11 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
   }) {
     if (!mounted) return;
 
-    // Remove developer-facing exception prefixes
-    String cleanMessage = message.trim();
-    if (cleanMessage.startsWith("Exception: ")) {
-      cleanMessage = cleanMessage.replaceFirst("Exception: ", "").trim();
+    var cleanMessage = message.trim();
+    if (cleanMessage.startsWith('Exception: ')) {
+      cleanMessage = cleanMessage.replaceFirst('Exception: ', '').trim();
     }
 
-    // Capitalize the first letter
     if (cleanMessage.isNotEmpty) {
       cleanMessage = cleanMessage[0].toUpperCase() + cleanMessage.substring(1);
     }
@@ -223,7 +215,7 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
     );
   }
 
-  void _submit() async {
+  Future<void> _submit() async {
     final siteName = siteController.text.trim();
     final imei = imeiController.text.trim();
     final password = passwordController.text.trim();
@@ -231,24 +223,20 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
     final simNum = simNumberController.text.trim();
     final address = addressController.text.trim();
 
-    final siteNames = context.read<SiteCubit>().state;
-    final panelSimNumbers = context.read<PanelSimNumberCubit>().state;
-
-    final panelState = context.read<PanelCubit>().state;
-    List<String> existingImeis = [];
-    if (panelState is GetPanelsSuccess) {
-      existingImeis = panelState.panelsData
-          .map((p) => p.panelImei.trim())
-          .toList();
-    }
+    final panelsState = ref.read(panelsProvider);
+    final siteNames = panelsState.siteNames;
+    final panelSimNumbers = panelsState.panelSimNumbers;
+    final existingImeis = panelsState.panels
+        .map((p) => p.panelImei.trim())
+        .toList();
 
     // 1. Site Name Validation
     if (siteName.isEmpty) {
-      _showToast("Site Name cannot be empty.");
+      _showToast('Site Name cannot be empty.');
       return;
     }
     if (siteName.length > 15) {
-      _showToast("Site Name cannot exceed 15 characters.");
+      _showToast('Site Name cannot exceed 15 characters.');
       return;
     }
     if (siteNames.contains(siteName)) {
@@ -258,11 +246,11 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
 
     // 2. Panel IMEI Validation
     if (imei.isEmpty) {
-      _showToast("Device IMEI cannot be empty.");
+      _showToast('Device IMEI cannot be empty.');
       return;
     }
     if (imei.length != 15 || int.tryParse(imei) == null) {
-      _showToast("Device IMEI must be exactly 15 digits.");
+      _showToast('Device IMEI must be exactly 15 digits.');
       return;
     }
     if (existingImeis.contains(imei)) {
@@ -272,36 +260,36 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
 
     // 3. Password Validation
     if (password.isEmpty) {
-      _showToast("Password cannot be empty.");
+      _showToast('Password cannot be empty.');
       return;
     }
     if (password.length != 4 || int.tryParse(password) == null) {
-      _showToast("Password must be exactly 4 digits.");
+      _showToast('Password must be exactly 4 digits.');
       return;
     }
 
     // 4. Admin Number Validation
     if (adminNum.isEmpty) {
-      _showToast("Admin Number cannot be empty.");
+      _showToast('Admin Number cannot be empty.');
       return;
     }
     if (adminNum.length != 10 || int.tryParse(adminNum) == null) {
-      _showToast("Admin Number must be exactly 10 digits.");
+      _showToast('Admin Number must be exactly 10 digits.');
       return;
     }
 
     // 5. SIM Number Validation
     if (simNum.isEmpty) {
-      _showToast("SIM Number cannot be empty.");
+      _showToast('SIM Number cannot be empty.');
       return;
     }
     if ((simNum.length != 10 && simNum.length != 13) ||
         int.tryParse(simNum) == null) {
-      _showToast("SIM Number must be either 10 or 13 digits.");
+      _showToast('SIM Number must be either 10 or 13 digits.');
       return;
     }
     if (adminNum == simNum) {
-      _showToast("Admin number and SIM number must be different.");
+      _showToast('Admin number and SIM number must be different.');
       return;
     }
     final formattedSimNum = simNum.length == 13 && simNum.startsWith('+91')
@@ -315,77 +303,53 @@ class _AddMqttPanelPageState extends State<AddMqttPanelPage> {
 
     // 6. Address Validation
     if (address.isEmpty) {
-      _showToast("Address cannot be empty.");
+      _showToast('Address cannot be empty.');
       return;
     }
     if (address.length > 40) {
-      _showToast("Address cannot exceed 40 characters.");
+      _showToast('Address cannot exceed 40 characters.');
       return;
     }
 
     final userId = await SharedPreferenceHelper.getUserId();
     if (!mounted) return;
 
-    ProgressDialog.show(context, message: "Saving device details...");
+    ProgressDialog.show(context, message: 'Saving device details...');
 
-    context.read<PanelCubit>().addPanel(
-      userId: userId.toString(),
-
-      // Persisted as its own pnl_type (not the FIRE PANEL/FIRE DIALERS
-      // category widget.panelType carries) so the backend can gate the
-      // MQTT vs TCP notification pipelines on pnl_type alone.
-      panelType: '4GCOM',
-
-      panelName: widget.panelName,
-
-      site: siteController.text,
-
-      panelSimNumber: simNumberController.text.trim(),
-
-      adminCode: "1234",
-
-      adminMobileNumber: adminNumberController.text,
-
-      mobileNumberSubId: "0",
-
-      mobileNumber1: "0000000000",
-
-      mobileNumber2: "0000000000",
-
-      mobileNumber3: "0000000000",
-
-      mobileNumber4: "0000000000",
-
-      mobileNumber5: "0000000000",
-
-      mobileNumber6: "0000000000",
-
-      mobileNumber7: "0000000000",
-
-      mobileNumber8: "0000000000",
-
-      mobileNumber9: "0000000000",
-
-      mobileNumber10: "0000000000",
-
-      address: addressController.text,
-
-      cOn: DateTime.now().toString(),
-
-      password: passwordController.text,
-
-      imei: imeiController.text,
-
-      ip_address: "",
-      port_no: "",
-      static_ip_address: "",
-      static_port_no: "",
-
-      is_ip_panel: false,
-      is_ip_gsm_panel: false,
-
-      mac_id: "",
-      version: "",
+    unawaited(
+      ref.read(panelsProvider.notifier).addPanel(
+        userId: userId.toString(),
+        panelType: '4GCOM',
+        panelName: widget.panelName,
+        site: siteController.text,
+        panelSimNumber: simNumberController.text.trim(),
+        adminCode: '1234',
+        adminMobileNumber: adminNumberController.text,
+        mobileNumberSubId: '0',
+        mobileNumber1: '0000000000',
+        mobileNumber2: '0000000000',
+        mobileNumber3: '0000000000',
+        mobileNumber4: '0000000000',
+        mobileNumber5: '0000000000',
+        mobileNumber6: '0000000000',
+        mobileNumber7: '0000000000',
+        mobileNumber8: '0000000000',
+        mobileNumber9: '0000000000',
+        mobileNumber10: '0000000000',
+        address: addressController.text,
+        cOn: DateTime.now().toString(),
+        password: passwordController.text,
+        imei: imeiController.text,
+        ip_address: '',
+        port_no: '',
+        static_ip_address: '',
+        static_port_no: '',
+        is_ip_panel: false,
+        is_ip_gsm_panel: false,
+        mac_id: '',
+        version: '',
+        flow: PanelActionFlow.addMqtt,
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/notifications/alert_inbox.dart';
+import '../../core/notifications/notification_manager.dart';
 import '../../core/notifications/notification_repository.dart';
 import 'auth_provider.dart';
 import 'core_providers.dart';
@@ -46,7 +47,9 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
   bool _disposed = false;
   Future<NotificationsState>? _inFlight;
 
-  NotificationRepository get _repo => ref.read(notificationRepoProvider);
+  NotificationRepository get _repo =>
+      NotificationManager.instance.testingRepository ??
+      ref.read(notificationRepoProvider);
 
   @override
   NotificationsState build() {
@@ -68,11 +71,11 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
     state = next;
   }
 
-  Future<NotificationsState> loadInbox() {
+  Future<NotificationsState> loadInbox({bool reloadLocal = false}) {
     final existing = _inFlight;
     if (existing != null) return existing;
 
-    final future = _performLoadInbox();
+    final future = _performLoadInbox(reloadLocal: reloadLocal);
     _inFlight = future;
     future.whenComplete(() {
       if (identical(_inFlight, future)) {
@@ -82,7 +85,7 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
     return future;
   }
 
-  Future<NotificationsState> _performLoadInbox() async {
+  Future<NotificationsState> _performLoadInbox({bool reloadLocal = false}) async {
     _setState(state.copyWith(isLoading: true, clearError: true));
     final res = await _repo.fetchNotifications();
     if (res.ok) {
@@ -97,7 +100,7 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
       return next;
     }
 
-    final local = await AlertInbox.list();
+    final local = await AlertInbox.list(reload: reloadLocal);
     final next = NotificationsState(
       items: local,
       unreadCount: local.where((e) => !e.isRead).length,
@@ -107,6 +110,17 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
     );
     _setState(next);
     return next;
+  }
+
+  Future<void> refreshFromLocal() async {
+    final local = await AlertInbox.list();
+    _setState(
+      state.copyWith(
+        items: local,
+        unreadCount: local.where((e) => !e.isRead).length,
+        isLoading: false,
+      ),
+    );
   }
 
   Future<void> markAllRead() async {
@@ -133,6 +147,12 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
       await _repo.markNotificationsRead(id: item.serverId);
     }
     await AlertInbox.markOneRead(item.id);
+  }
+
+  Future<void> clearAll() async {
+    _setState(state.copyWith(items: const [], unreadCount: 0));
+    await _repo.markNotificationsRead();
+    await AlertInbox.clear();
   }
 
   void reset() {

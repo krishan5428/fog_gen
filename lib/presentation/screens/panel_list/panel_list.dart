@@ -1,53 +1,50 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/app/providers/notifications_provider.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-import '../../../utils/snackbar_helper.dart';
-import '../../cubit/panel/panel_cubit.dart';
-import '../../cubit/vendor/vendor_cubit.dart';
+import '../../../core/data/pojo/panel_data.dart';
+import '../../../core/notifications/alert_inbox.dart';
+import '../../../core/notifications/push_tap.dart';
 import '../../../utils/auth_helper.dart';
-import '../add_vendor.dart';
+import '../../../utils/snackbar_helper.dart';
 import '../../dialog/panel_type.dart';
 import '../../dialog/progress.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/panel_item.dart';
-import '../../../core/data/pojo/panel_data.dart';
+import '../add_vendor.dart';
 import '../logs/logs_screen.dart';
 import '../notifications/notifications_screen.dart';
-import '../../../core/notifications/push_tap.dart';
-import '../../../core/notifications/alert_inbox.dart';
-import '../../../core/notifications/notification_manager.dart';
-import 'panel_list_view_model.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class PanelListPage extends StatelessWidget {
   const PanelListPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Only inject the View Model.
-    // PanelCubit will be found automatically from the global provider in main.dart.
-    return ChangeNotifierProvider(
-      create: (_) => PanelListViewModel(),
-      child: const PanelListUI(),
-    );
+    return const PanelListUI();
   }
 }
 
-class PanelListUI extends StatefulWidget {
+class PanelListUI extends ConsumerStatefulWidget {
   const PanelListUI({super.key});
 
   @override
-  State<PanelListUI> createState() => _PanelListUIState();
+  ConsumerState<PanelListUI> createState() => _PanelListUIState();
 }
 
-class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
+class _PanelListUIState extends ConsumerState<PanelListUI>
+    with WidgetsBindingObserver {
   Completer<void>? _refreshCompleter;
   bool _isSwipeRefreshing = false;
+  int? _userId;
 
   /// Some list is shown (maybe only the copy saved on the phone).
   bool _listReady = false;
@@ -59,20 +56,17 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
   /// The server says this user has no vendor yet (they skipped that step).
   bool _needsVendor = false;
 
-  /// Newest alert per panel account number, for the cards' "Last alert".
-  Map<String, AlertItem> _lastAlerts = const {};
-
   @override
   void initState() {
     super.initState();
     PushTap.changes.addListener(_openTappedPush);
     WidgetsBinding.instance.addObserver(this);
     AlertInbox.changes.addListener(_loadLocalAlerts);
-    unawaited(_loadAlerts());
     unawaited(_checkVendor());
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // This uses the global PanelCubit found via context
-      context.read<PanelListViewModel>().initialLoad(context);
+    Future.microtask(() {
+      if (!mounted) return;
+      unawaited(ref.read(notificationsProvider.notifier).loadInbox());
+      unawaited(_initialLoad());
     });
   }
 
@@ -87,19 +81,36 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
   // Pushes saved by the background handler while the app was away.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_loadAlerts());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(
+        ref.read(notificationsProvider.notifier).loadInbox(reloadLocal: true),
+      );
+    }
   }
 
-  Future<void> _loadAlerts() async {
-    final snapshot = await NotificationManager.instance.loadInbox();
-    final latest = AlertInbox.latestByPanel(snapshot.items);
-    if (mounted) setState(() => _lastAlerts = latest);
+  Future<void> _initialLoad() async {
+    final fetchedId = await SharedPreferenceHelper.getUserId();
+    if (!mounted || fetchedId == null) return;
+    AppLogger.d('used userId: $fetchedId');
+    _userId = fetchedId;
+    await ref
+        .read(panelsProvider.notifier)
+        .getPanels(userId: fetchedId.toString());
   }
 
-  Future<void> _loadLocalAlerts() async {
-    final items = await AlertInbox.list();
-    final latest = AlertInbox.latestByPanel(items);
-    if (mounted) setState(() => _lastAlerts = latest);
+  Future<void> _fetchPanels() async {
+    final id = _userId ?? await SharedPreferenceHelper.getUserId();
+    if (!mounted || id == null) {
+      _completeRefresh();
+      return;
+    }
+    _userId = id;
+    await ref.read(panelsProvider.notifier).getPanels(userId: id.toString());
+  }
+
+  void _loadLocalAlerts() {
+    if (!mounted) return;
+    unawaited(ref.read(notificationsProvider.notifier).refreshFromLocal());
   }
 
   /// Shows the "Add your vendor" banner only when the server confirms there
@@ -109,7 +120,7 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
     if (await SharedPreferenceHelper.getVendorData() != null) return;
     final userId = await SharedPreferenceHelper.getUserId();
     if (userId == null || !mounted) return;
-    final repo = context.read<VendorCubit>().vendorRepo;
+    final repo = ref.read(vendorRepoProvider);
     bool missing;
     try {
       final r = await repo.getVendor(userId.toString());
@@ -139,7 +150,7 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
     if (!mounted || !_listReady) return;
     final panelId = PushTap.pending;
     if (panelId == null) return;
-    final panels = context.read<PanelListViewModel>().allPanels;
+    final panels = ref.read(panelsProvider).panels;
     final panel = PushTap.find(panelId, panels);
     if (panel == null && !_listFinal) return;
     PushTap.take();
@@ -156,16 +167,52 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
     _refreshCompleter = Completer<void>();
     _isSwipeRefreshing = true;
 
-    // Trigger the data fetch
-    context.read<PanelListViewModel>().fetchPanels(context);
+    unawaited(_fetchPanels());
 
-    // Keep spinner active until data returns
     return _refreshCompleter!.future;
   }
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.watch<PanelListViewModel>();
+    ref.listen<PanelsState>(panelsProvider, (prev, next) {
+      if (!mounted) return;
+
+      if (prev?.isLoading != true && next.isLoading && !_isSwipeRefreshing) {
+        ProgressDialog.show(
+          context,
+          message: 'Getting updated Panel Data ready',
+        );
+      } else if (prev?.isLoading == true &&
+          !next.isLoading &&
+          !_isSwipeRefreshing) {
+        ProgressDialog.dismiss(context);
+      }
+
+      if (next.eventSeq != prev?.eventSeq) {
+        if (next.event == PanelEvent.loadSuccess) {
+          ref.read(panelSimMapProvider.notifier).updateFromPanels(next.panels);
+          _completeRefresh();
+          _listReady = true;
+          if (next.fromServer) _listFinal = true;
+          _openTappedPush();
+        } else if (next.event == PanelEvent.loadFailure) {
+          _completeRefresh();
+          SnackBarHelper.showSnackBar(
+            context,
+            'Something went wrong! Please try again.',
+          );
+          _listReady = true;
+          _listFinal = true;
+          _openTappedPush();
+        }
+      }
+    });
+
+    final panelsState = ref.watch(panelsProvider);
+    final siteFilter = ref.watch(siteFilterProvider);
+    final typeFilter = ref.watch(panelTypeFilterProvider);
+    final notificationsState = ref.watch(notificationsProvider);
+    final lastAlerts = AlertInbox.latestByPanel(notificationsState.items);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -183,7 +230,7 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
           extraActions: [
             // Every panel, so a tapped alert finds its panel whatever chip
             // is selected.
-            _NotificationBell(panels: viewModel.allPanels),
+            _NotificationBell(panels: panelsState.panels),
           ],
         ),
         // Always reachable, whatever the list length; white to the bottom.
@@ -221,49 +268,19 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
             ),
           ),
         ),
-        // Listen to the global PanelCubit state changes
-        body: BlocListener<PanelCubit, PanelState>(
-          listener: (context, state) {
-            final vm = context.read<PanelListViewModel>();
-
-            if (state is PanelLoading) {
-              vm.handleLoading();
-              if (!_isSwipeRefreshing) {
-                ProgressDialog.show(
-                  context,
-                  message: 'Getting updated Panel Data ready',
-                );
-              }
-            } else {
-              if (!_isSwipeRefreshing) {
-                ProgressDialog.dismiss(context);
-              }
-            }
-
-            if (state is GetPanelsSuccess) {
-              vm.handleSuccess(context, state.panelsData);
-              _completeRefresh();
-              _listReady = true;
-              if (state.fromServer) _listFinal = true;
-              _openTappedPush();
-            } else if (state is GetPanelsFailure) {
-              vm.handleFailure();
-              _completeRefresh();
-              SnackBarHelper.showSnackBar(
+        body: Column(
+          children: [
+            if (_needsVendor) _VendorBanner(onTap: _openAddVendor),
+            Expanded(
+              child: _buildContent(
                 context,
-                'Something went wrong! Please try again.',
-              );
-              _listReady = true;
-              _listFinal = true;
-              _openTappedPush();
-            }
-          },
-          child: Column(
-            children: [
-              if (_needsVendor) _VendorBanner(onTap: _openAddVendor),
-              Expanded(child: _buildContent(context, viewModel)),
-            ],
-          ),
+                panelsState: panelsState,
+                siteFilter: siteFilter,
+                typeFilter: typeFilter,
+                lastAlerts: lastAlerts,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -277,18 +294,24 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
     _isSwipeRefreshing = false;
   }
 
-  Widget _buildContent(BuildContext context, PanelListViewModel vm) {
+  Widget _buildContent(
+    BuildContext context, {
+    required PanelsState panelsState,
+    required String? siteFilter,
+    required String typeFilter,
+    required Map<String, AlertItem> lastAlerts,
+  }) {
     // 1. Handle Failure
-    if (vm.loadFailed) {
+    if (panelsState.loadFailed) {
       return StateView.error(
         title: 'Could not load panels',
-        onRetry: () => vm.fetchPanels(context),
+        onRetry: _fetchPanels,
         onRefresh: _onRefresh,
       );
     }
 
     // 2. No panels at all
-    if (vm.allPanels.isEmpty) {
+    if (panelsState.panels.isEmpty) {
       return StateView.empty(
         icon: Icons.shield_outlined,
         title: 'No panels yet',
@@ -298,23 +321,39 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
       );
     }
 
-    final sites = vm.sites;
+    final sites = panelsState.siteNames;
+    final effectiveSite =
+        (siteFilter != null && sites.contains(siteFilter)) ? siteFilter : null;
+    final filteredPanelList = panelsState.filtered(
+      effectiveSite,
+      typeFilter: typeFilter,
+    );
+
     return Column(
       children: [
         if (sites.length > 1)
           _SiteChips(
             sites: sites,
-            selected: vm.siteFilter,
-            onSelected: vm.setSite,
+            selected: effectiveSite,
+            onSelected: (site) {
+              if (site == null) {
+                ref.read(siteFilterProvider.notifier).clear();
+              } else {
+                ref.read(siteFilterProvider.notifier).setFilter(site);
+              }
+            },
           ),
         Expanded(
           // 3. A filter hides every panel
-          child: vm.filteredPanelList.isEmpty
+          child: filteredPanelList.isEmpty
               ? StateView.empty(
                   title: 'No panels here',
                   message: 'No panel matches this filter.',
                   actionLabel: 'Show all',
-                  onAction: vm.clearFilters,
+                  onAction: () {
+                    ref.read(siteFilterProvider.notifier).clear();
+                    ref.read(panelTypeFilterProvider.notifier).clear();
+                  },
                   onRefresh: _onRefresh,
                 )
               // 4. The list
@@ -325,10 +364,10 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     children: [
-                      for (final panel in vm.filteredPanelList)
+                      for (final panel in filteredPanelList)
                         PanelCard(
                           panelData: panel,
-                          lastAlert: _lastAlerts[panel.pnlAccNo.trim()],
+                          lastAlert: lastAlerts[panel.pnlAccNo.trim()],
                         ),
                     ],
                   ),
@@ -445,65 +484,17 @@ class _VendorBanner extends StatelessWidget {
 }
 
 /// Bell (top right) with the unread count; opens Notifications.
-class _NotificationBell extends StatefulWidget {
+class _NotificationBell extends ConsumerWidget {
   const _NotificationBell({required this.panels});
 
   final List<PanelData> panels;
 
   @override
-  State<_NotificationBell> createState() => _NotificationBellState();
-}
-
-class _NotificationBellState extends State<_NotificationBell>
-    with WidgetsBindingObserver {
-  int _unread = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    AlertInbox.changes.addListener(_refreshLocal);
-    _refresh();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    AlertInbox.changes.removeListener(_refreshLocal);
-    super.dispose();
-  }
-
-  // Pushes that came in while the app was in the background.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
-  }
-
-  Future<void> _refresh() async {
-    final snapshot = await NotificationManager.instance.loadInbox();
-    if (mounted && snapshot.unreadCount != _unread) {
-      setState(() => _unread = snapshot.unreadCount);
-    }
-  }
-
-  Future<void> _refreshLocal() async {
-    final n = await AlertInbox.unreadCount();
-    if (mounted && n != _unread) {
-      setState(() => _unread = n);
-    }
-  }
-
-  Future<void> _open() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => NotificationsScreen(panels: widget.panels),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(
+      notificationsProvider.select((s) => s.unreadCount),
     );
-    _refresh();
-  }
 
-  @override
-  Widget build(BuildContext context) {
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -514,9 +505,17 @@ class _NotificationBellState extends State<_NotificationBell>
             size: 24,
           ),
           tooltip: 'Notifications',
-          onPressed: _open,
+          onPressed: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => NotificationsScreen(panels: panels),
+              ),
+            );
+            if (!context.mounted) return;
+            unawaited(ref.read(notificationsProvider.notifier).loadInbox());
+          },
         ),
-        if (_unread > 0)
+        if (unread > 0)
           Positioned(
             right: 6,
             top: 6,
@@ -532,7 +531,7 @@ class _NotificationBellState extends State<_NotificationBell>
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Text(
-                  _unread > 99 ? '99+' : '$_unread',
+                  unread > 99 ? '99+' : '$unread',
                   style: const TextStyle(
                     fontFamily: 'Montserrat',
                     fontSize: 10,

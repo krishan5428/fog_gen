@@ -1,19 +1,21 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
-import 'package:flutter/material.dart';
-import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/data/pojo/panel_data.dart';
-import '../cubit/panel/panel_cubit.dart';
 import '../dialog/progress_with_message.dart';
-import 'package:fog_gen_new/core/logging/app_logger.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-class AddNumberBottomSheet extends StatefulWidget {
+class AddNumberBottomSheet extends ConsumerStatefulWidget {
   final PanelData panel;
   final int index;
   final List<String> existingNumbers;
@@ -26,102 +28,112 @@ class AddNumberBottomSheet extends StatefulWidget {
   });
 
   @override
-  State<AddNumberBottomSheet> createState() => _AddNumberBottomSheetState();
+  ConsumerState<AddNumberBottomSheet> createState() =>
+      _AddNumberBottomSheetState();
 }
 
-class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
+class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
   final TextEditingController _controller = TextEditingController();
   String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final index = widget.index;
 
-    return BlocListener<PanelCubit, PanelState>(
-      listener: (context, state) {
-        if (state is PanelLoading) {
-          ProgressDialog.show(context);
-        }
-        if (state is UpdatePanelsSuccess) {
-          ProgressDialog.dismiss(context);
+    ref.listen<PanelsState>(panelsProvider, (prev, next) {
+      if (!mounted) return;
+      if (next.actionFlow != PanelActionFlow.addNumber) return;
+
+      if (prev?.isMutating != true && next.isMutating) {
+        ProgressDialog.show(context);
+      } else if (prev?.isMutating == true && !next.isMutating) {
+        ProgressDialog.dismiss(context);
+      }
+
+      if (next.eventSeq != prev?.eventSeq) {
+        if (next.event == PanelEvent.updateSuccess && next.updatedPanel != null) {
           AppLogger.d('add number success');
-          Navigator.pop(context, state.panelData);
-        } else if (state is UpdatePanelsFailure) {
-          ProgressDialog.dismiss(context);
+          Navigator.pop(context, next.updatedPanel);
+        } else if (next.event == PanelEvent.updateFailure) {
           AppLogger.w('add number failure');
-          SnackBarHelper.showSnackBar(context, state.message);
+          SnackBarHelper.showSnackBar(context, next.eventMessage);
         }
-      },
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 0,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Center(
-                child: Container(
-                  height: 4,
-                  width: 40,
-                  decoration: BoxDecoration(
-                    color: AppPalette.borderStrong,
-                    borderRadius: BorderRadius.circular(2),
+      }
+    });
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 0,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                height: 4,
+                width: 40,
+                decoration: BoxDecoration(
+                  color: AppPalette.borderStrong,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Add Number for MOBILE NUMBER ${(index + 1).toString().padLeft(2, '0')}',
+              style: AppText.title.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 20),
+            AppTextField(
+              label: 'Add new Number',
+              controller: _controller,
+              keyboardType: TextInputType.number,
+              maxLength: 10,
+              showCounter: true,
+            ),
+            if (_errorText != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: Text(
+                  _errorText!,
+                  textAlign: TextAlign.center,
+                  style: AppText.body.copyWith(
+                    color: AppPalette.danger,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                // neuronPanels.contains(panel.panelName) ?
-                "Add Number for MOBILE NUMBER ${(index + 1).toString().padLeft(2, '0')}",
-                // : "Add Number for USER${index.toString().padLeft(2, '0')}",
-                style: AppText.title.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 20),
-              AppTextField(
-                label: 'Add new Number',
-                controller: _controller,
-                keyboardType: TextInputType.number,
-                maxLength: 10,
-                showCounter: true,
-              ),
-              if (_errorText != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: Text(
-                    _errorText!,
-                    textAlign: TextAlign.center,
-                    style: AppText.body.copyWith(
-                      color: AppPalette.danger,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Cancel', style: AppText.body),
                 ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text("Cancel", style: AppText.body),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppPalette.ink,
+                    foregroundColor: Colors.white,
                   ),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.ink,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: _handleSubmit,
-                    child: const Text("Submit"),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                  onPressed: _handleSubmit,
+                  child: const Text('Submit'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -140,7 +152,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
       return;
     }
 
-    if (newNumber == "1234567890") {
+    if (newNumber == '1234567890') {
       setState(() => _errorText = 'This number is not allowed');
       return;
     }
@@ -182,8 +194,7 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
       return;
     }
 
-    bool result = false;
-    result =
+    final result =
         (await _trySendSms(
           context,
           device,
@@ -195,11 +206,14 @@ class _AddNumberBottomSheetState extends State<AddNumberBottomSheet> {
     if (!mounted) return;
 
     if (result) {
-      context.read<PanelCubit>().updatePanelData(
-        userId: panel.usrId,
-        panelId: panel.pnlId,
-        key: 'mobile_number${widget.index.toString()}',
-        value: newNumber,
+      unawaited(
+        ref.read(panelsProvider.notifier).updatePanelData(
+          userId: panel.usrId,
+          panelId: panel.pnlId,
+          key: 'mobile_number${widget.index.toString()}',
+          value: newNumber,
+          flow: PanelActionFlow.addNumber,
+        ),
       );
       SnackBarHelper.showSnackBar(context, 'Number added successfully!');
     } else {
@@ -216,12 +230,11 @@ Future<bool?> _trySendSms(
   String simNumber,
   List<String> messages,
 ) async {
-  final result = ProgressDialogWithMessage.show(
+  return ProgressDialogWithMessage.show(
     context,
     messages: messages,
     panelSimNumber: simNumber,
   );
-  return result;
 }
 
 String getMobileNumberMessages({
@@ -321,8 +334,6 @@ String getMobileNumberMessages({
 >
 ''';
   } else {
-    return "";
+    return '';
   }
 }
-
-// }

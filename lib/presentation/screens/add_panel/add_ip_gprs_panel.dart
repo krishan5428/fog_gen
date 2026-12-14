@@ -1,22 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fog_gen_new/presentation/cubit/mappings/panel_sim_number_cubit.dart';
-import 'package:fog_gen_new/presentation/cubit/mappings/site_cubit.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/dialog/progress_with_message.dart';
-import 'package:provider/provider.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../../utils/responsive.dart';
 import '../../../utils/snackbar_helper.dart';
-import '../../cubit/panel/panel_cubit.dart';
 import '../../widgets/app_bar.dart';
 import 'add_panel_view_model.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-class AddPanelFormScreen extends StatelessWidget {
+class AddPanelFormScreen extends ConsumerStatefulWidget {
   const AddPanelFormScreen({
     super.key,
     required this.panelType,
@@ -27,84 +26,79 @@ class AddPanelFormScreen extends StatelessWidget {
   final String panelName;
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AddPanelViewModel(),
-      child: _AddPanelFormBody(panelType: panelType, panelName: panelName),
-    );
-  }
+  ConsumerState<AddPanelFormScreen> createState() => _AddPanelFormScreenState();
 }
 
-class _AddPanelFormBody extends StatefulWidget {
-  final String panelType;
-  final String panelName;
-
-  const _AddPanelFormBody({required this.panelType, required this.panelName});
+class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
+  final AddPanelViewModel _vm = AddPanelViewModel();
 
   @override
-  State<_AddPanelFormBody> createState() => _AddPanelFormBodyState();
-}
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
 
-class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
   @override
   Widget build(BuildContext context) {
     final fontSize = Responsive.fontSize(context);
     final smallTextSize = Responsive.smallTextSize(context);
     final spacingBwtView = Responsive.spacingBwtView(context);
 
-    return BlocListener<PanelCubit, PanelState>(
-      listener: (context, state) {
-        if (state is AddPanelSuccess) {
-          ProgressDialog.dismiss(context);
-          SnackBarHelper.showSnackBar(context, "Panel added successfully");
-          // Back to Home, which reloads the list itself (PanelCubit fetches
-          // again after an add).
-          Navigator.of(context).pop(true);
-        } else if (state is AddPanelFailure) {
-          ProgressDialog.dismiss(context);
-          SnackBarHelper.showSnackBar(context, "Error: while adding panel");
-        }
-      },
-      child: Scaffold(
-        backgroundColor: AppPalette.page,
-        appBar: CustomAppBar(
-          pageName: 'Add Panel Details',
-          isFilter: false,
-          isDash: false,
-          isProfile: false,
-          onBack: () => Navigator.of(context).pop(),
-        ),
-        body: Column(
-          children: [
-            _buildInfoBar(fontSize, spacingBwtView),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(spacingBwtView * 1.2),
-                child: Consumer<AddPanelViewModel>(
-                  builder: (context, vm, child) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildGeneralDetails(vm, fontSize, spacingBwtView),
-                        SizedBox(height: spacingBwtView),
-                        _buildGprsSettings(vm, fontSize, spacingBwtView),
-                        _buildIpSettings(vm, fontSize, spacingBwtView),
-                        SizedBox(height: spacingBwtView * 2.5),
-                        _buildMandatoryNote(smallTextSize, spacingBwtView),
-                        Center(
-                          child: AppButton.primary(
-                            label: 'Save Panel',
-                            onPressed: () => _onSavePressed(context, vm),
-                          ),
+    ref.listen<PanelsState>(panelsProvider, (prev, next) {
+      if (!mounted) return;
+      if (next.actionFlow != PanelActionFlow.addIpGprs) return;
+      if (next.eventSeq == prev?.eventSeq) return;
+
+      if (next.event == PanelEvent.addSuccess) {
+        ProgressDialog.dismiss(context);
+        SnackBarHelper.showSnackBar(context, 'Panel added successfully');
+        Navigator.of(context).pop(true);
+      } else if (next.event == PanelEvent.addFailure) {
+        ProgressDialog.dismiss(context);
+        SnackBarHelper.showSnackBar(context, 'Error: while adding panel');
+      }
+    });
+
+    return Scaffold(
+      backgroundColor: AppPalette.page,
+      appBar: CustomAppBar(
+        pageName: 'Add Panel Details',
+        isFilter: false,
+        isDash: false,
+        isProfile: false,
+        onBack: () => Navigator.of(context).pop(),
+      ),
+      body: Column(
+        children: [
+          _buildInfoBar(fontSize, spacingBwtView),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(spacingBwtView * 1.2),
+              child: ListenableBuilder(
+                listenable: _vm,
+                builder: (context, _) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildGeneralDetails(_vm, fontSize, spacingBwtView),
+                      SizedBox(height: spacingBwtView),
+                      _buildGprsSettings(_vm, fontSize, spacingBwtView),
+                      _buildIpSettings(_vm, fontSize, spacingBwtView),
+                      SizedBox(height: spacingBwtView * 2.5),
+                      _buildMandatoryNote(smallTextSize, spacingBwtView),
+                      Center(
+                        child: AppButton.primary(
+                          label: 'Save Panel',
+                          onPressed: () => _onSavePressed(context, _vm),
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -113,8 +107,9 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
     BuildContext context,
     AddPanelViewModel vm,
   ) async {
-    final siteNames = context.read<SiteCubit>().state;
-    final simNumbers = context.read<PanelSimNumberCubit>().state;
+    final panelsState = ref.read(panelsProvider);
+    final siteNames = panelsState.siteNames;
+    final simNumbers = panelsState.panelSimNumbers;
 
     final validationError = vm.validateForm(
       existingSiteNames: siteNames,
@@ -131,22 +126,22 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
     if (!context.mounted) return;
     ProgressDialog.dismiss(context);
 
-    bool proceedToSave = false;
+    var proceedToSave = false;
 
     if (connectionStatus == ConnectionStatus.failed) {
-      final bool? saveOffline = await showConfirmationDialog(
+      final saveOffline = await showConfirmationDialog(
         context: context,
         message:
-            "Could not connect to the panel to verify settings.\n\n"
-            "This might be due to no internet or incorrect IP.\n"
-            "Do you want to save this panel offline anyway?",
-        title: "Connection Failed",
-        cancelText: "Cancel",
-        confirmText: "Save Offline",
+            'Could not connect to the panel to verify settings.\n\n'
+            'This might be due to no internet or incorrect IP.\n'
+            'Do you want to save this panel offline anyway?',
+        title: 'Connection Failed',
+        cancelText: 'Cancel',
+        confirmText: 'Save Offline',
       );
       if (!context.mounted) return;
 
-      if (!saveOffline!) return;
+      if (saveOffline != true) return;
       proceedToSave = true;
     } else if (connectionStatus == ConnectionStatus.alreadyConnected) {
       final shouldDisconnect = await _showAlreadyConnectedDialog(context);
@@ -169,7 +164,9 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
     if (!context.mounted) return;
 
     if (!smsSent) {
-      showInfoDialog(context: context, message: 'SMS operation Cancelled');
+      unawaited(
+        showInfoDialog(context: context, message: 'SMS operation Cancelled'),
+      );
       return;
     }
 
@@ -181,39 +178,40 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
     if (panelData != null && context.mounted) {
       ProgressDialog.show(context);
 
-      // FIXED: Standardized keys and use ?? "" to prevent null errors
-      context.read<PanelCubit>().addPanel(
-        userId: panelData['usr_id'] ?? "",
-        panelType: panelData['pnl_type'] ?? "",
-        panelName: panelData['panel_name'] ?? "",
-        site: panelData['site_name'] ?? "",
-        panelSimNumber: panelData['panel_sim_number'] ?? "",
-        adminCode: panelData['admin_code'] ?? "",
-        adminMobileNumber: panelData['admin_mobile_number'] ?? "",
-        mobileNumberSubId: panelData['mobile_number_sub_id'] ?? "",
-        mobileNumber1: panelData['mobile_number1'] ?? "",
-        mobileNumber2: panelData['mobile_number2'] ?? "",
-        mobileNumber3: panelData['mobile_number3'] ?? "",
-        mobileNumber4: panelData['mobile_number4'] ?? "",
-        mobileNumber5: panelData['mobile_number5'] ?? "",
-        mobileNumber6: panelData['mobile_number6'] ?? "",
-        mobileNumber7: panelData['mobile_number7'] ?? "",
-        mobileNumber8: panelData['mobile_number8'] ?? "",
-        mobileNumber9: panelData['mobile_number9'] ?? "",
-        mobileNumber10: panelData['mobile_number10'] ?? "",
-        address: panelData['site_address'] ?? "",
-        cOn: panelData['c_on'] ?? "",
-        password: panelData['pass'] ?? "",
-        ip_address: panelData['ip_add'] ?? "",
-        is_ip_gsm_panel: panelData['is_ip_gsm_panel'] ?? false,
-        is_ip_panel: panelData['is_ip_panel'] ?? false,
-        port_no: panelData['port_no'] ?? "",
-        static_ip_address: panelData['static_ip'] ?? "",
-        static_port_no: panelData['static_port'] ?? "",
-        // Added hardware info keys with fallbacks
-        mac_id: panelData['pnl_mac'] ?? "",
-        version: panelData['pnl_ver'] ?? "",
-        panel_acc_no: panelData['pnl_acc_no'] ?? "",
+      unawaited(
+        ref.read(panelsProvider.notifier).addPanel(
+          userId: panelData['usr_id'] ?? '',
+          panelType: panelData['pnl_type'] ?? '',
+          panelName: panelData['panel_name'] ?? '',
+          site: panelData['site_name'] ?? '',
+          panelSimNumber: panelData['panel_sim_number'] ?? '',
+          adminCode: panelData['admin_code'] ?? '',
+          adminMobileNumber: panelData['admin_mobile_number'] ?? '',
+          mobileNumberSubId: panelData['mobile_number_sub_id'] ?? '',
+          mobileNumber1: panelData['mobile_number1'] ?? '',
+          mobileNumber2: panelData['mobile_number2'] ?? '',
+          mobileNumber3: panelData['mobile_number3'] ?? '',
+          mobileNumber4: panelData['mobile_number4'] ?? '',
+          mobileNumber5: panelData['mobile_number5'] ?? '',
+          mobileNumber6: panelData['mobile_number6'] ?? '',
+          mobileNumber7: panelData['mobile_number7'] ?? '',
+          mobileNumber8: panelData['mobile_number8'] ?? '',
+          mobileNumber9: panelData['mobile_number9'] ?? '',
+          mobileNumber10: panelData['mobile_number10'] ?? '',
+          address: panelData['site_address'] ?? '',
+          cOn: panelData['c_on'] ?? '',
+          password: panelData['pass'] ?? '',
+          ip_address: panelData['ip_add'] ?? '',
+          is_ip_gsm_panel: panelData['is_ip_gsm_panel'] ?? false,
+          is_ip_panel: panelData['is_ip_panel'] ?? false,
+          port_no: panelData['port_no'] ?? '',
+          static_ip_address: panelData['static_ip'] ?? '',
+          static_port_no: panelData['static_port'] ?? '',
+          mac_id: panelData['pnl_mac'] ?? '',
+          version: panelData['pnl_ver'] ?? '',
+          panel_acc_no: panelData['pnl_acc_no'] ?? '',
+          flow: PanelActionFlow.addIpGprs,
+        ),
       );
     }
   }
@@ -224,20 +222,20 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
           barrierDismissible: false,
           builder: (dialogContext) {
             return AlertDialog(
-              title: const Text("Connection Status"),
+              title: const Text('Connection Status'),
               content: const Text(
-                "This panel appears to be already connected.",
+                'This panel appears to be already connected.',
               ),
               actions: [
                 TextButton(
                   child: const Text(
-                    "Force Disconnect",
+                    'Force Disconnect',
                     style: TextStyle(color: AppPalette.danger),
                   ),
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                 ),
                 TextButton(
-                  child: const Text("Cancel"),
+                  child: const Text('Cancel'),
                   onPressed: () => Navigator.of(dialogContext).pop(false),
                 ),
               ],
@@ -253,7 +251,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
     required String adminNumber,
     required String address,
   }) async {
-    String message1 =
+    final message1 =
         '''
 < 1234 TEL NO
 #01-+91$adminNumber*
@@ -263,7 +261,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
 #05-+910000000000*
 >
 ''';
-    String message2 = '< 1234 SIGNATURE $address* >';
+    final message2 = '< 1234 SIGNATURE $address* >';
 
     try {
       final result = await ProgressDialogWithMessage.show(
@@ -286,7 +284,7 @@ class _AddPanelFormBodyState extends State<_AddPanelFormBody> {
         children: [
           Icon(Icons.info, size: fontSize, color: AppPalette.ink),
           const SizedBox(width: 5),
-          Expanded(
+          const Expanded(
             child: Text(
               'Please add the panel with Specific Panel Details...',
               style: TextStyle(color: AppPalette.ink, fontSize: 11),

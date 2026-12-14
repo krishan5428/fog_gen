@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
 import 'package:fog_gen_new/core/utils/time_ago.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
-import 'package:fog_gen_new/presentation/screens/panel_list/panel_list_view_model.dart';
 import 'package:fog_gen_new/presentation/widgets/panel_item.dart';
 
 import '../helpers/app_harness.dart';
@@ -201,12 +201,12 @@ void main() {
       testPanel(site: 'Bank', accNo: '1'),
       testPanel(site: 'Office', accNo: '2', id: 2, type: '4GCOM'),
     ]);
-    final vm = Provider.of<PanelListViewModel>(
+    final container = ProviderScope.containerOf(
       tester.element(find.byType(PanelListUI)),
       listen: false,
     );
-    vm.setSite('Bank');
-    vm.setFilter('4GCOM'); // Bank has no G4
+    container.read(siteFilterProvider.notifier).setFilter('Bank');
+    container.read(panelTypeFilterProvider.notifier).setFilter('4GCOM');
     await tester.pump();
     expect(find.text('No panels here'), findsOneWidget);
     expect(find.text('No panels yet'), findsNothing);
@@ -214,7 +214,8 @@ void main() {
     await tester.tap(find.text('SHOW ALL'));
     await tester.pump();
     expect(find.byType(PanelCard), findsNWidgets(2));
-    expect(vm.isFiltered, isFalse);
+    expect(container.read(siteFilterProvider), isNull);
+    expect(container.read(panelTypeFilterProvider), 'ALL');
     await _leave(tester);
   });
 

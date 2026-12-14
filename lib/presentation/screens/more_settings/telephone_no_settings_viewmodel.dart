@@ -1,11 +1,16 @@
-import 'package:flutter/foundation.dart';
-import 'package:logger/logger.dart';
-import 'package:fog_gen_new/core/utils/packets.dart';
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/utils/packets.dart';
+import 'package:logger/logger.dart';
+
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/responses/socket_repository.dart';
 import '../../../core/utils/application_class.dart';
-import 'package:fog_gen_new/core/logging/app_logger.dart';
 
 enum AlertType {
   disabled(0, "Disable"),
@@ -59,64 +64,77 @@ enum TelephoneSettingsEvent {
   settingsReverted,
 }
 
-class TelephoneNoSettingsViewModel extends ChangeNotifier {
-  final SocketRepository _socketRepository;
-  final log = Logger();
-  final PanelData panelData;
-  bool _isLoading = true;
-  bool get isLoading => _isLoading;
+@immutable
+class TelephoneSettingsState {
+  const TelephoneSettingsState({
+    this.isLoading = true,
+    this.isUpdating = false,
+    required this.settings,
+    this.event = TelephoneSettingsEvent.none,
+    this.eventSeq = 0,
+    this.hasLoadedFromPanel = false,
+    this.lastUpdateMessage = '',
+  });
 
-  bool _isUpdating = false;
-  bool get isUpdating => _isUpdating;
+  final bool isLoading;
+  final bool isUpdating;
+  final List<TelephoneNumberSetting> settings;
+  final TelephoneSettingsEvent event;
+  final int eventSeq;
+  final bool hasLoadedFromPanel;
+  final String lastUpdateMessage;
 
-  List<TelephoneNumberSetting> _fetchedSettings = List.generate(
-    10,
-    (_) => TelephoneNumberSetting(number: "", type: AlertType.disabled),
-  );
-
-  List<TelephoneNumberSetting> _localSettings = List.generate(
-    10,
-    (_) => TelephoneNumberSetting(number: "", type: AlertType.disabled),
-  );
-
-  List<TelephoneNumberSetting> get settings => _localSettings;
-
-  TelephoneSettingsEvent _event = TelephoneSettingsEvent.none;
-  TelephoneSettingsEvent get event => _event;
-
-  // True only after a complete 018 read. Saving writes all 10 slots, so
-  // saving the blank defaults after a failed read would wipe the panel.
-  bool _hasLoadedFromPanel = false;
-  bool get hasLoadedFromPanel => _hasLoadedFromPanel;
-
-  String _lastUpdateMessage = "";
-  String get lastUpdateMessage => _lastUpdateMessage;
-
-  TelephoneNoSettingsViewModel({
-    required this.panelData,
-    required SocketRepository socketRepository,
-  }) : _socketRepository = socketRepository {
-    // RUN THIS ONCE WHEN panelData IS AVAILABLE
-    _initializePanelConnection();
-
-    // Fetch initial telephone numbers
-    fetchTelephoneNumbers();
+  TelephoneSettingsState copyWith({
+    bool? isLoading,
+    bool? isUpdating,
+    List<TelephoneNumberSetting>? settings,
+    TelephoneSettingsEvent? event,
+    int? eventSeq,
+    bool? hasLoadedFromPanel,
+    String? lastUpdateMessage,
+  }) {
+    return TelephoneSettingsState(
+      isLoading: isLoading ?? this.isLoading,
+      isUpdating: isUpdating ?? this.isUpdating,
+      settings: settings ?? this.settings,
+      event: event ?? this.event,
+      eventSeq: eventSeq ?? this.eventSeq,
+      hasLoadedFromPanel: hasLoadedFromPanel ?? this.hasLoadedFromPanel,
+      lastUpdateMessage: lastUpdateMessage ?? this.lastUpdateMessage,
+    );
   }
+}
 
-  // The panel read can finish after the user has left the screen; notifying
-  // a disposed ChangeNotifier throws. Same guard as the SR1/Main view models.
+class TelephoneSettingsNotifier extends Notifier<TelephoneSettingsState> {
+  TelephoneSettingsNotifier(this.panelData);
+
+  final PanelData panelData;
+  final log = Logger();
+
+  List<TelephoneNumberSetting> _fetchedSettings = _emptySettings();
   bool _isDisposed = false;
 
-  @override
-  void notifyListeners() {
-    if (!_isDisposed) super.notifyListeners();
-  }
+  SocketRepository get _socketRepository => ref.read(socketRepoProvider);
+
+  static List<TelephoneNumberSetting> _emptySettings() => List.generate(
+    10,
+    (_) => TelephoneNumberSetting(number: "", type: AlertType.disabled),
+  );
 
   @override
-  void dispose() {
-    _isDisposed = true;
-    super.dispose();
+  TelephoneSettingsState build() {
+    _isDisposed = false;
+    _fetchedSettings = _emptySettings();
+    ref.onDispose(() => _isDisposed = true);
+    _initializePanelConnection();
+    unawaited(Future.microtask(fetchTelephoneNumbers));
+    return TelephoneSettingsState(
+      isLoading: true,
+      settings: _emptySettings(),
+    );
   }
+
+  bool get _isAlive => !_isDisposed && ref.mounted;
 
   void _initializePanelConnection() {
     final app = Application();
@@ -127,13 +145,23 @@ class TelephoneNoSettingsViewModel extends ChangeNotifier {
     app.mStaticPortNumber = int.tryParse(panelData.staticPort);
   }
 
-  void _setEvent(TelephoneSettingsEvent event) {
-    _event = event;
-    notifyListeners();
+  void _setEvent(
+    TelephoneSettingsEvent event, {
+    String? lastUpdateMessage,
+    List<TelephoneNumberSetting>? settings,
+  }) {
+    if (!_isAlive) return;
+    state = state.copyWith(
+      event: event,
+      eventSeq: state.eventSeq + 1,
+      lastUpdateMessage: lastUpdateMessage,
+      settings: settings,
+    );
   }
 
   void resetEvent() {
-    _event = TelephoneSettingsEvent.none;
+    if (!_isAlive) return;
+    state = state.copyWith(event: TelephoneSettingsEvent.none);
   }
 
   List<TelephoneNumberSetting> _deepCopySettings(
@@ -145,23 +173,29 @@ class TelephoneNoSettingsViewModel extends ChangeNotifier {
   }
 
   Future<void> fetchTelephoneNumbers() async {
-    _isLoading = true;
-    notifyListeners();
+    if (!_isAlive) return;
+    if (!state.isLoading) {
+      state = state.copyWith(isLoading: true);
+    }
 
     try {
       final response = await _socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: true, args: ["018"]),
         isPriority: true,
       );
+      if (!_isAlive) return;
       if (!_parseReadResponse(response)) {
         _setEvent(TelephoneSettingsEvent.showFetchFailedToast);
       }
     } catch (e) {
       log.e("Failed to fetch telephone numbers: $e");
-      _setEvent(TelephoneSettingsEvent.showFetchFailedToast);
+      if (_isAlive) {
+        _setEvent(TelephoneSettingsEvent.showFetchFailedToast);
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (_isAlive) {
+        state = state.copyWith(isLoading: false);
+      }
     }
   }
 
@@ -179,7 +213,7 @@ class TelephoneNoSettingsViewModel extends ChangeNotifier {
       return false;
     }
 
-    List<TelephoneNumberSetting> newSettings = [];
+    final List<TelephoneNumberSetting> newSettings = [];
     for (int i = 0; i < 10; i++) {
       final number = parts[i * 2];
       final typeValue = int.tryParse(parts[i * 2 + 1]) ?? 0;
@@ -193,84 +227,98 @@ class TelephoneNoSettingsViewModel extends ChangeNotifier {
     }
 
     _fetchedSettings = _deepCopySettings(newSettings);
-    _localSettings = _deepCopySettings(newSettings);
-    _hasLoadedFromPanel = true;
+    state = state.copyWith(
+      settings: _deepCopySettings(newSettings),
+      hasLoadedFromPanel: true,
+    );
 
     log.i("Telephone settings loaded successfully.");
     return true;
   }
 
   void updateLocalSetting(int index, {String? number, AlertType? type}) {
-    if (index < 0 || index >= _localSettings.length) return;
+    if (!_isAlive) return;
+    if (index < 0 || index >= state.settings.length) return;
 
-    _localSettings[index] = _localSettings[index].copyWith(
-      number: number,
-      type: type,
-    );
-    notifyListeners();
+    final next = List<TelephoneNumberSetting>.from(state.settings);
+    next[index] = next[index].copyWith(number: number, type: type);
+    state = state.copyWith(settings: next);
   }
 
   void cancelChanges() {
-    _localSettings = _deepCopySettings(_fetchedSettings);
-    _setEvent(TelephoneSettingsEvent.settingsReverted);
+    if (!_isAlive) return;
+    _setEvent(
+      TelephoneSettingsEvent.settingsReverted,
+      settings: _deepCopySettings(_fetchedSettings),
+    );
   }
 
-  // -------------------------------------------------------------------
-  //  NEW FALLBACK HANDLER
-  // -------------------------------------------------------------------
   void _handleNoImplementation() {
     log.w("No action executed. Operation not implemented or unavailable.");
-    _lastUpdateMessage = "Cannot complete this operation right now.";
-    _setEvent(TelephoneSettingsEvent.showUpdateFailedToast);
+    _setEvent(
+      TelephoneSettingsEvent.showUpdateFailedToast,
+      lastUpdateMessage: "Cannot complete this operation right now.",
+    );
   }
 
   Future<void> submitAllChanges() async {
-    if (_isUpdating) {
+    if (!_isAlive) return;
+    if (state.isUpdating) {
       log.w("Update already in progress.");
       return;
     }
-    if (!_hasLoadedFromPanel) {
+    if (!state.hasLoadedFromPanel) {
       log.w("Refusing to save: numbers were never read from the panel.");
-      _lastUpdateMessage =
-          "Could not read the panel's numbers. Refresh before saving.";
-      _setEvent(TelephoneSettingsEvent.showUpdateFailedToast);
+      _setEvent(
+        TelephoneSettingsEvent.showUpdateFailedToast,
+        lastUpdateMessage:
+            "Could not read the panel's numbers. Refresh before saving.",
+      );
       return;
     }
 
-    _isUpdating = true;
-    notifyListeners();
+    state = state.copyWith(isUpdating: true);
 
     // Prepare packet
-    List<String> packetArgs = ["018"];
-    for (var setting in _localSettings) {
+    final List<String> packetArgs = ["018"];
+    for (final setting in state.settings) {
       packetArgs.add(setting.number.isEmpty ? "DISABLED" : setting.number);
       packetArgs.add(setting.type.value.toString());
     }
 
     try {
-      // Attempt to send packet
       final writeResponse = await _socketRepository.sendPacketSR1(
         Packets.getPacket(isReadPacket: false, args: packetArgs),
         isPriority: true,
       );
+      if (!_isAlive) return;
 
       if (writeResponse == "S*018#0*E") {
         log.i("Update successful, reloading data.");
 
         await fetchTelephoneNumbers();
+        if (!_isAlive) return;
 
-        _lastUpdateMessage = "Telephone settings updated successfully.";
-        _setEvent(TelephoneSettingsEvent.showUpdateSuccessToast);
+        _setEvent(
+          TelephoneSettingsEvent.showUpdateSuccessToast,
+          lastUpdateMessage: "Telephone settings updated successfully.",
+        );
       } else {
         log.w("Unexpected write response: $writeResponse");
-        _handleNoImplementation(); // fallback
+        _handleNoImplementation();
       }
     } catch (e) {
       log.e("Failed to send update packet: $e");
-      _handleNoImplementation(); // fallback
+      if (_isAlive) _handleNoImplementation();
     } finally {
-      _isUpdating = false;
-      notifyListeners();
+      if (_isAlive) {
+        state = state.copyWith(isUpdating: false);
+      }
     }
   }
 }
+
+final telephoneSettingsProvider = NotifierProvider.autoDispose
+    .family<TelephoneSettingsNotifier, TelephoneSettingsState, PanelData>(
+      TelephoneSettingsNotifier.new,
+    );

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -131,10 +129,8 @@ class _DeleteVendorDialogState extends ConsumerState<_DeleteVendorDialog> {
   String? _errorMessage;
 
   Future<void> _handlingDelete() async {
-    final panelCubit = context.read<PanelCubit>();
     await Future.delayed(const Duration(seconds: 1));
     await ref.read(authProvider.notifier).logout();
-    panelCubit.resetState();
     ref.read(panelsProvider.notifier).reset();
     await ref.read(vendorProvider.notifier).clear();
     if (!mounted) return;

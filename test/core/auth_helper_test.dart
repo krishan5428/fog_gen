@@ -1,8 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/user_data.dart';
 import 'package:fog_gen_new/core/data/pojo/vendor_data.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,10 +55,10 @@ void main() {
       VendorData.fromJson({'user_id': '17', 'vendor_name': 'V'}),
     );
     for (final k in [
-      PanelCubit.CACHED_PANELS_KEY,
-      PanelCubit.PENDING_ADDS_KEY,
-      PanelCubit.PENDING_UPDATES_KEY,
-      PanelCubit.PENDING_DELETES_KEY,
+      PanelsNotifier.CACHED_PANELS_KEY,
+      PanelsNotifier.PENDING_ADDS_KEY,
+      PanelsNotifier.PENDING_UPDATES_KEY,
+      PanelsNotifier.PENDING_DELETES_KEY,
       'logs_cache_12',
     ]) {
       await SharedPreferenceHelper.setString(k, '[{"pnl_id":12}]');
@@ -74,10 +74,10 @@ void main() {
     expect(prefs.getString('user_pass'), isNull);
     expect(await SharedPreferenceHelper.getVendorData(), isNull);
     for (final k in [
-      PanelCubit.CACHED_PANELS_KEY,
-      PanelCubit.PENDING_ADDS_KEY,
-      PanelCubit.PENDING_UPDATES_KEY,
-      PanelCubit.PENDING_DELETES_KEY,
+      PanelsNotifier.CACHED_PANELS_KEY,
+      PanelsNotifier.PENDING_ADDS_KEY,
+      PanelsNotifier.PENDING_UPDATES_KEY,
+      PanelsNotifier.PENDING_DELETES_KEY,
       'logs_cache_12',
     ]) {
       expect(await SharedPreferenceHelper.getString(k), isNull, reason: k);

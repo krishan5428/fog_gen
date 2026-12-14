@@ -1,32 +1,65 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
+
 import '../../../core/data/pojo/panel_data.dart';
-import '../../../core/responses/socket_repository.dart';
 import '../../../core/utils/application_class.dart';
 import '../../../core/utils/packets.dart';
 import '../../../utils/auth_helper.dart';
 import '../../../utils/snackbar_helper.dart';
-import '../../cubit/panel/panel_cubit.dart';
 import '../../dialog/confirmation_dialog.dart';
 import '../../dialog/progress.dart';
 import '../../dialog/progress_with_message.dart';
 
-class PanelDetailsViewModel extends ChangeNotifier {
-  PanelData panelData;
-  String? deviceType;
+@immutable
+class PanelDetailsState {
+  const PanelDetailsState({
+    required this.panelData,
+    this.deviceType,
+  });
 
-  PanelDetailsViewModel({required this.panelData}) {
-    _loadDeviceType();
+  final PanelData panelData;
+  final String? deviceType;
+
+  PanelDetailsState copyWith({
+    PanelData? panelData,
+    String? deviceType,
+  }) {
+    return PanelDetailsState(
+      panelData: panelData ?? this.panelData,
+      deviceType: deviceType ?? this.deviceType,
+    );
+  }
+}
+
+class PanelDetailsNotifier extends Notifier<PanelDetailsState> {
+  PanelDetailsNotifier(this.initialPanelData);
+
+  final PanelData initialPanelData;
+  bool _disposed = false;
+
+  @override
+  PanelDetailsState build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    unawaited(Future.microtask(_loadDeviceType));
+    return PanelDetailsState(panelData: initialPanelData);
   }
 
+  bool get _isAlive => !_disposed && ref.mounted;
+
   Future<void> _loadDeviceType() async {
-    deviceType = await SharedPreferenceHelper.getDeviceType();
-    notifyListeners();
+    final loadedType = await SharedPreferenceHelper.getDeviceType();
+    if (!_isAlive) return;
+    state = state.copyWith(deviceType: loadedType);
   }
 
   void updatePanelData(PanelData newData) {
-    panelData = newData;
-    notifyListeners();
+    if (!_isAlive) return;
+    state = state.copyWith(panelData: newData);
   }
 
   // -- Main Action --
@@ -56,7 +89,7 @@ class PanelDetailsViewModel extends ChangeNotifier {
   Future<void> _executeDeletionLogic(BuildContext context) async {
     bool ipSuccess = false;
     bool? smsSuccess = false;
-    final panel = panelData;
+    final panel = state.panelData;
 
     // --- CASE 1: IP PANEL ---
     if (panel.isIpGsmPanel) {
@@ -71,7 +104,7 @@ class PanelDetailsViewModel extends ChangeNotifier {
         ..mStaticPortNumber = int.tryParse(panel.staticPort);
 
       try {
-        final socketRepo = SocketRepository();
+        final socketRepo = ref.read(socketRepoProvider);
         final response = await socketRepo.sendPacketSR1(
           Packets.getPacket(isReadPacket: false, args: ["012", "2"]),
         );
@@ -152,25 +185,26 @@ class PanelDetailsViewModel extends ChangeNotifier {
     }
 
     if (shouldDeleteFromApp && context.mounted) {
-      // This Cubit call handles the offline logic (Delete local -> Sync later)
-      context.read<PanelCubit>().deletePanel(
+      await ref.read(panelsProvider.notifier).deletePanel(
         userId: panel.usrId,
         panelId: panel.pnlId,
+        flow: PanelActionFlow.deletePanel,
       );
     }
   }
 
   Future<bool?> _performDeleteActionWithDialog(BuildContext context) async {
+    final panel = state.panelData;
     final messages = _buildDeletionMessages(
-      panelData.panelName,
-      panelData.adminCode,
+      panel.panelName,
+      panel.adminCode,
     );
 
     if (messages == null) {
       if (context.mounted) {
         SnackBarHelper.showSnackBar(
           context,
-          "SMS Configuration not found for panel type: ${panelData.panelName}",
+          "SMS Configuration not found for panel type: ${panel.panelName}",
         );
       }
       return false;
@@ -179,7 +213,7 @@ class PanelDetailsViewModel extends ChangeNotifier {
     final result = await ProgressDialogWithMessage.show(
       context,
       messages: messages,
-      panelSimNumber: panelData.panelSimNumber,
+      panelSimNumber: panel.panelSimNumber,
     );
 
     return result;
@@ -192,3 +226,8 @@ class PanelDetailsViewModel extends ChangeNotifier {
     ];
   }
 }
+
+final panelDetailsProvider = NotifierProvider.autoDispose
+    .family<PanelDetailsNotifier, PanelDetailsState, PanelData>(
+      PanelDetailsNotifier.new,
+    );

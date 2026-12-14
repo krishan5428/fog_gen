@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_commands.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_service.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 
 /// Result of pushing a new admin number to a 4GCOM panel.
 class AdminWriteResult {
@@ -240,7 +240,7 @@ class AdminNumberSync {
   /// (offline-first: queued and retried if the network is down) and
   /// updates the cached panel list. No-op if the server already has it.
   static void syncToServer({
-    required PanelCubit panelCubit,
+    required PanelsNotifier panelsNotifier,
     required PanelData panel,
     required String adminNumber,
   }) {
@@ -252,7 +252,7 @@ class AdminNumberSync {
       "(pnl ${panel.pnlId})",
     );
     _lastSyncedToServer[panel.pnlId] = adminNumber;
-    panelCubit.updatePanelDataList(
+    panelsNotifier.updatePanelDataList(
       userId: panel.usrId,
       panelId: panel.pnlId,
       keys: const ['admin_mobile_number'],

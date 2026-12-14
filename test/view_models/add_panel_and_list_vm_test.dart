@@ -1,16 +1,14 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/repo/panel_repo.dart';
+import 'package:fog_gen_new/core/responses/panel_response.dart';
 import 'package:fog_gen_new/core/utils/application_class.dart';
-import 'package:fog_gen_new/presentation/cubit/mappings/panel_sim_number_cubit.dart';
-import 'package:fog_gen_new/presentation/cubit/mappings/site_cubit.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/presentation/screens/add_panel/add_panel_view_model.dart';
-import 'package:fog_gen_new/presentation/screens/panel_list/panel_list_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 AddPanelViewModel filled({
@@ -50,7 +48,15 @@ Future<ServerSocket> sr1(String reply) async {
   return s;
 }
 
-class NoServer extends Fake implements PanelRepo {}
+class _ListServer extends Fake implements PanelRepo {
+  _ListServer(this.panels);
+  final List<PanelData> panels;
+
+  @override
+  Future<PanelResponse> getPanels(String userId) async {
+    return PanelResponse(status: true, panelsData: panels, msg: '');
+  }
+}
 
 void main() {
   group('AddPanelViewModel.validateForm', () {
@@ -130,7 +136,7 @@ void main() {
     });
   });
 
-  group('PanelListViewModel', () {
+  group('PanelsNotifier filtering & mappings', () {
     PanelData p(String site, String type, String sim) => PanelData.fromJson({
       'pnl_id': site.hashCode,
       'site_name': site,
@@ -138,47 +144,30 @@ void main() {
       'panel_sim_number': sim,
     });
 
-    testWidgets('success fills the list, filter by type, feeds the mapping '
-        'cubits with sorted unique site names and SIMs', (tester) async {
-      final sites = SiteCubit();
-      final sims = PanelSimNumberCubit();
-      final vm = PanelListViewModel();
-      late BuildContext ctx;
-      await tester.pumpWidget(
-        MultiBlocProvider(
-          providers: [
-            BlocProvider.value(value: sites),
-            BlocProvider.value(value: sims),
-            BlocProvider(create: (_) => PanelCubit(NoServer())),
-          ],
-          child: Builder(
-            builder: (c) {
-              ctx = c;
-              return const SizedBox();
-            },
+    test('loads panels, filters by type/site, and derives sorted unique sites and SIMs', () async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer(
+        overrides: [
+          panelRepoProvider.overrideWithValue(
+            _ListServer([
+              p('B', 'FOGGER PANEL', '2'),
+              p('A', '4GCOM', '1'),
+              p(' ', 'FOGGER PANEL', ''),
+              p('B', 'fogger panel', '2'),
+            ]),
           ),
-        ),
+        ],
       );
+      addTearDown(container.dispose);
 
-      vm.handleSuccess(ctx, [
-        p('B', 'FOGGER PANEL', '2'),
-        p('A', '4GCOM', '1'),
-        p(' ', 'FOGGER PANEL', ''),
-        p('B', 'fogger panel', '2'),
-      ]);
-      expect(vm.filteredPanelList, hasLength(4));
-      expect(sites.state, ['A', 'B']);
-      expect(sims.state, ['1', '2']);
+      await container.read(panelsProvider.notifier).getPanels(userId: '3');
+      final state = container.read(panelsProvider);
 
-      vm.setFilter('FOGGER PANEL');
-      expect(vm.filteredPanelList, hasLength(3));
-      vm.setFilter('ALL');
-      expect(vm.filteredPanelList, hasLength(4));
-
-      vm.handleFailure();
-      expect(vm.loadFailed, isTrue);
-      vm.handleLoading();
-      expect(vm.loadFailed, isFalse);
+      expect(state.filtered(null), hasLength(4));
+      expect(state.siteNames, ['A', 'B']);
+      expect(state.panelSimNumbers, ['1', '2']);
+      expect(state.filtered(null, typeFilter: 'FOGGER PANEL'), hasLength(3));
+      expect(state.filtered('B'), hasLength(2));
     });
   });
 }

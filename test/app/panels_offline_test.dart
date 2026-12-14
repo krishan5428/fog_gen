@@ -1,14 +1,17 @@
 // ignore_for_file: non_constant_identifier_names
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/repo/panel_repo.dart';
 import 'package:fog_gen_new/core/responses/add_panel_response.dart';
 import 'package:fog_gen_new/core/responses/delete_panel_response.dart';
 import 'package:fog_gen_new/core/responses/panel_response.dart';
 import 'package:fog_gen_new/core/responses/update_panel_response.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 PanelData panel(int id, {String site = 'S'}) =>
@@ -102,7 +105,7 @@ class FakeServer extends Fake implements PanelRepo {
   }
 }
 
-void addFog(PanelCubit c, String site) => c.addPanel(
+Future<void> addFog(PanelsNotifier n, String site) => n.addPanel(
   userId: '3',
   panelType: 'FOGGER PANEL',
   panelName: 'FogShield Pro',
@@ -135,22 +138,7 @@ void addFog(PanelCubit c, String site) => c.addPanel(
   version: 'V1',
 );
 
-Future<T> next<T>(PanelCubit c) => c.stream
-    .firstWhere((s) => s is T)
-    .then((s) => s as T)
-    .timeout(const Duration(seconds: 3));
-
-/// Waits until the list shown contains exactly [sites].
-Future<void> shows(PanelCubit c, List<String> sites) => c.stream
-    .firstWhere(
-      (s) =>
-          s is GetPanelsSuccess &&
-          s.panelsData.map((p) => p.siteName).toList().toString() ==
-              sites.toString(),
-    )
-    .timeout(const Duration(seconds: 3));
-
-/// Waits until the server has seen [n] list fetches (the cubit's own
+/// Waits until the server has seen [n] list fetches (the notifier's own
 /// refresh after an add/delete has then finished its sync attempt).
 Future<void> fetches(FakeServer s, int n) async {
   for (var i = 0; i < 300 && s.calls.where((c) => c == 'get').length < n; i++) {
@@ -166,33 +154,61 @@ Future<List<dynamic>> pending(String key) async {
 
 void main() {
   late FakeServer server;
-  late PanelCubit cubit;
+  late ProviderContainer container;
+  late StreamController<PanelsState> statesCtrl;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     server = FakeServer();
-    cubit = PanelCubit(server);
+    statesCtrl = StreamController<PanelsState>.broadcast();
+    container = ProviderContainer(
+      overrides: [panelRepoProvider.overrideWithValue(server)],
+    );
+    container.listen<PanelsState>(
+      panelsProvider,
+      (_, next) => statesCtrl.add(next),
+      fireImmediately: false,
+    );
   });
-  tearDown(() => cubit.close());
 
-  test('getPanel online: shows server list and caches it', () async {
-    final f = shows(cubit, ['One']);
-    cubit.getPanel(userId: '3');
+  tearDown(() async {
+    container.dispose();
+    await statesCtrl.close();
+  });
+
+  Future<PanelsState> nextEvent(PanelEvent event) => statesCtrl.stream
+      .firstWhere((s) => s.event == event)
+      .timeout(const Duration(seconds: 3));
+
+  Future<void> shows(List<String> sites) => statesCtrl.stream
+      .firstWhere(
+        (s) =>
+            s.event == PanelEvent.loadSuccess &&
+            s.panels.map((p) => p.siteName).toList().toString() ==
+                sites.toString(),
+      )
+      .timeout(const Duration(seconds: 3));
+
+  PanelsNotifier notifier() => container.read(panelsProvider.notifier);
+
+  test('getPanels online: shows server list and caches it', () async {
+    final f = shows(['One']);
+    await notifier().getPanels(userId: '3');
     await f;
     final cached = (await SharedPreferences.getInstance()).getString(
-      PanelCubit.CACHED_PANELS_KEY,
+      PanelsNotifier.CACHED_PANELS_KEY,
     );
     expect(cached, contains('One'));
   });
 
-  test('getPanel offline: shows the cached list', () async {
-    var f = shows(cubit, ['One']);
-    cubit.getPanel(userId: '3');
+  test('getPanels offline: shows the cached list', () async {
+    var f = shows(['One']);
+    await notifier().getPanels(userId: '3');
     await f;
     server.online = false;
     server.panels = [];
-    f = shows(cubit, ['One']);
-    cubit.getPanel(userId: '3');
+    f = shows(['One']);
+    await notifier().getPanels(userId: '3');
     await f;
   });
 
@@ -200,117 +216,123 @@ void main() {
     'add offline → "Saved Offline.", queued, sent on next online refresh',
     () async {
       server.online = false;
-      final ok = next<AddPanelSuccess>(cubit);
-      addFog(cubit, 'Off');
-      expect((await ok).message, 'Saved Offline.');
+      final ok = nextEvent(PanelEvent.addSuccess);
+      unawaited(addFog(notifier(), 'Off'));
+      expect((await ok).eventMessage, 'Saved Offline.');
       await fetches(server, 1);
-      expect(await pending(PanelCubit.PENDING_ADDS_KEY), hasLength(1));
+      expect(await pending(PanelsNotifier.PENDING_ADDS_KEY), hasLength(1));
 
       server.online = true;
-      final f = shows(cubit, ['One', 'Off']);
-      cubit.getPanel(userId: '3');
+      final f = shows(['One', 'Off']);
+      await notifier().getPanels(userId: '3');
       await f;
       // 1 offline add + 1 failed offline sync + 1 successful sync.
       expect(server.calls.where((c) => c == 'add Off'), hasLength(3));
       expect(server.panels.where((p) => p.siteName == 'Off'), hasLength(1));
-      expect(await pending(PanelCubit.PENDING_ADDS_KEY), isEmpty);
+      expect(await pending(PanelsNotifier.PENDING_ADDS_KEY), isEmpty);
     },
   );
 
   test(
     'delete offline → removed from cache, queued, sent when online',
     () async {
-      var f = shows(cubit, ['One']);
-      cubit.getPanel(userId: '3');
+      final f = shows(['One']);
+      await notifier().getPanels(userId: '3');
       await f;
 
       server.online = false;
-      final ok = next<DeletePanelsSuccess>(cubit);
-      cubit.deletePanel(userId: '3', panelId: 1);
-      expect((await ok).msg, 'Deleted Offline');
+      final ok = nextEvent(PanelEvent.deleteSuccess);
+      unawaited(notifier().deletePanel(userId: '3', panelId: 1));
+      expect((await ok).eventMessage, 'Deleted Offline');
       await fetches(server, 2);
-      expect(await pending(PanelCubit.PENDING_DELETES_KEY), [
+      expect(await pending(PanelsNotifier.PENDING_DELETES_KEY), [
         {'id': 1},
       ]);
 
       server.online = true;
-      cubit.getPanel(userId: '3');
+      await notifier().getPanels(userId: '3');
       await fetches(server, 3);
       expect(server.panels, isEmpty);
-      expect(await pending(PanelCubit.PENDING_DELETES_KEY), isEmpty);
+      expect(await pending(PanelsNotifier.PENDING_DELETES_KEY), isEmpty);
     },
   );
 
   test(
     'update offline → local cache changed, queued, sent when online',
     () async {
-      var f = shows(cubit, ['One']);
-      cubit.getPanel(userId: '3');
+      final f = shows(['One']);
+      await notifier().getPanels(userId: '3');
       await f;
 
       server.online = false;
-      final ok = next<UpdatePanelsSuccess>(cubit);
-      cubit.updatePanelData(
-        userId: '3',
-        panelId: 1,
-        key: 'site_name',
-        value: 'Renamed',
+      final ok = nextEvent(PanelEvent.updateSuccess);
+      unawaited(
+        notifier().updatePanelData(
+          userId: '3',
+          panelId: 1,
+          key: 'site_name',
+          value: 'Renamed',
+        ),
       );
       final s = await ok;
-      expect(s.msg, 'Updated Offline');
-      expect(s.panelData.siteName, 'Renamed');
-      expect(await pending(PanelCubit.PENDING_UPDATES_KEY), hasLength(1));
+      expect(s.eventMessage, 'Updated Offline');
+      expect(s.updatedPanel?.siteName, 'Renamed');
+      expect(await pending(PanelsNotifier.PENDING_UPDATES_KEY), hasLength(1));
 
       server.online = true;
-      final synced = cubit.stream.firstWhere((s) => s is GetPanelsSuccess);
-      cubit.getPanel(userId: '3');
+      final synced = nextEvent(PanelEvent.loadSuccess);
+      await notifier().getPanels(userId: '3');
       await synced;
       await Future<void>.delayed(Duration.zero);
       expect(server.calls, contains('update 1 site_name=Renamed'));
-      expect(await pending(PanelCubit.PENDING_UPDATES_KEY), isEmpty);
+      expect(await pending(PanelsNotifier.PENDING_UPDATES_KEY), isEmpty);
     },
   );
 
   test('server saved but returned no data → success, not queued', () async {
-    var f = shows(cubit, ['One']);
-    cubit.getPanel(userId: '3');
+    final f = shows(['One']);
+    await notifier().getPanels(userId: '3');
     await f;
     server.serverUpdatedNoData = true;
-    final ok = next<UpdatePanelsSuccess>(cubit);
-    cubit.updatePanelData(
-      userId: '3',
-      panelId: 1,
-      key: 'site_name',
-      value: 'X',
+    final ok = nextEvent(PanelEvent.updateSuccess);
+    unawaited(
+      notifier().updatePanelData(
+        userId: '3',
+        panelId: 1,
+        key: 'site_name',
+        value: 'X',
+      ),
     );
-    expect((await ok).msg, 'Updated Successfully');
-    expect(await pending(PanelCubit.PENDING_UPDATES_KEY), isEmpty);
+    expect((await ok).eventMessage, 'Updated Successfully');
+    expect(await pending(PanelsNotifier.PENDING_UPDATES_KEY), isEmpty);
   });
 
   test('server rejects an update → failure, not queued offline', () async {
     server.updateReply = UpdatePanelResponse(status: false, msg: 'Denied');
-    final bad = next<UpdatePanelsFailure>(cubit);
-    cubit.updatePanelData(
-      userId: '3',
-      panelId: 1,
-      key: 'site_name',
-      value: 'X',
+    final bad = nextEvent(PanelEvent.updateFailure);
+    unawaited(
+      notifier().updatePanelData(
+        userId: '3',
+        panelId: 1,
+        key: 'site_name',
+        value: 'X',
+      ),
     );
-    expect((await bad).message, 'Denied');
-    expect(await pending(PanelCubit.PENDING_UPDATES_KEY), isEmpty);
+    expect((await bad).eventMessage, 'Denied');
+    expect(await pending(PanelsNotifier.PENDING_UPDATES_KEY), isEmpty);
   });
 
   test('two refreshes at once send a queued offline add only once', () async {
     server.online = false;
-    final ok = next<AddPanelSuccess>(cubit);
-    addFog(cubit, 'Off');
+    final ok = nextEvent(PanelEvent.addSuccess);
+    unawaited(addFog(notifier(), 'Off'));
     await ok;
     await fetches(server, 1);
 
     server.online = true;
     // e.g. the list screen refreshing while a pull-to-refresh runs.
-    cubit.getPanel(userId: '3');
-    cubit.getPanel(userId: '3');
+    unawaited(notifier().getPanels(userId: '3'));
+    unawaited(notifier().getPanels(userId: '3'));
     await fetches(server, 3);
 
     expect(
@@ -318,14 +340,16 @@ void main() {
       hasLength(1),
       reason: 'the queued panel was added to the server twice',
     );
-    expect(await pending(PanelCubit.PENDING_ADDS_KEY), isEmpty);
+    expect(await pending(PanelsNotifier.PENDING_ADDS_KEY), isEmpty);
   });
 
-  test('resetState forgets the list held in memory (logout)', () async {
-    final f = shows(cubit, ['One']);
-    cubit.getPanel(userId: '3');
+  test('reset forgets the list held in memory (logout)', () async {
+    final f = shows(['One']);
+    await notifier().getPanels(userId: '3');
     await f;
-    cubit.resetState();
-    expect(cubit.state, isA<PanelInitial>());
+    notifier().reset();
+    final state = container.read(panelsProvider);
+    expect(state.panels, isEmpty);
+    expect(state.event, PanelEvent.none);
   });
 }

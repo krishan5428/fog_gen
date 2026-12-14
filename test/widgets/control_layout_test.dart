@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/features/mqtt/screens/mqtt_control_screen.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
@@ -10,7 +12,6 @@ import 'package:fog_gen_new/presentation/screens/main/widgets/input_controls_wid
 import 'package:fog_gen_new/presentation/screens/main/widgets/output_controls_widget.dart';
 import 'package:fog_gen_new/presentation/screens/more_settings/more_settings.dart';
 import 'package:fog_gen_new/presentation/widgets/control/control_layout.dart';
-import 'package:provider/provider.dart';
 
 import '../helpers/app_harness.dart';
 
@@ -186,13 +187,15 @@ void main() {
         tester,
       ) async {
         _size(tester, size);
-        final vm = PanelSR1ViewModel(socketRepository: SocketRepository());
-        addTearDown(vm.dispose);
+        final repo = SocketRepository();
+        addTearDown(repo.stopAllActivity);
         await tester.pumpWidget(
           harness(
             Scaffold(
-              body: ChangeNotifierProvider.value(
-                value: vm,
+              body: ProviderScope(
+                overrides: [
+                  currentSr1SocketProvider.overrideWithValue(repo),
+                ],
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: const [
@@ -226,13 +229,15 @@ void main() {
       tester,
     ) async {
       _size(tester, const Size(360, 640));
-      final vm = PanelSR1ViewModel(socketRepository: SocketRepository());
-      addTearDown(vm.dispose);
+      final repo = SocketRepository();
+      addTearDown(repo.stopAllActivity);
       await tester.pumpWidget(
         harness(
           Scaffold(
-            body: ChangeNotifierProvider.value(
-              value: vm,
+            body: ProviderScope(
+              overrides: [
+                currentSr1SocketProvider.overrideWithValue(repo),
+              ],
               child: const InputControlsWidget(),
             ),
           ),
@@ -240,11 +245,15 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
 
-      vm.processReadResponseForTesting('S*008#001001*E');
+      final notifier = ProviderScope.containerOf(
+        tester.element(find.byType(InputControlsWidget)),
+      ).read(panelSR1Provider(repo).notifier);
+
+      notifier.processReadResponseForTesting('S*008#001001*E');
       await tester.pump();
       expect(find.text('FLUID: LOW'), findsOneWidget);
 
-      vm.processReadResponseForTesting('S*008#000001*E');
+      notifier.processReadResponseForTesting('S*008#000001*E');
       await tester.pump();
       expect(find.text('FLUID: NORMAL'), findsOneWidget);
       await _leave(tester);

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 
 import '../panel_sr1/panel_sr1_viewmodel.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
-class InputControlsWidget extends StatelessWidget {
+class InputControlsWidget extends ConsumerWidget {
   const InputControlsWidget({super.key});
 
   void _showConfirmationDialog({
@@ -75,11 +76,12 @@ class InputControlsWidget extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    // Get the view model instance
-    final viewModel = context.watch<PanelSR1ViewModel>();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final socketRepo = ref.watch(currentSr1SocketProvider);
+    final sr1State = ref.watch(panelSR1Provider(socketRepo));
+    final notifier = ref.read(panelSR1Provider(socketRepo).notifier);
 
-    if (viewModel.inputStatuses.length < 4) {
+    if (sr1State.inputStatuses.length < 4) {
       return const SizedBox(
         height: 80,
         child: Center(child: CircularProgressIndicator(color: AppPalette.ink)),
@@ -104,7 +106,7 @@ class InputControlsWidget extends StatelessWidget {
     );
 
     // Input 3 (Index 2): Low Fluid - Shows LOW only when ARM ALERT
-    final bool isLowFluid = viewModel.inputStatuses[2] == "ARM ALERT";
+    final bool isLowFluid = sr1State.inputStatuses[2] == "ARM ALERT";
 
     // The card and "Inputs" title come from ControlSection (UI-2.4). Two
     // items per row, sized from the card's width.
@@ -131,21 +133,21 @@ class InputControlsWidget extends StatelessWidget {
                     content: "Are you sure you want to send a panic pulse?",
                     onConfirm: () {
                       HapticFeedback.lightImpact();
-                      viewModel.sendInputPulseCommand(1);
+                      notifier.sendInputPulseCommand(1);
                     },
                   );
                 },
                 child: const Text("PANIC ALARM"),
               ),
             ),
-            item(_SystemErrorIndicator(viewModel: viewModel)),
+            item(_SystemErrorIndicator(sr1State: sr1State)),
             item(
               _BlinkingStatusIndicator(
                 size: buttonSize,
                 isLowFluid: isLowFluid,
               ),
             ),
-            item(_MainsStatusIndicator(viewModel: viewModel)),
+            item(_MainsStatusIndicator(sr1State: sr1State)),
           ],
         );
       },
@@ -154,12 +156,12 @@ class InputControlsWidget extends StatelessWidget {
 }
 
 class _MainsStatusIndicator extends StatelessWidget {
-  final PanelSR1ViewModel viewModel;
-  const _MainsStatusIndicator({required this.viewModel});
+  final PanelSR1State sr1State;
+  const _MainsStatusIndicator({required this.sr1State});
 
   @override
   Widget build(BuildContext context) {
-    if (viewModel.isPanelStatusLoading || viewModel.isZoneStatusLoading) {
+    if (sr1State.isPanelStatusLoading || sr1State.isZoneStatusLoading) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12.0),
         height: 32.0,
@@ -171,7 +173,7 @@ class _MainsStatusIndicator extends StatelessWidget {
       );
     }
 
-    final bool isMainsOk = viewModel.isMainsOk;
+    final bool isMainsOk = sr1State.isMainsOk;
     final Color color = isMainsOk ? AppPalette.success : AppPalette.danger;
     final String text = isMainsOk ? "ON" : "OFF";
 
@@ -199,8 +201,8 @@ class _MainsStatusIndicator extends StatelessWidget {
 }
 
 class _SystemErrorIndicator extends StatefulWidget {
-  final PanelSR1ViewModel viewModel;
-  const _SystemErrorIndicator({required this.viewModel});
+  final PanelSR1State sr1State;
+  const _SystemErrorIndicator({required this.sr1State});
 
   @override
   State<_SystemErrorIndicator> createState() => _SystemErrorIndicatorState();
@@ -227,10 +229,10 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = widget.viewModel;
+    final sr1State = widget.sr1State;
 
     // 1. Loading State
-    if (viewModel.isPanelStatusLoading || viewModel.isZoneStatusLoading) {
+    if (sr1State.isPanelStatusLoading || sr1State.isZoneStatusLoading) {
       return Container(
         width: 120.0,
         height: 32.0,
@@ -242,7 +244,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
     }
 
     // 2. Determine Active State
-    final bool isActive = viewModel.isSystemErrorDetected;
+    final bool isActive = sr1State.isSystemErrorDetected;
 
     // 3. Handle Animation
     if (isActive) {

@@ -1,30 +1,31 @@
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:toastification/toastification.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/features/mqtt/services/admin_number_sync.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
-import '../cubit/panel/panel_cubit.dart';
-import 'package:fog_gen_new/utils/auth_helper.dart';
-import '../cubit/mappings/panel_sim_number_cubit.dart';
-import '../cubit/mappings/site_cubit.dart';
-import '../../core/data/pojo/user_data.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
+import 'package:fog_gen_new/utils/auth_helper.dart';
+import 'package:toastification/toastification.dart';
 
-class MqttPanelDetailsScreen extends StatefulWidget {
+import '../../core/data/pojo/user_data.dart';
+
+class MqttPanelDetailsScreen extends ConsumerStatefulWidget {
   final PanelData panelData;
   const MqttPanelDetailsScreen({super.key, required this.panelData});
 
   @override
-  State<MqttPanelDetailsScreen> createState() => _MqttPanelDetailsScreenState();
+  ConsumerState<MqttPanelDetailsScreen> createState() =>
+      _MqttPanelDetailsScreenState();
 }
 
-class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
+class _MqttPanelDetailsScreenState
+    extends ConsumerState<MqttPanelDetailsScreen> {
   late final TextEditingController siteNameController;
   late final TextEditingController siteAddressController;
   late final TextEditingController imeiController;
@@ -121,6 +122,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
     final simNumber = panelSimController.text.trim();
     final adminSimNumber = adminSimController.text.trim();
     final imei = imeiController.text.trim();
+    final panelsState = ref.read(panelsProvider);
 
     // 1. Site Name Validation
     if (siteName.isEmpty) {
@@ -137,7 +139,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
       );
       return false;
     }
-    final siteNames = context.read<SiteCubit>().state;
+    final siteNames = panelsState.siteNames;
     if (siteName != widget.panelData.siteName && siteNames.contains(siteName)) {
       _showToast(
         message: 'Site name "$siteName" already exists',
@@ -177,7 +179,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
       );
       return false;
     }
-    final panelSimNumbers = context.read<PanelSimNumberCubit>().state;
+    final panelSimNumbers = panelsState.panelSimNumbers;
     final formattedSim = simNumber.length == 13 && simNumber.startsWith('+91')
         ? simNumber.substring(3)
         : simNumber;
@@ -295,7 +297,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
 
     ProgressDialog.show(context);
 
-    context.read<PanelCubit>().updatePanelDataList(
+    ref.read(panelsProvider.notifier).updatePanelDataList(
       userId: widget.panelData.usrId,
       panelId: widget.panelData.pnlId,
       keys: const [
@@ -353,7 +355,7 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
     }
 
     ProgressDialog.show(context);
-    context.read<PanelCubit>().deletePanel(
+    ref.read(panelsProvider.notifier).deletePanel(
       userId: loggedInUserId.toString(),
       panelId: widget.panelData.pnlId,
     );
@@ -363,254 +365,246 @@ class _MqttPanelDetailsScreenState extends State<MqttPanelDetailsScreen> {
   Widget build(BuildContext context) {
     final isGuest = widget.panelData.shareStatus.toLowerCase() == 'accepted';
 
-    return BlocListener<PanelCubit, PanelState>(
-      listener: (context, state) async {
-        if (state is UpdatePanelsSuccess) {
-          ProgressDialog.dismiss(context);
-          final updatedPanel = _buildUpdatedPanel();
-          _showToast(
-            message: "Device updated successfully",
-            type: ToastificationType.success,
-          );
-          Navigator.pop(context, updatedPanel);
-        } else if (state is UpdatePanelsFailure) {
-          ProgressDialog.dismiss(context);
-          _showToast(
-            message: "Failed to update device",
-            type: ToastificationType.error,
-          );
-        } else if (state is DeletePanelsSuccess) {
-          ProgressDialog.dismiss(context);
-          await showInfoDialog(
-            context: context,
-            message: "The Device has been reset.",
-          );
-          // Back to Home, which reloads the list itself (PanelCubit fetches
-          // again after a delete).
-          if (context.mounted) Navigator.of(context).pop(true);
-        } else if (state is DeletePanelsFailure) {
-          ProgressDialog.dismiss(context);
-          _showToast(
-            message: 'Delete Device failed: ${state.message}',
-            type: ToastificationType.error,
-          );
-        }
-      },
-      child: Scaffold(
-        appBar: CustomAppBar(
-          pageName: 'Device Details',
-          isFilter: false,
-          isDash: false,
-          onBack: () {
-            Navigator.pop(context);
-          },
-        ),
-        backgroundColor: AppPalette.page,
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header description block
-              Text(
-                "Update Device Details",
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w900,
-                  color: AppPalette.ink,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "Modify the connection details below.",
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppPalette.muted,
-                ),
-              ),
-              const SizedBox(height: 20),
+    ref.listen<PanelsState>(panelsProvider, (prev, next) async {
+      if (next.eventSeq == prev?.eventSeq) return;
+      if (next.event == PanelEvent.updateSuccess) {
+        ProgressDialog.dismiss(context);
+        final updatedPanel = _buildUpdatedPanel();
+        _showToast(
+          message: "Device updated successfully",
+          type: ToastificationType.success,
+        );
+        Navigator.pop(context, updatedPanel);
+      } else if (next.event == PanelEvent.updateFailure) {
+        ProgressDialog.dismiss(context);
+        _showToast(
+          message: "Failed to update device",
+          type: ToastificationType.error,
+        );
+      } else if (next.event == PanelEvent.deleteSuccess) {
+        ProgressDialog.dismiss(context);
+        await showInfoDialog(
+          context: context,
+          message: "The Device has been reset.",
+        );
+        // Back to Home, which reloads the list itself.
+        if (mounted) Navigator.of(context).pop(true);
+      } else if (next.event == PanelEvent.deleteFailure) {
+        ProgressDialog.dismiss(context);
+        _showToast(
+          message: 'Delete Device failed: ${next.eventMessage}',
+          type: ToastificationType.error,
+        );
+      }
+    });
 
-              // Category dropdown representation
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: AppPalette.surfaceMuted,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppPalette.border, width: 1.2),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      widget.panelData.panelName.toUpperCase(),
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w900,
-                        color: AppPalette.muted,
-                      ),
+    return Scaffold(
+      appBar: CustomAppBar(
+        pageName: 'Device Details',
+        isFilter: false,
+        isDash: false,
+        onBack: () {
+          Navigator.pop(context);
+        },
+      ),
+      backgroundColor: AppPalette.page,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header description block
+            Text(
+              "Update Device Details",
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 18.sp,
+                fontWeight: FontWeight.w900,
+                color: AppPalette.ink,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "Modify the connection details below.",
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w500,
+                color: AppPalette.muted,
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // Category dropdown representation
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppPalette.surfaceMuted,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppPalette.border, width: 1.2),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.panelData.panelName.toUpperCase(),
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w900,
+                      color: AppPalette.muted,
                     ),
-                    Icon(
-                      Icons.lock_outline,
-                      color: AppPalette.borderStrong,
-                      size: 16,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // IDENTIFICATION Section
-              Text(
-                "IDENTIFICATION",
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w800,
-                  color: AppPalette.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Device ID Field (Read-only)
-              if (widget.panelData.pnlAccNo.trim().isNotEmpty) ...[
-                _buildTextField(
-                  label: "Device ID",
-                  controller: TextEditingController(
-                    text: widget.panelData.pnlAccNo,
                   ),
-                  icon: Icons.fingerprint,
-                  readOnly: true,
+                  Icon(
+                    Icons.lock_outline,
+                    color: AppPalette.borderStrong,
+                    size: 16,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // IDENTIFICATION Section
+            Text(
+              "IDENTIFICATION",
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w800,
+                color: AppPalette.muted,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Device ID Field (Read-only)
+            if (widget.panelData.pnlAccNo.trim().isNotEmpty) ...[
+              _buildTextField(
+                label: "Device ID",
+                controller: TextEditingController(
+                  text: widget.panelData.pnlAccNo,
                 ),
-                const SizedBox(height: 16),
-              ],
-
-              // Site Name Field
-              _buildTextField(
-                label: "Site Name",
-                controller: siteNameController,
-                icon: Icons.location_on_outlined,
-                maxLength: 15,
-                readOnly: isGuest,
-              ),
-              const SizedBox(height: 16),
-
-              // Site Address Field
-              _buildTextField(
-                label: "Site Address",
-                controller: siteAddressController,
-                icon: Icons.business_outlined,
-                maxLength: 40,
-                readOnly: isGuest,
-              ),
-              const SizedBox(height: 24),
-
-              // DEVICE CONFIGURATION Section
-              Text(
-                "DEVICE CONFIGURATION",
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w800,
-                  color: AppPalette.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // IMEI Number Field
-              _buildTextField(
-                label: "IMEI number",
-                controller: imeiController,
-                icon: Icons.tag,
+                icon: Icons.fingerprint,
                 readOnly: true,
               ),
               const SizedBox(height: 16),
+            ],
 
-              // Device SIM Number Field
-              _buildTextField(
-                label: "Device SIM Number",
-                controller: panelSimController,
-                icon: Icons.sim_card_outlined,
-                keyboardType: TextInputType.phone,
-                maxLength: 13,
-                readOnly: isGuest,
+            // Site Name Field
+            _buildTextField(
+              label: "Site Name",
+              controller: siteNameController,
+              icon: Icons.location_on_outlined,
+              maxLength: 15,
+              readOnly: isGuest,
+            ),
+            const SizedBox(height: 16),
+
+            // Site Address Field
+            _buildTextField(
+              label: "Site Address",
+              controller: siteAddressController,
+              icon: Icons.business_outlined,
+              maxLength: 40,
+              readOnly: isGuest,
+            ),
+            const SizedBox(height: 24),
+
+            // DEVICE CONFIGURATION Section
+            Text(
+              "DEVICE CONFIGURATION",
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w800,
+                color: AppPalette.muted,
+                letterSpacing: 0.5,
               ),
-              const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 12),
 
-              _buildTextField(
-                label: "Admin SIM Number",
-                controller: adminSimController,
-                icon: Icons.sim_card_outlined,
-                keyboardType: TextInputType.phone,
-                maxLength: 10,
-                readOnly: isGuest,
+            // IMEI Number Field
+            _buildTextField(
+              label: "IMEI number",
+              controller: imeiController,
+              icon: Icons.tag,
+              readOnly: true,
+            ),
+            const SizedBox(height: 16),
+
+            // Device SIM Number Field
+            _buildTextField(
+              label: "Device SIM Number",
+              controller: panelSimController,
+              icon: Icons.sim_card_outlined,
+              keyboardType: TextInputType.phone,
+              maxLength: 13,
+              readOnly: isGuest,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              label: "Admin SIM Number",
+              controller: adminSimController,
+              icon: Icons.sim_card_outlined,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+              readOnly: isGuest,
+            ),
+            const SizedBox(height: 28),
+
+            // Actions Block
+            if (!isGuest) ...[
+              AppButton.primary(
+                label: 'UPDATE DEVICE',
+                onPressed: _savePanel,
               ),
-              // const SizedBox(height: 24),
-
-              // Warranty Details Card
-              // _buildWarrantyCard(),
-              const SizedBox(height: 28),
-
-              // Actions Block
-              if (!isGuest) ...[
-                AppButton.primary(
-                  label: 'UPDATE DEVICE',
-                  onPressed: _savePanel,
-                ),
-                const SizedBox(height: 12),
-              ],
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: UserData.isFactoryWorkerRole(_userRole)
+              const SizedBox(height: 12),
+            ],
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: UserData.isFactoryWorkerRole(_userRole)
+                      ? AppPalette.ink
+                      : AppPalette.danger,
+                  elevation: 0,
+                  side: BorderSide(
+                    color: UserData.isFactoryWorkerRole(_userRole)
                         ? AppPalette.ink
                         : AppPalette.danger,
-                    elevation: 0,
-                    side: BorderSide(
-                      color: UserData.isFactoryWorkerRole(_userRole)
-                          ? AppPalette.ink
-                          : AppPalette.danger,
-                      width: 1.0,
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    width: 1.0,
                   ),
-                  onPressed: _deletePanel,
-                  icon: Icon(
-                    UserData.isFactoryWorkerRole(_userRole)
-                        ? Icons.send
-                        : Icons.delete,
-                    size: 18,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  label: Text(
-                    UserData.isFactoryWorkerRole(_userRole)
-                        ? "RELEASE TO MARKET"
-                        : "DELETE DEVICE",
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.sp,
-                      letterSpacing: 0.5,
-                    ),
+                ),
+                onPressed: _deletePanel,
+                icon: Icon(
+                  UserData.isFactoryWorkerRole(_userRole)
+                      ? Icons.send
+                      : Icons.delete,
+                  size: 18,
+                ),
+                label: Text(
+                  UserData.isFactoryWorkerRole(_userRole)
+                      ? "RELEASE TO MARKET"
+                      : "DELETE DEVICE",
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.sp,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-            ],
-          ),
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
       ),
     );

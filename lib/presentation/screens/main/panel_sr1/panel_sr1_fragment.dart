@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_switch/flutter_switch.dart';
-import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_viewmodel.dart';
-import 'package:provider/provider.dart';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_switch/flutter_switch.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_viewmodel.dart';
 
 class LayoutConfig {
   static const double spaceBetweenTimerAndDivider = 8.0;
@@ -14,52 +15,9 @@ class LayoutConfig {
   static const double actionButtonWidth = 180.0;
 }
 
-class PanelSR1Fragment extends StatelessWidget {
+class PanelSR1Fragment extends ConsumerWidget {
   final bool isUserEvent;
   const PanelSR1Fragment({super.key, this.isUserEvent = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return _PanelSR1View(isUserEvent: isUserEvent);
-  }
-}
-
-class _PanelSR1View extends StatefulWidget {
-  final bool isUserEvent;
-  const _PanelSR1View({required this.isUserEvent});
-
-  @override
-  State<_PanelSR1View> createState() => _PanelSR1ViewState();
-}
-
-class _PanelSR1ViewState extends State<_PanelSR1View> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<PanelSR1ViewModel>(
-        context,
-        listen: false,
-      ).addListener(_handleViewModelEvents);
-    });
-  }
-
-  @override
-  void dispose() {
-    try {
-      Provider.of<PanelSR1ViewModel>(
-        context,
-        listen: false,
-      ).removeListener(_handleViewModelEvents);
-    } catch (e) {
-      // ViewModelProvider not found, likely already disposed.
-    }
-    super.dispose();
-  }
-
-  void _handleViewModelEvents() {
-    if (!mounted) return;
-  }
 
   void _showConfirmationDialog({
     required BuildContext context,
@@ -128,9 +86,11 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final viewModel = context.watch<PanelSR1ViewModel>();
-    final signalData = _getSignalData(viewModel.signalStrengthLevel);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final socketRepo = ref.watch(currentSr1SocketProvider);
+    final sr1State = ref.watch(panelSR1Provider(socketRepo));
+    final notifier = ref.read(panelSR1Provider(socketRepo).notifier);
+    final signalData = _getSignalData(sr1State.signalStrengthLevel);
 
     // The card and "Status" title come from ControlSection (UI-2.4).
     return Column(
@@ -139,7 +99,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildHeader(viewModel),
+            _buildHeader(context, sr1State, notifier),
             const Divider(height: 16, thickness: 0.5),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -180,28 +140,6 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                   color: AppPalette.border,
                 ),
                 const SizedBox(width: LayoutConfig.spaceBetweenTimerAndDivider),
-
-                // Expanded(
-                //   flex: 2,
-                //   child: Column(
-                //     crossAxisAlignment: CrossAxisAlignment.center,
-                //     children: [
-                //       const Padding(
-                //         padding: EdgeInsets.only(bottom: 6.0),
-                //         child: Text(
-                //           'Quick Controls',
-                //           style: TextStyle(
-                //             fontFamily: 'Montserrat',
-                //             fontSize: 15,
-                //             fontWeight: FontWeight.w600,
-                //             color: AppPalette.ink,
-                //           ),
-                //         ),
-                //       ),
-                //       _buildActionButtons(viewModel),
-                //     ],
-                //   ),
-                // ),
                 Expanded(
                   child: Stack(
                     children: [
@@ -214,7 +152,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                             Padding(
                               padding: const EdgeInsets.only(bottom: 15.0),
                               child: Text(
-                                widget.isUserEvent
+                                isUserEvent
                                     ? "User Status"
                                     : "Fog Machine Status",
                                 style: const TextStyle(
@@ -225,15 +163,15 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                                 ),
                               ),
                             ),
-                            widget.isUserEvent
+                            isUserEvent
                                 ? SizedBox(
                                     width: 120.0,
                                     height: 36.0,
                                     child: Text(
-                                      viewModel.userStatus,
+                                      sr1State.userStatus,
                                       style: TextStyle(
                                         fontFamily: 'Montserrat',
-                                        color: viewModel.userStatus == "ARMED"
+                                        color: sr1State.userStatus == "ARMED"
                                             ? AppPalette.success
                                             : AppPalette.danger,
                                         fontWeight: FontWeight.bold,
@@ -244,7 +182,11 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                                 : FittedBox(
                                     // Narrow phones: shrink, don't overflow.
                                     fit: BoxFit.scaleDown,
-                                    child: _buildFoggerStatusToggle(viewModel),
+                                    child: _buildFoggerStatusToggle(
+                                      context,
+                                      sr1State,
+                                      notifier,
+                                    ),
                                   ),
                           ],
                         ),
@@ -260,7 +202,11 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
     );
   }
 
-  Widget _buildHeader(PanelSR1ViewModel viewModel) {
+  Widget _buildHeader(
+    BuildContext context,
+    PanelSR1State sr1State,
+    PanelSR1Notifier notifier,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -268,68 +214,19 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
         Flexible(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: _buildDateTime(viewModel),
+            child: _buildDateTime(context, sr1State, notifier),
           ),
         ),
-        // const SizedBox(width: LayoutConfig.spaceBetweenTimerAndDivider),
-        // Container(
-        //   height: LayoutConfig.headerVerticalDividerHeight,
-        //   width: 1,
-        //   color: AppPalette.border,
-        // ),
-        // Expanded(
-        //   child: Stack(
-        //     children: [
-        //       Padding(
-        //         padding: const EdgeInsets.only(
-        //           left: LayoutConfig.spaceBetweenDividerAndContent,
-        //         ),
-        //         child: Column(
-        //           children: [
-        //             Padding(
-        //               padding: const EdgeInsets.only(bottom: 15.0),
-        //               child: Text(
-        //                 widget.isUserEvent
-        //                     ? "User Status"
-        //                     : "Fog Machine Status",
-        //                 style: const TextStyle(
-        //                   fontFamily: 'Montserrat',
-        //                   fontWeight: FontWeight.w600,
-        //                   fontSize: 13,
-        //                   color: AppPalette.ink,
-        //                 ),
-        //               ),
-        //             ),
-        //             widget.isUserEvent
-        //                 ? SizedBox(
-        //                   width: 120.0,
-        //                   height: 36.0,
-        //                   child: Text(
-        //                     viewModel.userStatus,
-        //                     style: TextStyle(
-        //                       fontFamily: 'Montserrat',
-        //                       color:
-        //                           viewModel.userStatus == "ARMED"
-        //                               ? AppPalette.success
-        //                               : AppPalette.danger,
-        //                       fontWeight: FontWeight.bold,
-        //                       fontSize: 16,
-        //                     ),
-        //                   ),
-        //                 )
-        //                 : _buildFoggerStatusToggle(viewModel),
-        //           ],
-        //         ),
-        //       ),
-        //     ],
-        //   ),
-        // ),
       ],
     );
   }
 
-  Widget _buildFoggerStatusToggle(PanelSR1ViewModel viewModel) {
-    if (viewModel.isPanelStatusLoading) {
+  Widget _buildFoggerStatusToggle(
+    BuildContext context,
+    PanelSR1State sr1State,
+    PanelSR1Notifier notifier,
+  ) {
+    if (sr1State.isPanelStatusLoading) {
       return Container(
         width: 120.0,
         height: 32.0,
@@ -350,7 +247,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
       );
     }
 
-    final bool isFoggerOn = viewModel.outputAuto1Status == "ON";
+    final bool isFoggerOn = sr1State.outputAuto1Status == "ON";
 
     return FlutterSwitch(
       width: 125.0,
@@ -374,14 +271,18 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
           content: "Are you sure you want to $action the fogger?",
           onConfirm: () {
             HapticFeedback.lightImpact();
-            viewModel.sendAutomationToggleCommand(1, val);
+            notifier.sendAutomationToggleCommand(1, val);
           },
         );
       },
     );
   }
 
-  Widget _buildDateTime(PanelSR1ViewModel viewModel) {
+  Widget _buildDateTime(
+    BuildContext context,
+    PanelSR1State sr1State,
+    PanelSR1Notifier notifier,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -389,7 +290,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
-              viewModel.time,
+              sr1State.time,
               style: const TextStyle(
                 fontSize: 28,
                 fontFamily: 'Montserrat',
@@ -407,7 +308,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                     "AM",
                     style: TextStyle(
                       fontFamily: 'Montserrat',
-                      color: viewModel.isAm ? AppPalette.ink : AppPalette.muted,
+                      color: sr1State.isAm ? AppPalette.ink : AppPalette.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -416,7 +317,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                     "PM",
                     style: TextStyle(
                       fontFamily: 'Montserrat',
-                      color: !viewModel.isAm
+                      color: !sr1State.isAm
                           ? AppPalette.ink
                           : AppPalette.muted,
                       fontWeight: FontWeight.w600,
@@ -432,7 +333,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
         Row(
           children: [
             Text(
-              viewModel.date,
+              sr1State.date,
               style: const TextStyle(
                 fontSize: 16,
                 fontFamily: 'Montserrat',
@@ -454,7 +355,7 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
                         "This will set the panel's time to your phone's time.",
                     onConfirm: () {
                       HapticFeedback.lightImpact();
-                      viewModel.syncDateTime();
+                      notifier.syncDateTime();
                     },
                   );
                 },
@@ -520,110 +421,6 @@ class _PanelSR1ViewState extends State<_PanelSR1View> {
           text: "N/A",
         );
     }
-  }
-}
-
-class _SystemErrorIndicator extends StatefulWidget {
-  final PanelSR1ViewModel viewModel;
-  const _SystemErrorIndicator({required this.viewModel});
-
-  @override
-  State<_SystemErrorIndicator> createState() => _SystemErrorIndicatorState();
-}
-
-class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _animationController;
-
-  @override
-  void initState() {
-    super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-  }
-
-  @override
-  void dispose() {
-    _animationController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final viewModel = widget.viewModel;
-
-    // 1. Loading State
-    if (viewModel.isPanelStatusLoading || viewModel.isZoneStatusLoading) {
-      return Container(
-        width: 120.0,
-        height: 32.0,
-        decoration: BoxDecoration(
-          color: AppPalette.border,
-          borderRadius: BorderRadius.circular(50),
-        ),
-      );
-    }
-
-    final bool isActive = viewModel.isSystemErrorDetected;
-
-    if (isActive) {
-      if (!_animationController.isAnimating) {
-        _animationController.repeat(reverse: true);
-      }
-    } else {
-      if (_animationController.isAnimating) {
-        _animationController.stop();
-        _animationController.value = 1.0;
-      }
-    }
-
-    final Color backgroundColor = isActive
-        ? AppPalette.danger
-        : AppPalette.success;
-
-    final Color borderColor = isActive
-        ? Colors.transparent
-        : Colors.transparent;
-    final Color textColor = isActive ? Colors.white : Colors.white;
-
-    final String text = isActive ? "SYSTEM ERROR" : "SYSTEM NORMAL";
-
-    return FadeTransition(
-      opacity: isActive
-          ? _animationController
-          : const AlwaysStoppedAnimation(1.0),
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(50),
-          border: isActive ? null : Border.all(color: borderColor, width: 1.5),
-          boxShadow: isActive
-              ? [
-                  BoxShadow(
-                    color: AppPalette.dangerGlow,
-                    blurRadius: 8,
-                    spreadRadius: 2,
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            fontWeight: FontWeight.bold,
-            color: textColor,
-            fontSize: 11,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ),
-    );
   }
 }
 

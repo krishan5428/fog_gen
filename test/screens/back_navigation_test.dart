@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/repo/panel_repo.dart';
 import 'package:fog_gen_new/core/responses/delete_panel_response.dart';
 import 'package:fog_gen_new/core/responses/panel_response.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/presentation/screens/add_panel/add_ip_gprs_panel.dart';
 import 'package:fog_gen_new/presentation/screens/main/main_screen.dart';
 import 'package:fog_gen_new/presentation/screens/panel_details/panel_details.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
-import 'package:provider/provider.dart';
 
 import '../helpers/app_harness.dart';
 
@@ -160,10 +160,9 @@ void main() {
       PanelDetailsScreen(panelData: testPanel()),
       panelRepo: DeleteRepo(const []),
     );
-    tester
-        .element(find.byType(PanelDetailsScreen))
-        .read<PanelCubit>()
-        .deletePanel(userId: '3', panelId: 1);
+    ProviderScope.containerOf(
+      tester.element(find.byType(PanelDetailsScreen)),
+    ).read(panelsProvider.notifier).deletePanel(userId: '3', panelId: 1);
     await settle(tester);
     expect(find.text('The device has been removed.'), findsOneWidget);
 

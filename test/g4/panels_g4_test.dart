@@ -1,13 +1,17 @@
 // ignore_for_file: non_constant_identifier_names
 
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/constants/strings.dart';
 import 'package:fog_gen_new/core/repo/panel_repo.dart';
 import 'package:fog_gen_new/core/responses/add_panel_response.dart';
 import 'package:fog_gen_new/core/responses/delete_panel_response.dart';
 import 'package:fog_gen_new/core/responses/panel_response.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Server double: records add/delete calls.
@@ -176,13 +180,13 @@ class FakeFourG extends Fake implements FourGRepository {
 const imei = '861919084418721';
 final g4Name = fourGComPanels.first;
 
-void add(
-  PanelCubit cubit, {
+Future<void> add(
+  PanelsNotifier notifier, {
   String panelName = '',
   String imeiValue = imei,
   String panelType = fourGComPanelType,
 }) {
-  cubit.addPanel(
+  return notifier.addPanel(
     userId: '3',
     panelType: panelType,
     panelName: panelName.isEmpty ? g4Name : panelName,
@@ -217,40 +221,64 @@ void add(
   );
 }
 
-/// First AddPanelSuccess / AddPanelFailure the cubit emits.
-Future<PanelState> addResult(PanelCubit cubit) => cubit.stream
-    .firstWhere((s) => s is AddPanelSuccess || s is AddPanelFailure)
-    .timeout(const Duration(seconds: 5));
-
-/// After a success the cubit refreshes the list; let it finish before close.
-Future<void> listRefreshed(PanelCubit cubit) => cubit.stream
-    .firstWhere((s) => s is GetPanelsSuccess || s is GetPanelsFailure)
-    .timeout(const Duration(seconds: 5));
-
 void main() {
   late FakePanelRepo server;
   late FakeFourG panel;
-  late PanelCubit cubit;
+  late ProviderContainer container;
+  late StreamController<PanelsState> statesCtrl;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     server = FakePanelRepo();
     panel = FakeFourG();
-    cubit = PanelCubit(server, panel)..fourGWriteSettle = Duration.zero;
+    statesCtrl = StreamController<PanelsState>.broadcast();
+    container = ProviderContainer(
+      overrides: [
+        panelRepoProvider.overrideWithValue(server),
+        fourGRepositoryProvider.overrideWithValue(panel),
+      ],
+    );
+    container.listen<PanelsState>(
+      panelsProvider,
+      (_, next) => statesCtrl.add(next),
+    );
+    container.read(panelsProvider.notifier).fourGWriteSettle = Duration.zero;
   });
 
-  tearDown(() => cubit.close());
+  tearDown(() async {
+    container.dispose();
+    await statesCtrl.close();
+  });
+
+  PanelsNotifier notifier() => container.read(panelsProvider.notifier);
+
+  Future<PanelsState> addResult() => statesCtrl.stream
+      .firstWhere(
+        (s) =>
+            s.event == PanelEvent.addSuccess ||
+            s.event == PanelEvent.addFailure,
+      )
+      .timeout(const Duration(seconds: 5));
+
+  Future<void> listRefreshed() => statesCtrl.stream
+      .firstWhere(
+        (s) =>
+            s.event == PanelEvent.loadSuccess ||
+            s.event == PanelEvent.loadFailure,
+      )
+      .timeout(const Duration(seconds: 5));
 
   test(
     'all checks pass → success, saved as 4GCOM with IMEI, nothing deleted',
     () async {
-      final result = addResult(cubit);
-      add(cubit);
+      final result = addResult();
+      final refreshed = listRefreshed();
+      unawaited(add(notifier()));
       final s = await result;
-      await listRefreshed(cubit);
+      await refreshed;
 
-      expect(s, isA<AddPanelSuccess>());
-      expect((s as AddPanelSuccess).panelAccNo, '004521');
+      expect(s.event, PanelEvent.addSuccess);
+      expect(s.addedPanelAccNo, '004521');
       expect(server.added.single['panelType'], '4GCOM');
       expect(server.added.single['imei'], imei);
       expect(server.added.single['password'], '001234');
@@ -269,35 +297,37 @@ void main() {
 
   test('handshake fails → nothing saved on the server', () async {
     panel.handshakeOk = false;
-    final result = addResult(cubit);
-    add(cubit);
+    final result = addResult();
+    unawaited(add(notifier()));
     final s = await result;
 
-    expect((s as AddPanelFailure).message, 'Device MQTT handshake failed');
+    expect(s.event, PanelEvent.addFailure);
+    expect(s.eventMessage, 'Device MQTT handshake failed');
     expect(server.added, isEmpty);
     expect(server.deleted, isEmpty);
   });
 
   test('server add throws → failure, not saved offline', () async {
     server.throwOnAdd = true;
-    final result = addResult(cubit);
-    add(cubit);
+    final result = addResult();
+    unawaited(add(notifier()));
     final s = await result;
 
-    expect(s, isA<AddPanelFailure>());
+    expect(s.event, PanelEvent.addFailure);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(PanelCubit.PENDING_ADDS_KEY), isNull);
+    expect(prefs.getString(PanelsNotifier.PENDING_ADDS_KEY), isNull);
   });
 
   test(
     'server returns no account number → rollback, no device writes',
     () async {
       server.addResponse = AddPanelResponse(status: true, msg: 'ok', pnlId: 9);
-      final result = addResult(cubit);
-      add(cubit);
+      final result = addResult();
+      unawaited(add(notifier()));
       final s = await result;
 
-      expect((s as AddPanelFailure).message, contains('Device removed'));
+      expect(s.event, PanelEvent.addFailure);
+      expect(s.eventMessage, contains('Device removed'));
       expect(server.deleted, [9]);
       expect(panel.calls.where((c) => c.startsWith('write')), isEmpty);
     },
@@ -306,14 +336,12 @@ void main() {
   test('Device ID read-back mismatch → rollback', () async {
     panel.deviceIdReply =
         r'ST*861919084418721$100$03$01$013$01$999999$000001$000000*ED';
-    final result = addResult(cubit);
-    add(cubit);
+    final result = addResult();
+    unawaited(add(notifier()));
     final s = await result;
 
-    expect(
-      (s as AddPanelFailure).message,
-      'Device ID verification failed. Device removed.',
-    );
+    expect(s.event, PanelEvent.addFailure);
+    expect(s.eventMessage, 'Device ID verification failed. Device removed.');
     expect(server.deleted, [200333]);
     expect(panel.calls, isNot(contains('writeAdmin 9991945637')));
     // Read 3 times before giving up; the failed add is removed for good.
@@ -324,12 +352,13 @@ void main() {
   test('slow device: new ID shows on the 2nd read → success, no rollback '
       '(the 30 Nov 2026 case: written ID appeared after 3 s)', () async {
     panel.slowReads = 1;
-    final result = addResult(cubit);
-    add(cubit);
+    final result = addResult();
+    final refreshed = listRefreshed();
+    unawaited(add(notifier()));
     final s = await result;
-    await listRefreshed(cubit);
+    await refreshed;
 
-    expect(s, isA<AddPanelSuccess>());
+    expect(s.event, PanelEvent.addSuccess);
     expect(panel.calls.where((c) => c == 'readId').length, 2);
     expect(server.deleted, isEmpty);
   });
@@ -338,24 +367,26 @@ void main() {
     'slow device: ID shows on the 3rd (last) read → still success',
     () async {
       panel.slowReads = 2;
-      final result = addResult(cubit);
-      add(cubit);
+      final result = addResult();
+      final refreshed = listRefreshed();
+      unawaited(add(notifier()));
       final s = await result;
-      await listRefreshed(cubit);
+      await refreshed;
 
-      expect(s, isA<AddPanelSuccess>());
+      expect(s.event, PanelEvent.addSuccess);
       expect(server.deleted, isEmpty);
     },
   );
 
   test('admin number not on the panel → rollback', () async {
     panel.telephoneReply = r'ST*861919084418721$100$03$01$008$0#+91#0*ED';
-    final result = addResult(cubit);
-    add(cubit);
+    final result = addResult();
+    unawaited(add(notifier()));
     final s = await result;
 
+    expect(s.event, PanelEvent.addFailure);
     expect(
-      (s as AddPanelFailure).message,
+      s.eventMessage,
       'Admin Number verification failed. Device removed.',
     );
     expect(server.deleted, [200333]);
@@ -363,23 +394,25 @@ void main() {
 
   test('destination read times out (null) → rollback', () async {
     panel.destinationReply = null;
-    final result = addResult(cubit);
-    add(cubit);
+    final result = addResult();
+    unawaited(add(notifier()));
     final s = await result;
 
-    expect((s as AddPanelFailure).message, contains('destination'));
+    expect(s.event, PanelEvent.addFailure);
+    expect(s.eventMessage, contains('destination'));
     expect(server.deleted, [200333]);
   });
 
   test('wrong destination IP → rollback', () async {
     panel.destinationReply =
         r'ST*861919084418721$100$03$01$013$02$1$10.0.0.1$05600*ED';
-    final result = addResult(cubit);
-    add(cubit);
+    final result = addResult();
+    unawaited(add(notifier()));
     final s = await result;
 
+    expect(s.event, PanelEvent.addFailure);
     expect(
-      (s as AddPanelFailure).message,
+      s.eventMessage,
       'Destination verification failed. Device removed.',
     );
     expect(server.deleted, [200333]);
@@ -387,28 +420,32 @@ void main() {
 
   test('non-G4 panel never touches MQTT and sends no IMEI', () async {
     server.addResponse = AddPanelResponse(status: true, msg: 'Added');
-    final result = addResult(cubit);
-    add(
-      cubit,
-      panelName: 'FogShield Pro',
-      imeiValue: '',
-      panelType: 'FOGGER PANEL',
+    final result = addResult();
+    final refreshed = listRefreshed();
+    unawaited(
+      add(
+        notifier(),
+        panelName: 'FogShield Pro',
+        imeiValue: '',
+        panelType: 'FOGGER PANEL',
+      ),
     );
     final s = await result;
-    await listRefreshed(cubit);
+    await refreshed;
 
-    expect(s, isA<AddPanelSuccess>());
+    expect(s.event, PanelEvent.addSuccess);
     expect(panel.calls, isEmpty);
     expect(server.added.single['imei'], '');
   });
 
   test('a price-list MG4 model (4GCOM, new name) takes the G4 path', () async {
-    final result = addResult(cubit);
-    add(cubit, panelName: 'FogShield Pro 4590 cu ft (MG4)');
+    final result = addResult();
+    final refreshed = listRefreshed();
+    unawaited(add(notifier(), panelName: 'FogShield Pro 4590 cu ft (MG4)'));
     final s = await result;
-    await listRefreshed(cubit);
+    await refreshed;
 
-    expect(s, isA<AddPanelSuccess>());
+    expect(s.event, PanelEvent.addSuccess);
     expect(panel.calls.first, 'connect $imei 001234');
     expect(server.added.single['panelType'], '4GCOM');
     expect(server.added.single['imei'], imei);

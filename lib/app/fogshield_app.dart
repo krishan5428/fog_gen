@@ -4,11 +4,9 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart' as legacy_provider;
 import 'package:toastification/toastification.dart';
 
 import 'package:fog_gen_new/app/app_frame.dart';
@@ -21,12 +19,6 @@ import 'package:fog_gen_new/utils/push_notification.dart';
 import '../core/api/api_client.dart';
 import '../core/notifications/notification_manager.dart';
 import '../core/notifications/push_tap.dart';
-import '../core/repo/user_repo.dart';
-import '../presentation/cubit/mappings/panel_sim_number_cubit.dart';
-import '../presentation/cubit/mappings/site_cubit.dart';
-import '../presentation/cubit/panel/panel_cubit.dart';
-import '../presentation/cubit/user/user_cubit.dart';
-import '../presentation/cubit/vendor/vendor_cubit.dart';
 import '../utils/auth_helper.dart';
 import 'app_theme.dart';
 import 'router.dart';
@@ -84,10 +76,6 @@ class _FogShieldAppState extends ConsumerState<FogShieldApp> {
       final isLoggedIn = await SharedPreferenceHelper.getLoginState();
       if (!hasToken && !isLoggedIn) return;
 
-      final navContext = _navigatorKey.currentContext;
-      if (navContext != null && navContext.mounted) {
-        navContext.read<PanelCubit>().resetState();
-      }
       ref.read(panelsProvider.notifier).reset();
       await SharedPreferenceHelper.clearLoginState();
 
@@ -112,9 +100,10 @@ class _FogShieldAppState extends ConsumerState<FogShieldApp> {
 
   Future<void> _refreshPanelsOnHubChanged() async {
     final userId = await SharedPreferenceHelper.getUserId();
-    final navContext = _navigatorKey.currentContext;
-    if (userId == null || navContext == null || !navContext.mounted) return;
-    navContext.read<PanelCubit>().getPanel(userId: userId.toString());
+    if (userId == null) return;
+    unawaited(
+      ref.read(panelsProvider.notifier).getPanels(userId: userId.toString()),
+    );
   }
 
   void _showForegroundToast(RemoteMessage message) {
@@ -161,51 +150,20 @@ class _FogShieldAppState extends ConsumerState<FogShieldApp> {
 
   @override
   Widget build(BuildContext context) {
-    final userRepo = ref.watch(userRepoProvider);
-    final panelRepo = ref.watch(panelRepoProvider);
-    final fourGRepo = ref.watch(fourGRepositoryProvider);
-    final vendorRepo = ref.watch(vendorRepoProvider);
-
-    return legacy_provider.MultiProvider(
-      providers: [
-        legacy_provider.Provider<UserRepo>.value(value: userRepo),
-      ],
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider<UserCubit>(
-            create: (_) => UserCubit(userRepo),
-          ),
-          BlocProvider<PanelCubit>(
-            create: (_) => PanelCubit(
-              panelRepo,
-              // G4 (4GCOM) provisioning during Add Device.
-              fourGRepo,
-            ),
-          ),
-          BlocProvider<VendorCubit>(
-            create: (_) => VendorCubit(vendorRepo),
-          ),
-          BlocProvider<SiteCubit>(create: (_) => SiteCubit()),
-          BlocProvider<PanelSimNumberCubit>(
-            create: (_) => PanelSimNumberCubit(),
-          ),
-        ],
-        // 4. Wrap MaterialApp with ToastificationWrapper
-        child: ToastificationWrapper(
-          // Required by the G4 (4GCOM) screens, which size with .sp/.w/.h.
-          // Same design size as FireNex; other screens are unaffected.
-          child: ScreenUtilInit(
-            designSize: kDesignSize,
-            minTextAdapt: true,
-            builder: (context, _) => MaterialApp.router(
-              routerConfig: _router,
-              debugShowCheckedModeBanner: false,
-              title: 'FogShield',
-              theme: AppTheme.lightTheme,
-              // UI-2.5: 500 px column on tablets, text scale 0.9–1.15.
-              builder: (context, child) => AppFrame(child: child!),
-            ),
-          ),
+    // Wrap MaterialApp with ToastificationWrapper
+    return ToastificationWrapper(
+      // Required by the G4 (4GCOM) screens, which size with .sp/.w/.h.
+      // Same design size as FireNex; other screens are unaffected.
+      child: ScreenUtilInit(
+        designSize: kDesignSize,
+        minTextAdapt: true,
+        builder: (context, _) => MaterialApp.router(
+          routerConfig: _router,
+          debugShowCheckedModeBanner: false,
+          title: 'FogShield',
+          theme: AppTheme.lightTheme,
+          // UI-2.5: 500 px column on tablets, text scale 0.9–1.15.
+          builder: (context, child) => AppFrame(child: child!),
         ),
       ),
     );

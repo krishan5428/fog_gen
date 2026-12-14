@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/presentation/screens/more_settings/more_settings_view_model.dart';
 
@@ -23,25 +25,27 @@ void main() {
   testWidgets('Panel ID not read over IP → explains it, offers no SMS '
       '(SMS cannot read a Panel ID)', (tester) async {
     final repo = FakeSr1('S*000#0*E'); // not a 001 reply
-    final vm = MoreSettingsViewModel(
-      panelData: testPanel(ipGsm: true),
-      socketRepository: repo,
-    );
+    final panel = testPanel(ipGsm: true);
     late BuildContext ctx;
+    late WidgetRef capturedRef;
     await tester.pumpWidget(
       harness(
         Scaffold(
-          body: Builder(
-            builder: (c) {
+          body: Consumer(
+            builder: (c, ref, _) {
               ctx = c;
+              capturedRef = ref;
               return const SizedBox();
             },
           ),
         ),
+        overrides: [
+          socketRepoProvider.overrideWithValue(repo),
+        ],
       ),
     );
 
-    vm.fetchPanelID(ctx);
+    capturedRef.read(moreSettingsProvider(panel).notifier).fetchPanelID(ctx);
     await tester.pumpAndSettle();
 
     expect(repo.sent.single, 'S*1234#R#001*E');

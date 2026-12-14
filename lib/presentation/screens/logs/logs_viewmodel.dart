@@ -1,17 +1,20 @@
+import 'dart:async';
 import 'dart:io';
+
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
+import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:permission_handler/permission_handler.dart';
 import 'package:printing/printing.dart';
-import 'package:intl/intl.dart';
-import 'package:open_filex/open_filex.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 
-import '../../../core/repo/logs_service.dart';
 import 'auto_open_dialog.dart';
 import 'log_entry.dart';
 
@@ -19,56 +22,80 @@ enum LogsState { loading, success, empty, error }
 
 final _log = Logger(printer: PrettyPrinter(methodCount: 2));
 
-class LogsViewModel extends ChangeNotifier {
-  final LogsService _logsService;
-  final PanelData _panelData;
+@immutable
+class LogsViewState {
+  const LogsViewState({
+    this.status = LogsState.loading,
+    this.logs = const [],
+  });
 
-  LogsViewModel({
-    required LogsService logsService,
-    required PanelData panelData,
-  }) : _logsService = logsService,
-       _panelData = panelData {
-    fetchLogs();
+  final LogsState status;
+  final List<LogEntry> logs;
+
+  LogsViewState copyWith({
+    LogsState? status,
+    List<LogEntry>? logs,
+  }) {
+    return LogsViewState(
+      status: status ?? this.status,
+      logs: logs ?? this.logs,
+    );
+  }
+}
+
+class LogsNotifier extends Notifier<LogsViewState> {
+  LogsNotifier(this.panelData);
+
+  final PanelData panelData;
+  bool _disposed = false;
+
+  @override
+  LogsViewState build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    unawaited(Future.microtask(fetchLogs));
+    return const LogsViewState(status: LogsState.loading);
   }
 
-  LogsState _state = LogsState.loading;
-  LogsState get state => _state;
-
-  final List<LogEntry> _logs = [];
-  List<LogEntry> get logs => _logs;
+  bool get _isAlive => !_disposed && ref.mounted;
 
   Future<void> fetchLogs() async {
-    _state = LogsState.loading;
-    notifyListeners();
+    if (!_isAlive) return;
+    if (state.status != LogsState.loading) {
+      state = state.copyWith(status: LogsState.loading);
+    }
+
     try {
-      final rawList = await _logsService.fetchLogs(
-        pnlId: _panelData.pnlId.toString(),
-        usrId: _panelData.usrId.toString(),
-        ipAdd: _panelData.ipAdd,
-        port: _panelData.portNo,
-        rcvrNo: _panelData.pnlRcvrNo,
-        accNo: _panelData.pnlAccNo,
-        lineNo: _panelData.pnlLineNo,
-        mac: _panelData.pnlMac,
-        ver: _panelData.pnlVer,
+      final rawList = await ref.read(logsServiceProvider).fetchLogs(
+        pnlId: panelData.pnlId.toString(),
+        usrId: panelData.usrId.toString(),
+        ipAdd: panelData.ipAdd,
+        port: panelData.portNo,
+        rcvrNo: panelData.pnlRcvrNo,
+        accNo: panelData.pnlAccNo,
+        lineNo: panelData.pnlLineNo,
+        mac: panelData.pnlMac,
+        ver: panelData.pnlVer,
       );
+      if (!_isAlive) return;
 
       if (rawList.isEmpty) {
-        _state = LogsState.empty;
+        state = state.copyWith(status: LogsState.empty, logs: const []);
       } else {
-        _logs
-          ..clear()
-          ..addAll(rawList.map((e) => LogEntry.fromJson(e)));
-        _state = LogsState.success;
+        state = state.copyWith(
+          status: LogsState.success,
+          logs: rawList.map((e) => LogEntry.fromJson(e)).toList(),
+        );
       }
-    } catch (e) {
-      _state = LogsState.error;
+    } catch (_) {
+      if (!_isAlive) return;
+      state = state.copyWith(status: LogsState.error);
     }
-    notifyListeners();
   }
 
   Future<void> exportPdf(BuildContext context) async {
-    if (_logs.isEmpty) {
+    final logs = state.logs;
+    if (logs.isEmpty) {
       _log.i("No logs available to export. Exiting.");
       return;
     }
@@ -110,7 +137,7 @@ class LogsViewModel extends ChangeNotifier {
             pw.Header(level: 0, child: pw.Text("Panel Logs")),
             pw.TableHelper.fromTextArray(
               headers: ['Alert Name', 'Time', 'Date'],
-              data: _logs
+              data: logs
                   .map(
                     (log) => [
                       log.message,
@@ -223,3 +250,6 @@ class LogsViewModel extends ChangeNotifier {
     );
   }
 }
+
+final logsProvider = NotifierProvider.autoDispose
+    .family<LogsNotifier, LogsViewState, PanelData>(LogsNotifier.new);

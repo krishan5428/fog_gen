@@ -1,18 +1,17 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'dart:async';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:fog_gen_new/features/mqtt/services/admin_number_sync.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:toastification/toastification.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
-class FourGMqttTelephoneSettingsScreen extends StatefulWidget {
+class FourGMqttTelephoneSettingsScreen extends ConsumerStatefulWidget {
   final PanelData panelData;
   final FourGRepository fourGRepository;
 
@@ -23,12 +22,12 @@ class FourGMqttTelephoneSettingsScreen extends StatefulWidget {
   });
 
   @override
-  State<FourGMqttTelephoneSettingsScreen> createState() =>
+  ConsumerState<FourGMqttTelephoneSettingsScreen> createState() =>
       _FourGMqttTelephoneSettingsScreenState();
 }
 
 class _FourGMqttTelephoneSettingsScreenState
-    extends State<FourGMqttTelephoneSettingsScreen> {
+    extends ConsumerState<FourGMqttTelephoneSettingsScreen> {
   final List<_TelephoneData> _tempNumbers = [];
   final List<TextEditingController> _controllers = [];
   final List<TextEditingController> _ccControllers = [];
@@ -254,7 +253,7 @@ class _FourGMqttTelephoneSettingsScreenState
   void _syncAdminToServer(String adminNumber) {
     if (adminNumber.length != 10) return;
     AdminNumberSync.syncToServer(
-      panelCubit: context.read<PanelCubit>(),
+      panelsNotifier: ref.read(panelsProvider.notifier),
       panel: widget.panelData,
       adminNumber: adminNumber,
     );

@@ -1,48 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:provider/provider.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
+
 import '../../../core/data/pojo/panel_data.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../bottom_sheet_dialog/change_address.dart';
 import '../../bottom_sheet_dialog/change_admin_mobile_number.dart';
-import '../../cubit/mappings/panel_sim_number_cubit.dart';
-import '../../cubit/mappings/site_cubit.dart';
-import '../../cubit/panel/panel_cubit.dart';
 import '../../dialog/ok_dialog.dart';
 import '../../widgets/app_bar.dart';
 import '../more_settings/more_settings.dart';
 import 'panel_details_view_model.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 /// IP panel (MG4I, older FogShield) details, laid out like the G4 details
 /// page (mqtt_panel_details.dart). Site name, SIM and IP fields are edited
 /// in place and saved with UPDATE DEVICE (same keys as the old EDIT screen).
 /// Site address and admin number are also written to the panel, so they
 /// keep their own flows (edit buttons → SMS / IP), as before.
-class PanelDetailsScreen extends StatelessWidget {
+class PanelDetailsScreen extends ConsumerStatefulWidget {
   final PanelData panelData;
 
   const PanelDetailsScreen({super.key, required this.panelData});
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => PanelDetailsViewModel(panelData: panelData),
-      child: const PanelDetailsContent(),
-    );
-  }
+  ConsumerState<PanelDetailsScreen> createState() => _PanelDetailsScreenState();
 }
 
-class PanelDetailsContent extends StatefulWidget {
-  const PanelDetailsContent({super.key});
-
-  @override
-  State<PanelDetailsContent> createState() => _PanelDetailsContentState();
-}
-
-class _PanelDetailsContentState extends State<PanelDetailsContent> {
+class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
   final deviceIdController = TextEditingController();
   final siteNameController = TextEditingController();
   final siteAddressController = TextEditingController();
@@ -57,7 +43,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
   @override
   void initState() {
     super.initState();
-    _fill(context.read<PanelDetailsViewModel>().panelData);
+    _fill(widget.panelData);
   }
 
   void _fill(PanelData p) {
@@ -96,8 +82,9 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
   bool _validate(PanelData panel) {
     final siteName = siteNameController.text.trim();
     final simNumber = panelSimController.text.trim();
-    final siteNames = context.read<SiteCubit>().state;
-    final simNumbers = context.read<PanelSimNumberCubit>().state;
+    final panelsState = ref.read(panelsProvider);
+    final siteNames = panelsState.siteNames;
+    final simNumbers = panelsState.panelSimNumbers;
 
     String? error;
     if (siteName.isEmpty) {
@@ -137,7 +124,7 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
 
   void _savePanel(PanelData panel) {
     if (!_validate(panel)) return;
-    context.read<PanelCubit>().updatePanelDataList(
+    ref.read(panelsProvider.notifier).updatePanelDataList(
       userId: panel.usrId,
       panelId: panel.pnlId,
       keys: const [
@@ -161,207 +148,215 @@ class _PanelDetailsContentState extends State<PanelDetailsContent> {
     );
   }
 
-  Future<void> _changeAddress(PanelDetailsViewModel vm) async {
-    final updated = await showChangeAddressBottomSheet(context, vm.panelData);
+  Future<void> _changeAddress(
+    PanelDetailsState state,
+    PanelDetailsNotifier notifier,
+  ) async {
+    final updated = await showChangeAddressBottomSheet(context, state.panelData);
     if (updated != null && mounted) {
-      vm.updatePanelData(updated);
+      notifier.updatePanelData(updated);
       siteAddressController.text = updated.siteAddress;
     }
   }
 
-  Future<void> _changeAdmin(PanelDetailsViewModel vm) async {
+  Future<void> _changeAdmin(
+    PanelDetailsState state,
+    PanelDetailsNotifier notifier,
+  ) async {
     final updated = await showAdminMobileNumberChangeBottomSheet(
       context,
-      vm.panelData,
+      state.panelData,
     );
     if (updated != null && mounted) {
-      vm.updatePanelData(updated);
+      notifier.updatePanelData(updated);
       adminSimController.text = updated.adminMobileNumber;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<PanelDetailsViewModel>();
-    final panel = vm.panelData;
+    final detailsState = ref.watch(panelDetailsProvider(widget.panelData));
+    final detailsNotifier =
+        ref.read(panelDetailsProvider(widget.panelData).notifier);
+    final panel = detailsState.panelData;
 
-    return BlocListener<PanelCubit, PanelState>(
-      listener: (context, state) async {
-        if (state is DeletePanelsSuccess) {
-          await showInfoDialog(
-            context: context,
-            message: "The device has been removed.",
-          );
-          // Back to Home, which reloads the list itself (PanelCubit fetches
-          // again after a delete).
-          if (context.mounted) Navigator.of(context).pop(true);
-        } else if (state is DeletePanelsFailure) {
-          SnackBarHelper.showSnackBar(
-            context,
-            'Delete Device failed: ${state.message}',
-          );
-        } else if (state is UpdatePanelsSuccess &&
-            state.panelData.pnlId == panel.pnlId) {
-          vm.updatePanelData(state.panelData);
-          _fill(state.panelData);
-          SnackBarHelper.showSnackBar(context, 'Device updated successfully');
-        } else if (state is UpdatePanelsFailure) {
-          SnackBarHelper.showSnackBar(
-            context,
-            'Failed to update device: ${state.message}',
-          );
-        }
-      },
-      child: Scaffold(
-        appBar: CustomAppBar(
-          pageName: 'Device Details',
-          isFilter: false,
-          isDash: false,
-          onBack: () => Navigator.pop(context),
-        ),
-        backgroundColor: AppPalette.page,
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Update Device Details",
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w900,
-                  color: AppPalette.ink,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "Modify the connection details below.",
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppPalette.muted,
-                ),
-              ),
-              const SizedBox(height: 20),
-              _modelBox(panel.panelName),
-              const SizedBox(height: 24),
+    ref.listen<PanelsState>(panelsProvider, (prev, next) async {
+      if (next.eventSeq == prev?.eventSeq) return;
+      if (next.event == PanelEvent.deleteSuccess) {
+        await showInfoDialog(
+          context: context,
+          message: "The device has been removed.",
+        );
+        // Back to Home, which reloads the list itself.
+        if (mounted) Navigator.of(context).pop(true);
+      } else if (next.event == PanelEvent.deleteFailure) {
+        SnackBarHelper.showSnackBar(
+          context,
+          'Delete Device failed: ${next.eventMessage}',
+        );
+      } else if (next.event == PanelEvent.updateSuccess &&
+          next.updatedPanel != null &&
+          next.updatedPanel!.pnlId == panel.pnlId) {
+        detailsNotifier.updatePanelData(next.updatedPanel!);
+        _fill(next.updatedPanel!);
+        SnackBarHelper.showSnackBar(context, 'Device updated successfully');
+      } else if (next.event == PanelEvent.updateFailure) {
+        SnackBarHelper.showSnackBar(
+          context,
+          'Failed to update device: ${next.eventMessage}',
+        );
+      }
+    });
 
-              _sectionTitle("IDENTIFICATION"),
-              const SizedBox(height: 12),
-              if (panel.pnlAccNo.trim().isNotEmpty) ...[
-                _buildTextField(
-                  label: "Device ID",
-                  controller: deviceIdController,
-                  icon: Icons.fingerprint,
-                  readOnly: true,
-                ),
-                const SizedBox(height: 16),
-              ],
-              _buildTextField(
-                label: "Site Name",
-                controller: siteNameController,
-                icon: Icons.location_on_outlined,
-                maxLength: 15,
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: "Site Address",
-                controller: siteAddressController,
-                icon: Icons.business_outlined,
-                readOnly: true,
-                editKey: const ValueKey('edit-address'),
-                onEdit: () => _changeAddress(vm),
-              ),
-              const SizedBox(height: 24),
-
-              _sectionTitle("DEVICE CONFIGURATION"),
-              const SizedBox(height: 12),
-              _buildTextField(
-                label: "Device SIM Number",
-                controller: panelSimController,
-                icon: Icons.sim_card_outlined,
-                keyboardType: TextInputType.phone,
-                maxLength: 13,
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: "Admin SIM Number",
-                controller: adminSimController,
-                icon: Icons.sim_card_outlined,
-                readOnly: true,
-                editKey: const ValueKey('edit-admin'),
-                onEdit: () => _changeAdmin(vm),
-              ),
-              const SizedBox(height: 24),
-
-              _sectionTitle("IP CONNECTION"),
-              const SizedBox(height: 12),
-              _buildTextField(
-                label: "IP Address",
-                controller: ipController,
-                icon: Icons.lan_outlined,
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: "Port Number",
-                controller: portController,
-                icon: Icons.settings_ethernet,
-                keyboardType: TextInputType.number,
-                maxLength: 5,
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: "Static IP Address",
-                controller: staticIpController,
-                icon: Icons.public,
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: "Static Port Number",
-                controller: staticPortController,
-                icon: Icons.settings_ethernet,
-                keyboardType: TextInputType.number,
-                maxLength: 5,
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: "Password",
-                controller: passwordController,
-                icon: Icons.lock_outline,
-                keyboardType: TextInputType.number,
-                maxLength: 4,
-              ),
-              const SizedBox(height: 28),
-
-              AppButton.primary(
-                label: 'UPDATE DEVICE',
-                onPressed: () => _savePanel(panel),
-              ),
-              const SizedBox(height: 12),
-              _outlinedButton(
-                text: "MORE SETTINGS",
-                icon: Icons.tune,
+    return Scaffold(
+      appBar: CustomAppBar(
+        pageName: 'Device Details',
+        isFilter: false,
+        isDash: false,
+        onBack: () => Navigator.pop(context),
+      ),
+      backgroundColor: AppPalette.page,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Update Device Details",
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 18.sp,
+                fontWeight: FontWeight.w900,
                 color: AppPalette.ink,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => MoreSettingsScreen(panelData: panel),
-                  ),
-                ),
               ),
-              const SizedBox(height: 12),
-              _outlinedButton(
-                text: "DELETE DEVICE",
-                icon: Icons.delete,
-                color: AppPalette.danger,
-                onPressed: () => vm.initiateDeletePanel(context),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "Modify the connection details below.",
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w500,
+                color: AppPalette.muted,
+              ),
+            ),
+            const SizedBox(height: 20),
+            _modelBox(panel.panelName),
+            const SizedBox(height: 24),
+
+            _sectionTitle("IDENTIFICATION"),
+            const SizedBox(height: 12),
+            if (panel.pnlAccNo.trim().isNotEmpty) ...[
+              _buildTextField(
+                label: "Device ID",
+                controller: deviceIdController,
+                icon: Icons.fingerprint,
+                readOnly: true,
               ),
               const SizedBox(height: 16),
             ],
-          ),
+            _buildTextField(
+              label: "Site Name",
+              controller: siteNameController,
+              icon: Icons.location_on_outlined,
+              maxLength: 15,
+            ),
+            const SizedBox(height: 16),
+            _buildTextField(
+              label: "Site Address",
+              controller: siteAddressController,
+              icon: Icons.business_outlined,
+              readOnly: true,
+              editKey: const ValueKey('edit-address'),
+              onEdit: () => _changeAddress(detailsState, detailsNotifier),
+            ),
+            const SizedBox(height: 24),
+
+            _sectionTitle("DEVICE CONFIGURATION"),
+            const SizedBox(height: 12),
+            _buildTextField(
+              label: "Device SIM Number",
+              controller: panelSimController,
+              icon: Icons.sim_card_outlined,
+              keyboardType: TextInputType.phone,
+              maxLength: 13,
+            ),
+            const SizedBox(height: 16),
+            _buildTextField(
+              label: "Admin SIM Number",
+              controller: adminSimController,
+              icon: Icons.sim_card_outlined,
+              readOnly: true,
+              editKey: const ValueKey('edit-admin'),
+              onEdit: () => _changeAdmin(detailsState, detailsNotifier),
+            ),
+            const SizedBox(height: 24),
+
+            _sectionTitle("IP CONNECTION"),
+            const SizedBox(height: 12),
+            _buildTextField(
+              label: "IP Address",
+              controller: ipController,
+              icon: Icons.lan_outlined,
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            _buildTextField(
+              label: "Port Number",
+              controller: portController,
+              icon: Icons.settings_ethernet,
+              keyboardType: TextInputType.number,
+              maxLength: 5,
+            ),
+            const SizedBox(height: 16),
+            _buildTextField(
+              label: "Static IP Address",
+              controller: staticIpController,
+              icon: Icons.public,
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            _buildTextField(
+              label: "Static Port Number",
+              controller: staticPortController,
+              icon: Icons.settings_ethernet,
+              keyboardType: TextInputType.number,
+              maxLength: 5,
+            ),
+            const SizedBox(height: 16),
+            _buildTextField(
+              label: "Password",
+              controller: passwordController,
+              icon: Icons.lock_outline,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+            ),
+            const SizedBox(height: 28),
+
+            AppButton.primary(
+              label: 'UPDATE DEVICE',
+              onPressed: () => _savePanel(panel),
+            ),
+            const SizedBox(height: 12),
+            _outlinedButton(
+              text: "MORE SETTINGS",
+              icon: Icons.tune,
+              color: AppPalette.ink,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => MoreSettingsScreen(panelData: panel),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _outlinedButton(
+              text: "DELETE DEVICE",
+              icon: Icons.delete,
+              color: AppPalette.danger,
+              onPressed: () => detailsNotifier.initiateDeletePanel(context),
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
       ),
     );

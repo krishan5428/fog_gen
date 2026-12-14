@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/notifications/push_tap.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/presentation/screens/notifications/notifications_screen.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
@@ -115,7 +115,7 @@ void main() {
       '→ waits for the server list, then opens its logs', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      PanelCubit.CACHED_PANELS_KEY,
+      PanelsNotifier.CACHED_PANELS_KEY,
       jsonEncode([panel('200351').toJson()]),
     );
     PushTap.record({'panel_id': '200353'});

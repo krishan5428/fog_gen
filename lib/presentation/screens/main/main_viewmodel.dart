@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_viewmodel.dart';
 import 'package:logger/logger.dart';
 
@@ -21,70 +23,108 @@ enum MainViewEvent {
   showCommandFailedToast,
 }
 
-class MainViewModel extends ChangeNotifier {
-  SocketRepository socketRepository;
+@immutable
+class MainState {
+  const MainState({
+    required this.panel,
+    this.isForceCooldownActive = false,
+    this.isConnected = false,
+    this.isConnecting = false,
+    this.isInitializing = false,
+    this.isUserEvent = false,
+    this.event = MainViewEvent.none,
+    this.eventSeq = 0,
+    this.activeSocketRepository,
+  });
+
+  final PanelData panel;
+  final bool isForceCooldownActive;
+  final bool isConnected;
+  final bool isConnecting;
+  final bool isInitializing;
+  final bool isUserEvent;
+  final MainViewEvent event;
+  final int eventSeq;
+  final SocketRepository? activeSocketRepository;
+
+  MainState copyWith({
+    bool? isForceCooldownActive,
+    bool? isConnected,
+    bool? isConnecting,
+    bool? isInitializing,
+    bool? isUserEvent,
+    MainViewEvent? event,
+    int? eventSeq,
+    SocketRepository? activeSocketRepository,
+    bool clearActiveSocketRepository = false,
+  }) {
+    return MainState(
+      panel: panel,
+      isForceCooldownActive:
+          isForceCooldownActive ?? this.isForceCooldownActive,
+      isConnected: isConnected ?? this.isConnected,
+      isConnecting: isConnecting ?? this.isConnecting,
+      isInitializing: isInitializing ?? this.isInitializing,
+      isUserEvent: isUserEvent ?? this.isUserEvent,
+      event: event ?? this.event,
+      eventSeq: eventSeq ?? this.eventSeq,
+      activeSocketRepository: clearActiveSocketRepository
+          ? null
+          : (activeSocketRepository ?? this.activeSocketRepository),
+    );
+  }
+}
+
+class MainNotifier extends Notifier<MainState> {
+  MainNotifier(this.panel);
+
   final PanelData panel;
   final log = Logger();
+
+  SocketRepository? _socketRepository;
+  SocketRepository? get socketRepository => _socketRepository;
+
   Timer? _inactivityTimer;
   Timer? _autoDisconnectTimer;
-
-  // --- STATE FLAGS ---
-  bool _isForceCooldownActive = false;
-  bool get isForceCooldownActive => _isForceCooldownActive;
+  Timer? _initWatchdogTimer;
+  DateTime? _connectionTime;
+  ProviderSubscription<PanelSR1State>? _sr1InitSub;
 
   bool _showingInactivityDialog = false;
-
-  bool _isConnected = false;
-  bool get isConnected => _isConnected;
-
-  bool _isConnecting = false;
-  bool get isConnecting => _isConnecting;
-
-  bool _isInitializing = false;
-  bool get isInitializing => _isInitializing;
-
-  // NEW: Flag to prevent infinite retry loops
   bool _isAutoRetryingBusyState = false;
-
-  MainViewEvent _event = MainViewEvent.none;
-  MainViewEvent get event => _event;
-
-  bool isUserEvent = false;
-
-  PanelSR1ViewModel? panelSR1ViewModel;
-
-  Timer? _initializationCheckTimer;
-  DateTime? _connectionTime;
-
-  StreamSubscription? _siteNameSubscription;
-
   bool _isDisposed = false;
 
-  Timer? _warningTimer;
-
-  MainViewModel({required this.panel, required this.socketRepository}) {
-    loadPanelDetails();
-  }
-
   @override
-  void dispose() {
-    _isDisposed = true;
-    _initializationCheckTimer?.cancel();
-    _siteNameSubscription?.cancel();
-    _inactivityTimer?.cancel();
-    _warningTimer?.cancel();
-    panelSR1ViewModel?.dispose();
-    super.dispose();
+  MainState build() {
+    _isDisposed = false;
+    _showingInactivityDialog = false;
+    _isAutoRetryingBusyState = false;
+    _connectionTime = null;
+    loadPanelDetails();
+
+    ref.onDispose(() {
+      _isDisposed = true;
+      _inactivityTimer?.cancel();
+      _autoDisconnectTimer?.cancel();
+      _initWatchdogTimer?.cancel();
+      _sr1InitSub?.close();
+      _sr1InitSub = null;
+      _socketRepository?.stopAllActivity();
+    });
+
+    return MainState(panel: panel);
   }
+
+  bool get _isAlive => !_isDisposed && ref.mounted;
 
   // ----------------------------------------------------------------------
   // FORCE DISCONNECT (Manual User Action)
   // ----------------------------------------------------------------------
   Future<void> forceDisconnectAndAllowReconnect() async {
     log.w("Force disconnect initiated. Cooling down for 5 seconds.");
+    if (!_isAlive) return;
 
-    _isForceCooldownActive = true;
-    notifyListeners();
+    state = state.copyWith(isForceCooldownActive: true);
 
     // Perform a full disconnect
     await disconnect();
@@ -92,9 +132,8 @@ class MainViewModel extends ChangeNotifier {
     // Wait extra time for hardware to clear socket
     await Future.delayed(const Duration(seconds: 5));
 
-    if (_isDisposed) return;
-    _isForceCooldownActive = false;
-    notifyListeners();
+    if (!_isAlive) return;
+    state = state.copyWith(isForceCooldownActive: false);
 
     log.i("Force disconnect cooldown complete. Connect allowed.");
   }
@@ -103,12 +142,12 @@ class MainViewModel extends ChangeNotifier {
   // INACTIVITY LOGIC
   // ----------------------------------------------------------------------
   void onUserInteraction() {
-    if (!_isConnected) return;
+    if (!state.isConnected) return;
     _restartInactivityTimer();
   }
 
   void startInactivityTimer() {
-    if (!_isConnected) return;
+    if (!state.isConnected) return;
     _restartInactivityTimer();
   }
 
@@ -127,7 +166,7 @@ class MainViewModel extends ChangeNotifier {
   }
 
   void _triggerInactivityDialog() {
-    if (!_isConnected || _showingInactivityDialog) return;
+    if (!_isAlive || !state.isConnected || _showingInactivityDialog) return;
     _showingInactivityDialog = true;
     _setEvent(MainViewEvent.showInactivityWarningDialog);
 
@@ -148,6 +187,8 @@ class MainViewModel extends ChangeNotifier {
   // COMMANDS
   // ----------------------------------------------------------------------
   Future<void> sendSounderOffAckCommand() async {
+    final repo = _socketRepository;
+    if (repo == null) return;
     log.i("[Sounder] Sending Sounder OFF / ACK command");
     try {
       final packet = Packets.getPacket(
@@ -155,12 +196,9 @@ class MainViewModel extends ChangeNotifier {
         args: ["007", "000", "2"],
       );
 
-      final response = await socketRepository.sendPacketSR1(
-        packet,
-        isPriority: true,
-      );
+      final response = await repo.sendPacketSR1(packet, isPriority: true);
 
-      if (_isDisposed) return;
+      if (!_isAlive) return;
 
       if (response.contains("S*007#")) {
         log.i("[Sounder] ACK received");
@@ -171,12 +209,12 @@ class MainViewModel extends ChangeNotifier {
       }
     } catch (e) {
       log.e("[Sounder] Exception: $e");
-      if (!_isDisposed) _setEvent(MainViewEvent.showCommandFailedToast);
+      if (_isAlive) _setEvent(MainViewEvent.showCommandFailedToast);
     }
   }
 
   // ----------------------------------------------------------------------
-  // CONNECTION & RESPONSE HANDLING (UPDATED)
+  // CONNECTION & RESPONSE HANDLING
   // ----------------------------------------------------------------------
   void _handleSR1Response(String result, String siteName) {
     // CASE 1: PANEL BUSY (#3#)
@@ -190,9 +228,10 @@ class MainViewModel extends ChangeNotifier {
         // We already tried to fix it, and it's still busy. Show dialog.
         log.e("Auto-Fix failed. Panel remains busy. Showing dialog.");
         _isAutoRetryingBusyState = false;
-        _isConnecting = false;
-        notifyListeners();
-        _setEvent(MainViewEvent.showAlreadyConnectedDialog);
+        if (_isAlive) {
+          state = state.copyWith(isConnecting: false);
+          _setEvent(MainViewEvent.showAlreadyConnectedDialog);
+        }
       }
     }
     // CASE 2: SUCCESS (#1#)
@@ -213,12 +252,6 @@ class MainViewModel extends ChangeNotifier {
           // Success! Reset the retry flag
           _isAutoRetryingBusyState = false;
 
-          panelSR1ViewModel = PanelSR1ViewModel(
-            socketRepository: socketRepository,
-          );
-
-          panelSR1ViewModel!.addListener(_checkInitializationStatus);
-
           _connectionSuccess();
         } else {
           log.w("SR1 Response: Handshake format unexpected: $result");
@@ -236,7 +269,7 @@ class MainViewModel extends ChangeNotifier {
     }
   }
 
-  /// NEW: Logic to automatically kick a ghost session
+  /// Logic to automatically kick a ghost session
   Future<void> _attemptAutoFixBusyState() async {
     _isAutoRetryingBusyState = true;
 
@@ -246,25 +279,28 @@ class MainViewModel extends ChangeNotifier {
       final disconnectPacket = "S*$pwd#W#013*E";
       log.i("[AutoFix] Sending Kill Command: $disconnectPacket");
 
-      // We don't care about the response here, just send it to clear the buffer
-      await socketRepository
-          .sendPacketSR1(disconnectPacket, isPriority: true)
+      await _socketRepository
+          ?.sendPacketSR1(disconnectPacket, isPriority: true)
           .timeout(const Duration(seconds: 2), onTimeout: () => "");
     } catch (e) {
       log.w("[AutoFix] Error sending kill packet (expected): $e");
     }
 
+    if (!_isAlive) return;
+
     // 2. Wait for Hardware to reset (3 seconds is standard for IoT chips)
     log.i("[AutoFix] Waiting 3s for hardware socket reset...");
     await Future.delayed(const Duration(seconds: 3));
 
-    // 3. Close local socket to be sure
-    socketRepository.stopAllActivity();
+    if (!_isAlive) return;
 
-    // 4. Retry Connection (Recursive call to connect)
+    // 3. Close local socket to be sure
+    _socketRepository?.stopAllActivity();
+
+    // 4. Retry Connection
     log.i("[AutoFix] Retrying connection now...");
-    _isConnecting = false; // Reset flag so connect() runs
-    connect();
+    state = state.copyWith(isConnecting: false);
+    await connect();
   }
 
   void loadPanelDetails() {
@@ -277,26 +313,32 @@ class MainViewModel extends ChangeNotifier {
   }
 
   void _connectionSuccess() {
-    _isConnected = true;
-    _isInitializing = true;
-    notifyListeners();
+    if (!_isAlive) return;
+    final repo = _socketRepository;
+    state = state.copyWith(
+      isConnected: true,
+      isInitializing: true,
+      activeSocketRepository: repo,
+    );
 
     startInactivityTimer();
-    _startInitializationCheck();
+    if (repo != null) {
+      _startInitializationCheck(repo);
+    }
   }
 
   Future<void> disconnect() async {
     log.i("User/System initiated disconnect.");
+    final repo = _socketRepository;
 
-    if (_isConnected) {
+    if (state.isConnected && repo != null) {
       try {
         final pwd = panel.pass.isNotEmpty ? panel.pass : "1234";
         final disconnectPacket = "S*$pwd#W#013*E";
 
         log.i("Sending Disconnect Packet: $disconnectPacket");
 
-        // Send and wait briefly for ACK
-        final response = await socketRepository
+        final response = await repo
             .sendPacketSR1(disconnectPacket, isPriority: true)
             .timeout(const Duration(seconds: 2), onTimeout: () => "TIMEOUT");
 
@@ -309,8 +351,9 @@ class MainViewModel extends ChangeNotifier {
     }
 
     // Always clean up local socket
-    socketRepository.stopAllActivity();
+    repo?.stopAllActivity();
 
+    if (!_isAlive) return;
     _setEvent(MainViewEvent.showDisconnectedToast);
     resetState();
   }
@@ -318,64 +361,52 @@ class MainViewModel extends ChangeNotifier {
   // ----------------------------------------------------------------------
   // INITIALIZATION CHECKERS
   // ----------------------------------------------------------------------
-  void _startInitializationCheck() {
-    _initializationCheckTimer?.cancel();
+  void _startInitializationCheck(SocketRepository repo) {
+    _sr1InitSub?.close();
+    _initWatchdogTimer?.cancel();
 
-    _initializationCheckTimer = Timer.periodic(
-      const Duration(milliseconds: 200),
-      (timer) {
-        if (_isDisposed) {
-          timer.cancel();
-          return;
-        }
-
-        if (panelSR1ViewModel != null &&
-            !panelSR1ViewModel!.isPanelStatusLoading &&
-            !panelSR1ViewModel!.isZoneStatusLoading) {
+    _sr1InitSub = ref.listen<PanelSR1State>(
+      panelSR1Provider(repo),
+      (prev, next) {
+        if (!_isAlive || !state.isInitializing) return;
+        if (!next.isPanelStatusLoading && !next.isZoneStatusLoading) {
           log.i("SR1 Panel initialization complete.");
-          _completeInitialization();
-          timer.cancel();
+          unawaited(_completeInitialization());
         }
       },
+      fireImmediately: true,
     );
 
     // Watchdog for init
-    Timer(const Duration(seconds: 10), () {
-      if (_isInitializing && !_isDisposed) {
+    _initWatchdogTimer = Timer(const Duration(seconds: 10), () {
+      if (_isAlive && state.isInitializing) {
         log.w("Initialization timeout - forcing completion.");
-        _completeInitialization();
+        unawaited(_completeInitialization());
       }
     });
   }
 
-  void _checkInitializationStatus() {
-    if (!_isInitializing || _isDisposed) return;
-    // Listener callback - logic handled in _startInitializationCheck
-  }
+  Future<void> _completeInitialization() async {
+    if (!_isAlive || !state.isInitializing) return;
+    _initWatchdogTimer?.cancel();
 
-  void _completeInitialization() async {
-    if (!_isDisposed && _isInitializing) {
-      _initializationCheckTimer?.cancel();
+    // Ensure minimum 3s splash
+    const minDisplayDuration = Duration(seconds: 3);
+    final timeSinceConnection = _connectionTime != null
+        ? DateTime.now().difference(_connectionTime!)
+        : minDisplayDuration;
 
-      // Ensure minimum 3s splash
-      const minDisplayDuration = Duration(seconds: 3);
-      final timeSinceConnection = _connectionTime != null
-          ? DateTime.now().difference(_connectionTime!)
-          : minDisplayDuration;
-
-      if (timeSinceConnection < minDisplayDuration) {
-        await Future.delayed(minDisplayDuration - timeSinceConnection);
-      }
-
-      if (_isDisposed) return;
-
-      _isInitializing = false;
-      notifyListeners();
+    if (timeSinceConnection < minDisplayDuration) {
+      await Future.delayed(minDisplayDuration - timeSinceConnection);
     }
+
+    if (!_isAlive) return;
+
+    state = state.copyWith(isInitializing: false);
   }
 
   void _connectionFailed() {
-    disconnect();
+    unawaited(disconnect());
     // Only show toast if we aren't in the middle of an auto-retry
     if (!_isAutoRetryingBusyState) {
       _setEvent(MainViewEvent.showConnectionFailedToast);
@@ -383,26 +414,25 @@ class MainViewModel extends ChangeNotifier {
   }
 
   Future<void> connect() async {
-    if (_isConnecting) return;
+    if (!_isAlive || state.isConnecting) return;
 
-    _isConnecting = true;
-    notifyListeners();
+    state = state.copyWith(isConnecting: true);
 
     try {
       loadPanelDetails();
 
       // Fresh Socket Repo for new attempt
-      socketRepository = SocketRepository();
+      final repo = ref.read(socketRepoFactoryProvider)();
+      _socketRepository = repo;
 
-      final response = await socketRepository.sendPacketSR1(
-        Packets.connectPacket(),
-      );
+      final response = await repo.sendPacketSR1(Packets.connectPacket());
+      if (!_isAlive) return;
 
       _handleSR1Response(response, panel.siteName);
     } catch (e) {
       log.e("Connection failed: $e");
+      if (!_isAlive) return;
 
-      // If we were auto-retrying and it failed with Exception, stop retrying
       if (_isAutoRetryingBusyState) {
         _isAutoRetryingBusyState = false;
         _setEvent(MainViewEvent.showAlreadyConnectedDialog);
@@ -410,48 +440,43 @@ class MainViewModel extends ChangeNotifier {
         _setEvent(MainViewEvent.showConnectionFailedToast);
       }
     } finally {
-      // If we are auto-retrying, keep isConnecting true to prevent UI flicker
-      // otherwise set it to false
-      if (!_isAutoRetryingBusyState) {
-        _isConnecting = false;
-        notifyListeners();
+      if (_isAlive && !_isAutoRetryingBusyState) {
+        state = state.copyWith(isConnecting: false);
       }
     }
   }
 
   void resetState() {
-    _isConnected = false;
-    _isConnecting = false;
-    _isInitializing = false;
-    isUserEvent = false;
     _connectionTime = null;
-
     _isAutoRetryingBusyState = false;
-    _initializationCheckTimer?.cancel();
+    _initWatchdogTimer?.cancel();
+    _sr1InitSub?.close();
+    _sr1InitSub = null;
     stopInactivityTimers();
 
-    if (panelSR1ViewModel != null) {
-      panelSR1ViewModel!.removeListener(_checkInitializationStatus);
-      panelSR1ViewModel!.dispose();
-      panelSR1ViewModel = null;
-    }
-
-    notifyListeners();
+    if (!_isAlive) return;
+    state = state.copyWith(
+      isConnected: false,
+      isConnecting: false,
+      isInitializing: false,
+      isUserEvent: false,
+      clearActiveSocketRepository: true,
+    );
   }
 
   void _setEvent(MainViewEvent event) {
-    _event = event;
-    notifyListeners();
+    if (!_isAlive) return;
+    state = state.copyWith(
+      event: event,
+      eventSeq: state.eventSeq + 1,
+    );
   }
 
   void resetEvent() {
-    _event = MainViewEvent.none;
-  }
-
-  @override
-  void notifyListeners() {
-    if (!_isDisposed) {
-      super.notifyListeners();
-    }
+    if (!_isAlive) return;
+    state = state.copyWith(event: MainViewEvent.none);
   }
 }
+
+final mainProvider = NotifierProvider.autoDispose
+    .family<MainNotifier, MainState, PanelData>(MainNotifier.new);

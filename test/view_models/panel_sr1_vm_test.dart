@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/application_class.dart';
@@ -35,14 +36,16 @@ Map<String, String> panel({
   '020': 'S*020#$signal*E',
 };
 
-/// Builds the view model and waits for its initial 5 reads.
-Future<PanelSR1ViewModel> load(FakeSr1 repo) async {
-  final vm = PanelSR1ViewModel(socketRepository: repo);
+/// Mounts the notifier in a container and waits for its initial 5 reads.
+Future<PanelSR1State> load(FakeSr1 repo) async {
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  container.listen(panelSR1Provider(repo), (_, _) {});
   for (var i = 0; i < 100 && repo.sent.length < 5; i++) {
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
   await Future<void>.delayed(const Duration(milliseconds: 5));
-  return vm;
+  return container.read(panelSR1Provider(repo));
 }
 
 void main() {
@@ -50,7 +53,7 @@ void main() {
 
   test('initial load reads 009, 008, 007, 011, 020 and parses them', () async {
     final repo = FakeSr1(panel());
-    final vm = await load(repo);
+    final state = await load(repo);
 
     expect(repo.sent.map((p) => p.split('#')[2].replaceAll('*E', '')), [
       '009',
@@ -59,48 +62,56 @@ void main() {
       '011',
       '020',
     ]);
-    expect(vm.adminStatus, 'ARMED');
-    expect(vm.userStatus, 'DISARMED');
-    expect(vm.inputStatuses.take(4), ['NORMAL', 'NORMAL', 'NORMAL', 'NORMAL']);
-    expect(vm.outputSounderStatus, 'ON');
-    expect(vm.outputAuto1Status, 'OFF');
-    expect(vm.outputAuto2Status, 'OFF');
-    expect(vm.outputAuto3Status, 'ON');
-    expect(vm.signalStrengthLevel, 3);
-    expect(vm.isPanelStatusLoading, isFalse);
-    expect(vm.isZoneStatusLoading, isFalse);
-    expect(vm.isConnectionHealthy, isTrue);
-    vm.dispose();
+    expect(state.adminStatus, 'ARMED');
+    expect(state.userStatus, 'DISARMED');
+    expect(
+      state.inputStatuses.take(4),
+      ['NORMAL', 'NORMAL', 'NORMAL', 'NORMAL'],
+    );
+    expect(state.outputSounderStatus, 'ON');
+    expect(state.outputAuto1Status, 'OFF');
+    expect(state.outputAuto2Status, 'OFF');
+    expect(state.outputAuto3Status, 'ON');
+    expect(state.signalStrengthLevel, 3);
+    expect(state.isPanelStatusLoading, isFalse);
+    expect(state.isZoneStatusLoading, isFalse);
+    expect(state.isConnectionHealthy, isTrue);
   });
 
   test('input statuses, system error and mains flags', () async {
-    final vm = await load(FakeSr1(panel(inputs: '134911')));
-    expect(vm.inputStatuses.take(4), [
+    final state = await load(FakeSr1(panel(inputs: '134911')));
+    expect(state.inputStatuses.take(4), [
       'ARM ALERT',
       'DISARM ALERT',
       'LONG OPEN',
       'DISABLE',
     ]);
-    expect(vm.isSystemErrorDetected, isTrue);
-    expect(vm.isMainsOk, isTrue);
-    vm.dispose();
+    expect(state.isSystemErrorDetected, isTrue);
+    expect(state.isMainsOk, isTrue);
   });
 
   test('mains code 9 in the 008 reply is still read as zones, not as '
       'user status (reply contains "009")', () async {
-    final vm = await load(FakeSr1(panel(users: '10', inputs: '000009')));
-    expect(vm.isMainsOk, isTrue, reason: '008 reply was not parsed');
-    expect(vm.inputStatuses.take(4), ['NORMAL', 'NORMAL', 'NORMAL', 'NORMAL']);
-    expect(vm.adminStatus, 'DISARMED', reason: '008 data overwrote 009 status');
-    vm.dispose();
+    final state = await load(FakeSr1(panel(users: '10', inputs: '000009')));
+    expect(state.isMainsOk, isTrue, reason: '008 reply was not parsed');
+    expect(
+      state.inputStatuses.take(4),
+      ['NORMAL', 'NORMAL', 'NORMAL', 'NORMAL'],
+    );
+    expect(
+      state.adminStatus,
+      'DISARMED',
+      reason: '008 data overwrote 009 status',
+    );
   });
 
   test('a panel time of 10:09 does not overwrite the arm status '
       '(011 reply contains "009")', () async {
-    final vm = await load(FakeSr1(panel(users: '11', time: '10091525112026')));
-    expect(vm.adminStatus, 'DISARMED');
-    expect(vm.userStatus, 'DISARMED');
-    vm.dispose();
+    final state = await load(
+      FakeSr1(panel(users: '11', time: '10091525112026')),
+    );
+    expect(state.adminStatus, 'DISARMED');
+    expect(state.userStatus, 'DISARMED');
   });
 
   test(
@@ -108,19 +119,22 @@ void main() {
     () async {
       final repo = FakeSr1(panel(signal: '9'));
       repo.replies['007'] = 'noise';
-      final vm = await load(repo);
-      expect(vm.signalStrengthLevel, 4);
-      expect(vm.outputSounderStatus, 'OFF'); // default, noise ignored
-      vm.dispose();
+      final state = await load(repo);
+      expect(state.signalStrengthLevel, 4);
+      expect(state.outputSounderStatus, 'OFF'); // default, noise ignored
     },
   );
 
   test('panel not answering → connection unhealthy + failure event', () async {
-    final vm = PanelSR1ViewModel(socketRepository: FakeSr1({}));
+    final repo = FakeSr1({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.listen(panelSR1Provider(repo), (_, _) {});
+
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(vm.isConnectionHealthy, isFalse);
-    expect(vm.event, PanelSR1ViewEvent.showCommandFailedToast);
-    expect(vm.isPanelStatusLoading, isFalse);
-    vm.dispose();
+    final state = container.read(panelSR1Provider(repo));
+    expect(state.isConnectionHealthy, isFalse);
+    expect(state.event, PanelSR1ViewEvent.showCommandFailedToast);
+    expect(state.isPanelStatusLoading, isFalse);
   });
 }

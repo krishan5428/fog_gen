@@ -1,6 +1,9 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/constants/urls.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
-import 'package:flutter/material.dart';
 import 'package:fog_gen_new/presentation/screens/about_us.dart';
 import 'package:fog_gen_new/presentation/screens/profile.dart';
 import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
@@ -8,40 +11,36 @@ import 'package:fog_gen_new/presentation/screens/settings/settings_screen.dart';
 import 'package:fog_gen_new/presentation/screens/vendor_profile.dart';
 import 'package:fog_gen_new/utils/app_info.dart';
 
-import '../../utils/auth_helper.dart';
 import '../dialog/panel_type.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
-class AppDrawer extends StatefulWidget {
+class AppDrawer extends ConsumerStatefulWidget {
   const AppDrawer({super.key});
 
   @override
-  State<AppDrawer> createState() => _AddDrawerState();
+  ConsumerState<AppDrawer> createState() => _AppDrawerState();
 }
 
-class _AddDrawerState extends State<AppDrawer> {
+class _AppDrawerState extends ConsumerState<AppDrawer> {
   String _version = '';
-  String _name = '';
-  String _mobile = '';
 
   @override
   void initState() {
     super.initState();
     _version = AppInfo.instance.version;
-    _loadUser();
-  }
-
-  Future<void> _loadUser() async {
-    final user = await SharedPreferenceHelper.getUserData();
-    if (!mounted || user == null) return;
-    setState(() {
-      _name = user.name;
-      _mobile = user.mobile;
+    Future.microtask(() {
+      if (!mounted) return;
+      if (ref.read(authProvider).user == null) {
+        ref.read(authProvider.notifier).loadCachedUser();
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(authProvider.select((s) => s.user));
+    final name = user?.name ?? '';
+    final mobile = user?.mobile ?? '';
+
     return Drawer(
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(),
@@ -66,7 +65,7 @@ class _AddDrawerState extends State<AppDrawer> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _name.isEmpty ? 'FogShield' : _name,
+                    name.isEmpty ? 'FogShield' : name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -76,10 +75,10 @@ class _AddDrawerState extends State<AppDrawer> {
                       color: Colors.white,
                     ),
                   ),
-                  if (_mobile.isNotEmpty) ...[
+                  if (mobile.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
-                      _mobile,
+                      mobile,
                       style: const TextStyle(
                         fontFamily: 'Montserrat',
                         fontSize: 13,
@@ -127,14 +126,18 @@ class _AddDrawerState extends State<AppDrawer> {
                     'Profile',
                     onTap: () => Navigator.of(context)
                       ..pop()
-                      ..push(MaterialPageRoute(builder: (_) => ProfilePage())),
+                      ..push(
+                        MaterialPageRoute(builder: (_) => const ProfilePage()),
+                      ),
                   ),
                   _item(
                     'Vendor details',
                     onTap: () => Navigator.of(context)
                       ..pop()
                       ..push(
-                        MaterialPageRoute(builder: (_) => VendorProfilePage()),
+                        MaterialPageRoute(
+                          builder: (_) => const VendorProfilePage(),
+                        ),
                       ),
                   ),
                   _item(
@@ -157,24 +160,24 @@ class _AddDrawerState extends State<AppDrawer> {
                   _item(
                     'Contact us',
                     onTap: () =>
-                        showUrlDialog(context, contactUsUrl, "Contact Us"),
+                        showUrlDialog(context, contactUsUrl, 'Contact Us'),
                   ),
                   _item(
                     'Enquiry',
                     onTap: () =>
-                        showUrlDialog(context, contactUsUrl, "Enquiry"),
+                        showUrlDialog(context, contactUsUrl, 'Enquiry'),
                   ),
                   _section('Company'),
                   _item(
                     'About us',
-                    onTap: () => showUrlDialog(context, aboutUsUrl, "About Us"),
+                    onTap: () => showUrlDialog(context, aboutUsUrl, 'About Us'),
                   ),
                   _item(
                     'Official website',
                     onTap: () => showUrlDialog(
                       context,
                       contactUsUrl,
-                      "Official Website",
+                      'Official Website',
                     ),
                   ),
                 ],

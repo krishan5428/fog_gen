@@ -189,11 +189,16 @@ class AlertInbox {
     await _write(user, serverItems.take(maxPerUser).toList(), notify: notify);
   }
 
-  static Future<List<AlertItem>> list({int? userId}) async {
+  static Future<List<AlertItem>> list({
+    int? userId,
+    bool reload = false,
+  }) async {
     final user = await _user(userId);
     if (user == null) return [];
     final prefs = await SharedPreferences.getInstance();
-    await prefs.reload(); // the background isolate may have written
+    if (reload) {
+      await prefs.reload(); // the background isolate may have written
+    }
     final raw = prefs.getString(_key(user));
     if (raw == null) return [];
     try {

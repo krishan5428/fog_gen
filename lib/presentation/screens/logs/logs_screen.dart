@@ -1,35 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
+
 import '../../dialog/confirmation_dialog.dart';
-import '../../../core/repo/logs_service.dart';
 import '../../widgets/app_bar.dart';
 import 'log_entry.dart';
 import 'logs_viewmodel.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-class LogsScreen extends StatelessWidget {
+class LogsScreen extends ConsumerWidget {
   final PanelData panelData;
 
   const LogsScreen({super.key, required this.panelData});
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) =>
-          LogsViewModel(logsService: LogsService(), panelData: panelData),
-      child: const _LogsView(),
-    );
-  }
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final viewState = ref.watch(logsProvider(panelData));
+    final notifier = ref.read(logsProvider(panelData).notifier);
 
-class _LogsView extends StatelessWidget {
-  const _LogsView();
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
@@ -39,51 +29,41 @@ class _LogsView extends StatelessWidget {
         isProfile: false,
         onBack: () => Navigator.pop(context),
         extraActions: [
-          Consumer<LogsViewModel>(
-            builder: (context, vm, child) {
-              if (vm.state == LogsState.success && vm.logs.isNotEmpty) {
-                return TextButton(
-                  onPressed: () => _showExportDialog(context, vm),
-                  child: Text(
-                    "Export Log",
-                    style: AppText.bodyStrong.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                );
-              }
-              return const SizedBox.shrink();
-            },
-          ),
+          if (viewState.status == LogsState.success &&
+              viewState.logs.isNotEmpty)
+            TextButton(
+              onPressed: () => _showExportDialog(context, notifier),
+              child: Text(
+                "Export Log",
+                style: AppText.bodyStrong.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
           const SizedBox(width: 8),
         ],
       ),
-      body: Consumer<LogsViewModel>(
-        builder: (context, vm, _) {
-          switch (vm.state) {
-            case LogsState.loading:
-              return const StateView.loading();
-            case LogsState.error:
-              return StateView.error(
-                title: 'Could not load logs',
-                onRetry: vm.fetchLogs,
-              );
-            case LogsState.empty:
-              return const StateView.empty(
-                icon: Icons.receipt_long_outlined,
-                title: 'No logs yet',
-                message: 'Events from this panel will appear here.',
-              );
-            case LogsState.success:
-              return _tableState(vm.logs);
-          }
-        },
-      ),
+      body: switch (viewState.status) {
+        LogsState.loading => const StateView.loading(),
+        LogsState.error => StateView.error(
+            title: 'Could not load logs',
+            onRetry: notifier.fetchLogs,
+          ),
+        LogsState.empty => const StateView.empty(
+            icon: Icons.receipt_long_outlined,
+            title: 'No logs yet',
+            message: 'Events from this panel will appear here.',
+          ),
+        LogsState.success => _tableState(viewState.logs),
+      },
     );
   }
 
-  Future<void> _showExportDialog(BuildContext context, LogsViewModel vm) async {
+  Future<void> _showExportDialog(
+    BuildContext context,
+    LogsNotifier notifier,
+  ) async {
     final bool? confirm = await showConfirmationDialog(
       context: context,
       title: "Save PDF",
@@ -94,7 +74,7 @@ class _LogsView extends StatelessWidget {
     );
 
     if (confirm == true && context.mounted) {
-      vm.exportPdf(context);
+      notifier.exportPdf(context);
     }
   }
 

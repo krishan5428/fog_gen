@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/presentation/screens/more_settings/telephone_no_settings_page.dart';
 import 'package:fog_gen_new/utils/responsive.dart';
@@ -7,28 +8,14 @@ import 'package:fog_gen_new/utils/responsive.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/box_button.dart';
 import 'more_settings_view_model.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
-class MoreSettingsScreen extends StatelessWidget {
+class MoreSettingsScreen extends ConsumerWidget {
   const MoreSettingsScreen({super.key, required this.panelData});
   final PanelData panelData;
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => MoreSettingsViewModel(panelData: panelData),
-      child: const _MoreSettingsContent(),
-    );
-  }
-}
-
-class _MoreSettingsContent extends StatelessWidget {
-  const _MoreSettingsContent();
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.read<MoreSettingsViewModel>();
-    final panelData = vm.panelData;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(moreSettingsProvider(panelData).notifier);
 
     // Define Grid Options
     final List<GridOption> options = [
@@ -46,17 +33,17 @@ class _MoreSettingsContent extends StatelessWidget {
       GridOption(
         title: 'Panel ID',
         icon: Icons.device_hub,
-        onTap: () => vm.fetchPanelID(context),
+        onTap: () => notifier.fetchPanelID(context),
       ),
       GridOption(
         title: 'Local IP Settings',
         icon: Icons.settings_ethernet,
-        onTap: () => vm.fetchLocalIPSettings(context),
+        onTap: () => notifier.fetchLocalIPSettings(context),
       ),
       GridOption(
         title: 'Destination IP Settings',
         icon: Icons.public,
-        onTap: () => _showDestinationSelectionDialog(context, vm),
+        onTap: () => _showDestinationSelectionDialog(context, notifier),
       ),
     ];
 
@@ -89,7 +76,7 @@ class _MoreSettingsContent extends StatelessWidget {
 
   void _showDestinationSelectionDialog(
     BuildContext context,
-    MoreSettingsViewModel vm,
+    MoreSettingsNotifier notifier,
   ) {
     final fontSize = Responsive.fontSize(context);
 
@@ -110,7 +97,7 @@ class _MoreSettingsContent extends StatelessWidget {
             children: [
               _buildOptionTile(
                 title: 'CMS 1',
-                onTap: () => vm.fetchDestinationIPSettings(
+                onTap: () => notifier.fetchDestinationIPSettings(
                   // Use main context for navigation/dialogs, not dialogContext
                   context,
                   packetArg: "001",
@@ -119,7 +106,7 @@ class _MoreSettingsContent extends StatelessWidget {
               ),
               _buildOptionTile(
                 title: 'CMS 2',
-                onTap: () => vm.fetchDestinationIPSettings(
+                onTap: () => notifier.fetchDestinationIPSettings(
                   context,
                   packetArg: "002",
                   title: 'CMS 2',
@@ -127,7 +114,7 @@ class _MoreSettingsContent extends StatelessWidget {
               ),
               _buildOptionTile(
                 title: 'PUSH SERVER',
-                onTap: () => vm.fetchDestinationIPSettings(
+                onTap: () => notifier.fetchDestinationIPSettings(
                   context,
                   packetArg: "003",
                   title: 'PUSH SERVER',

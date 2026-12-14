@@ -15,15 +15,19 @@ import 'package:fog_gen_new/core/notifications/notification_repository.dart';
 import 'package:fog_gen_new/core/repo/panel_repo.dart';
 import 'package:fog_gen_new/core/repo/user_repo.dart';
 import 'package:fog_gen_new/core/repo/vendor_repo.dart';
+import 'package:fog_gen_new/core/responses/add_panel_response.dart';
 import 'package:fog_gen_new/core/responses/add_vendor_response.dart';
 import 'package:fog_gen_new/core/responses/del_user_response.dart';
 import 'package:fog_gen_new/core/responses/del_vendor_response.dart';
+import 'package:fog_gen_new/core/responses/delete_panel_response.dart';
 import 'package:fog_gen_new/core/responses/forgot_pass_response.dart';
 import 'package:fog_gen_new/core/responses/get_vendor_response.dart';
 import 'package:fog_gen_new/core/responses/login_response.dart';
 import 'package:fog_gen_new/core/responses/panel_response.dart';
 import 'package:fog_gen_new/core/responses/signup_response.dart';
+import 'package:fog_gen_new/core/responses/update_panel_response.dart';
 import 'package:fog_gen_new/core/responses/update_user_response.dart';
+import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -177,12 +181,181 @@ class _FakePanelRepo extends Fake implements PanelRepo {
   _FakePanelRepo(this.panels);
   List<PanelData> panels;
   int getCalls = 0;
+  bool throwOnMutate = false;
+  bool throwServerUpdatedNoData = false;
+  String? addedAccNo = 'ACC-101';
+  int? addedPnlId = 42;
+  int? lastDeletedId;
+  bool lastDeletePermanent = false;
 
   @override
   Future<PanelResponse> getPanels(String userId) async {
     getCalls++;
     return PanelResponse(status: true, panelsData: panels, msg: '');
   }
+
+  @override
+  Future<AddPanelResponse> addPanel({
+    required String userId,
+    required String panelType,
+    required String panelName,
+    required String site,
+    required String panelSimNumber,
+    required String adminCode,
+    required String adminMobileNumber,
+    required String mobileNumberSubId,
+    required String mobileNumber1,
+    required String mobileNumber2,
+    required String mobileNumber3,
+    required String mobileNumber4,
+    required String mobileNumber5,
+    required String mobileNumber6,
+    required String mobileNumber7,
+    required String mobileNumber8,
+    required String mobileNumber9,
+    required String mobileNumber10,
+    required String address,
+    required String cOn,
+    required String ip_address,
+    required String port_no,
+    required String static_ip_address,
+    required String static_port_no,
+    required String password,
+    required bool is_ip_panel,
+    required bool is_ip_gsm_panel,
+    required String panel_acc_no,
+    required String mac_id,
+    required String version,
+    String imei = '',
+  }) async {
+    if (throwOnMutate) throw Exception('offline');
+    final created = testPanel(
+      id: addedPnlId ?? 42,
+      name: panelName,
+      type: panelType,
+      site: site,
+      accNo: addedAccNo ?? panel_acc_no,
+      imei: imei,
+    );
+    panels = [created, ...panels];
+    return AddPanelResponse(
+      status: true,
+      msg: 'Panel Added',
+      panelAccNo: addedAccNo,
+      pnlId: addedPnlId,
+    );
+  }
+
+  @override
+  Future<DeletePanelResponse> deletePanel(
+    String userId,
+    int panelId, {
+    bool permanent = false,
+  }) async {
+    if (throwOnMutate) throw Exception('offline');
+    lastDeletedId = panelId;
+    lastDeletePermanent = permanent;
+    panels = panels.where((p) => p.pnlId != panelId).toList();
+    return DeletePanelResponse(status: true, msg: 'Deleted');
+  }
+
+  @override
+  Future<UpdatePanelResponse> updatePanelData(
+    String userId,
+    int panelId,
+    String key,
+    String value,
+  ) async {
+    if (throwServerUpdatedNoData) {
+      throw Exception('SERVER_UPDATED_BUT_NO_DATA');
+    }
+    if (throwOnMutate) throw Exception('offline');
+    final current = panels.firstWhere((p) => p.pnlId == panelId);
+    final jsonMap = current.toJson()..[key] = value;
+    final updated = PanelData.fromJson(jsonMap);
+    panels = [
+      for (final p in panels)
+        if (p.pnlId == panelId) updated else p,
+    ];
+    return UpdatePanelResponse(status: true, msg: 'Updated', panelData: updated);
+  }
+
+  @override
+  Future<UpdatePanelResponse> updatePanelDataInList(
+    String userId,
+    int panelId,
+    List<String> keys,
+    List<dynamic> values,
+  ) async {
+    if (throwOnMutate) throw Exception('offline');
+    final current = panels.firstWhere((p) => p.pnlId == panelId);
+    final jsonMap = current.toJson();
+    for (var i = 0; i < keys.length; i++) {
+      jsonMap[keys[i]] = values[i];
+    }
+    final updated = PanelData.fromJson(jsonMap);
+    panels = [
+      for (final p in panels)
+        if (p.pnlId == panelId) updated else p,
+    ];
+    return UpdatePanelResponse(status: true, msg: 'Updated List', panelData: updated);
+  }
+}
+
+class _FakeFourGRepository extends Fake implements FourGRepository {
+  bool connectOk = true;
+  String? panelIdReply = 'OK\$0\$0\$0\$0\$0\$ACC-101';
+  String? telephoneReply = '9999999999';
+  String? destinationReply = '182.73.129.27,05600';
+
+  @override
+  Future<bool> connectPanel({
+    required String imei,
+    required String passcode,
+  }) async => connectOk;
+
+  @override
+  Future<void> assignPanelId({
+    required String imei,
+    required String passcode,
+    required String panelId,
+  }) async {}
+
+  @override
+  Future<String?> readPanelId({
+    required String imei,
+    required String passcode,
+  }) async => panelIdReply;
+
+  @override
+  Future<void> assignAdminNumber({
+    required String imei,
+    required String passcode,
+    required String adminNumber,
+  }) async {}
+
+  @override
+  Future<String?> readTelephoneSettings({
+    required String imei,
+    required String passcode,
+  }) async => telephoneReply;
+
+  @override
+  Future<bool> assignDestinationSettings({
+    required String imei,
+    required String passcode,
+    String type = '1',
+    String ip = '182.73.129.27',
+    String port = '05600',
+    String ip2 = '0.0.0.0',
+    String port2 = '00000',
+  }) async => true;
+
+  @override
+  Future<String?> readDestinationSettings({
+    required String imei,
+    required String passcode,
+  }) async => destinationReply;
 }
 
 class _FakeNotificationRepo implements NotificationRepository {
@@ -224,6 +397,7 @@ ProviderContainer _makeContainer({
   _FakeVendorRepo? vendorRepo,
   _FakePanelRepo? panelRepo,
   _FakeNotificationRepo? notificationRepo,
+  _FakeFourGRepository? fourGRepo,
 }) {
   final container = ProviderContainer(
     overrides: [
@@ -235,6 +409,8 @@ ProviderContainer _makeContainer({
       notificationRepoProvider.overrideWithValue(
         notificationRepo ?? _FakeNotificationRepo(),
       ),
+      if (fourGRepo != null)
+        fourGRepositoryProvider.overrideWithValue(fourGRepo),
     ],
   );
   addTearDown(container.dispose);
@@ -379,10 +555,267 @@ void main() {
       await container.read(authProvider.notifier).logout();
       expect(container.read(panelsProvider).panels, isEmpty);
     });
+
+    test('siteNames, panelSimNumbers, and panelTypeFilterProvider filter list',
+        () async {
+      final p1 = testPanel(id: 1, name: 'F1', type: 'FOGGER PANEL', site: 'HQ');
+      final p2 = testPanel(
+        id: 2,
+        name: 'G4',
+        type: '4GCOM',
+        site: 'Branch',
+      );
+      final container = _makeContainer(panelRepo: _FakePanelRepo([p1, p2]));
+
+      await container.read(panelsProvider.notifier).getPanels(userId: '7');
+      final state = container.read(panelsProvider);
+      expect(state.siteNames, ['Branch', 'HQ']);
+      expect(state.panelSimNumbers, ['9876543210']);
+
+      container.read(panelTypeFilterProvider.notifier).setFilter('4GCOM');
+      expect(
+        state
+            .filtered(null, typeFilter: container.read(panelTypeFilterProvider))
+            .single
+            .panelName,
+        'G4',
+      );
+
+      container.read(panelTypeFilterProvider.notifier).clear();
+      expect(container.read(panelTypeFilterProvider), 'ALL');
+    });
+
+    test('addPanel online/offline and deletePanel online/offline behave cleanly',
+        () async {
+      final existing = testPanel(id: 1, name: 'Existing', site: 'HQ');
+      final panelRepo = _FakePanelRepo([existing]);
+      final container = _makeContainer(panelRepo: panelRepo);
+      final notifier = container.read(panelsProvider.notifier);
+
+      await notifier.getPanels(userId: '7');
+
+      await notifier.addPanel(
+        userId: '7',
+        panelType: 'FOGGER PANEL',
+        panelName: 'New Fogger',
+        site: 'HQ',
+        panelSimNumber: '9876543211',
+        adminCode: '1234',
+        adminMobileNumber: '9999999999',
+        mobileNumberSubId: '0',
+        mobileNumber1: '9999999999',
+        mobileNumber2: '',
+        mobileNumber3: '',
+        mobileNumber4: '',
+        mobileNumber5: '',
+        mobileNumber6: '',
+        mobileNumber7: '',
+        mobileNumber8: '',
+        mobileNumber9: '',
+        mobileNumber10: '',
+        address: 'Addr',
+        cOn: '2026-12-14',
+        is_ip_gsm_panel: true,
+        is_ip_panel: false,
+        ip_address: '',
+        port_no: '',
+        static_ip_address: '',
+        static_port_no: '',
+        password: '1234',
+        mac_id: '',
+        version: '',
+      );
+
+      var state = container.read(panelsProvider);
+      expect(state.event, PanelEvent.addSuccess);
+      expect(state.addedPanelAccNo, 'ACC-101');
+
+      // Offline addPanel queues into PENDING_ADDS_KEY.
+      panelRepo.throwOnMutate = true;
+      await notifier.addPanel(
+        userId: '7',
+        panelType: 'FOGGER PANEL',
+        panelName: 'Offline Fogger',
+        site: 'HQ',
+        panelSimNumber: '9876543212',
+        adminCode: '1234',
+        adminMobileNumber: '9999999999',
+        mobileNumberSubId: '0',
+        mobileNumber1: '9999999999',
+        mobileNumber2: '',
+        mobileNumber3: '',
+        mobileNumber4: '',
+        mobileNumber5: '',
+        mobileNumber6: '',
+        mobileNumber7: '',
+        mobileNumber8: '',
+        mobileNumber9: '',
+        mobileNumber10: '',
+        address: 'Addr',
+        cOn: '2026-12-14',
+        is_ip_gsm_panel: true,
+        is_ip_panel: false,
+        ip_address: '',
+        port_no: '',
+        static_ip_address: '',
+        static_port_no: '',
+        password: '1234',
+        mac_id: '',
+        version: '',
+      );
+      state = container.read(panelsProvider);
+      expect(state.event, PanelEvent.addSuccess);
+      expect(state.eventMessage, 'Saved Offline.');
+      expect(
+        await SharedPreferenceHelper.getString(PanelsNotifier.PENDING_ADDS_KEY),
+        contains('Offline Fogger'),
+      );
+
+      // Online deletePanel succeeds.
+      panelRepo.throwOnMutate = false;
+      await notifier.deletePanel(userId: '7', panelId: 1);
+      state = container.read(panelsProvider);
+      expect(state.event, PanelEvent.deleteSuccess);
+      expect(panelRepo.lastDeletedId, 1);
+
+      // Offline deletePanel queues into PENDING_DELETES_KEY.
+      panelRepo.throwOnMutate = true;
+      await notifier.deletePanel(userId: '7', panelId: 42);
+      state = container.read(panelsProvider);
+      expect(state.event, PanelEvent.deleteSuccess);
+      expect(state.eventMessage, 'Deleted Offline');
+      expect(
+        await SharedPreferenceHelper.getString(
+          PanelsNotifier.PENDING_DELETES_KEY,
+        ),
+        contains('42'),
+      );
+    });
+
+    test('G4 provisioning succeeds and rolls back on read-back failure',
+        () async {
+      final panelRepo = _FakePanelRepo(const []);
+      final fourGRepo = _FakeFourGRepository();
+      final container = _makeContainer(
+        panelRepo: panelRepo,
+        fourGRepo: fourGRepo,
+      );
+      final notifier = container.read(panelsProvider.notifier)
+        ..fourGWriteSettle = Duration.zero;
+
+      await notifier.addPanel(
+        userId: '7',
+        panelType: '4GCOM',
+        panelName: '4GCOM-PRO',
+        site: 'Lab',
+        panelSimNumber: '9876543210',
+        adminCode: '1234',
+        adminMobileNumber: '9999999999',
+        mobileNumberSubId: '0',
+        mobileNumber1: '',
+        mobileNumber2: '',
+        mobileNumber3: '',
+        mobileNumber4: '',
+        mobileNumber5: '',
+        mobileNumber6: '',
+        mobileNumber7: '',
+        mobileNumber8: '',
+        mobileNumber9: '',
+        mobileNumber10: '',
+        address: 'Addr',
+        cOn: '2026-12-14',
+        is_ip_gsm_panel: false,
+        is_ip_panel: false,
+        ip_address: '',
+        port_no: '',
+        static_ip_address: '',
+        static_port_no: '',
+        password: '1234',
+        mac_id: '',
+        version: '',
+        imei: '123456789012345',
+      );
+      var state = container.read(panelsProvider);
+      expect(state.event, PanelEvent.addSuccess);
+      expect(state.addedPanelAccNo, 'ACC-101');
+
+      // Rollback when destination verification fails.
+      fourGRepo.destinationReply = 'WRONG';
+      await notifier.addPanel(
+        userId: '7',
+        panelType: '4GCOM',
+        panelName: '4GCOM-PRO',
+        site: 'Lab',
+        panelSimNumber: '9876543210',
+        adminCode: '1234',
+        adminMobileNumber: '9999999999',
+        mobileNumberSubId: '0',
+        mobileNumber1: '',
+        mobileNumber2: '',
+        mobileNumber3: '',
+        mobileNumber4: '',
+        mobileNumber5: '',
+        mobileNumber6: '',
+        mobileNumber7: '',
+        mobileNumber8: '',
+        mobileNumber9: '',
+        mobileNumber10: '',
+        address: 'Addr',
+        cOn: '2026-12-14',
+        is_ip_gsm_panel: false,
+        is_ip_panel: false,
+        ip_address: '',
+        port_no: '',
+        static_ip_address: '',
+        static_port_no: '',
+        password: '1234',
+        mac_id: '',
+        version: '',
+        imei: '123456789012345',
+      );
+      state = container.read(panelsProvider);
+      expect(state.event, PanelEvent.addFailure);
+      expect(panelRepo.lastDeletedId, 42);
+      expect(panelRepo.lastDeletePermanent, isTrue);
+    });
+
+    test('updatePanelData handles SERVER_UPDATED_BUT_NO_DATA & updatePanelDataList',
+        () async {
+      final p1 = testPanel(id: 1, name: 'Gate', site: 'OldSite');
+      final panelRepo = _FakePanelRepo([p1]);
+      final container = _makeContainer(panelRepo: panelRepo);
+      final notifier = container.read(panelsProvider.notifier);
+
+      await notifier.getPanels(userId: '7');
+
+      await notifier.updatePanelDataList(
+        userId: '7',
+        panelId: 1,
+        keys: ['site_name', 'site_address'],
+        values: ['NewSite', 'NewAddr'],
+        flow: PanelActionFlow.changeAddress,
+      );
+      var state = container.read(panelsProvider);
+      expect(state.event, PanelEvent.updateSuccess);
+      expect(state.actionFlow, PanelActionFlow.changeAddress);
+      expect(state.updatedPanel?.siteName, 'NewSite');
+
+      panelRepo.throwServerUpdatedNoData = true;
+      await notifier.updatePanelData(
+        userId: '7',
+        panelId: 1,
+        key: 'admin_mobile_number',
+        value: '8888888888',
+        flow: PanelActionFlow.changeAdminNumber,
+      );
+      state = container.read(panelsProvider);
+      expect(state.event, PanelEvent.updateSuccess);
+      expect(state.updatedPanel?.adminMobileNumber, '8888888888');
+    });
   });
 
   group('notificationsProvider', () {
-    test('fetches server inbox, marks read, and falls back offline',
+    test('fetches server inbox, marks read, clears all, and falls back offline',
         () async {
       final notifRepo = _FakeNotificationRepo()
         ..serverItems = [
@@ -426,6 +859,16 @@ void main() {
       state = container.read(notificationsProvider);
       expect(state.fromServer, isFalse);
       expect(state.items.length, 2);
+
+      // clearAll wipes state + local inbox.
+      notifRepo.online = true;
+      notifRepo.markedAll = false;
+      await container.read(notificationsProvider.notifier).clearAll();
+      state = container.read(notificationsProvider);
+      expect(state.items, isEmpty);
+      expect(state.unreadCount, 0);
+      expect(notifRepo.markedAll, isTrue);
+      expect(await AlertInbox.list(), isEmpty);
     });
   });
 }

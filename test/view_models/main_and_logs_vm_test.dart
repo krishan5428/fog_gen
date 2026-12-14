@@ -2,14 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/repo/logs_service.dart';
-import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/application_class.dart';
 import 'package:fog_gen_new/presentation/screens/logs/log_entry.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_viewmodel.dart';
 import 'package:fog_gen_new/presentation/screens/main/main_viewmodel.dart';
+import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_viewmodel.dart';
 
 /// Local SR1 panel on 127.0.0.1 answering by request packet id.
 class Sr1Panel {
@@ -86,111 +88,143 @@ class FakeLogs extends Fake implements LogsService {
 }
 
 void main() {
-  group('MainViewModel (SR1 session)', () {
+  group('MainNotifier (SR1 session)', () {
     late Sr1Panel panel;
     setUp(() async => panel = await Sr1Panel.start());
     tearDown(() => panel.close());
 
     test('connect: handshake stores MAC/version/id, loads the dashboard, '
         'then disconnect sends 013', () async {
-      final vm = MainViewModel(
-        panel: panelAt(panel.port),
-        socketRepository: SocketRepository(),
-      );
-      await vm.connect();
-      expect(vm.isConnected, isTrue);
+      final p = panelAt(panel.port);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.listen(mainProvider(p), (_, _) {});
+
+      final notifier = container.read(mainProvider(p).notifier);
+      await notifier.connect();
+
+      var state = container.read(mainProvider(p));
+      expect(state.isConnected, isTrue);
       expect(Application().macAddress, '004145098123236254');
       expect(Application().firmware, 'V0.1.1C');
       expect(Application().panelId, '999999');
 
-      await until(() => !vm.isInitializing);
-      expect(vm.isInitializing, isFalse);
-      expect(vm.panelSR1ViewModel!.adminStatus, 'ARMED');
+      await until(() => !container.read(mainProvider(p)).isInitializing);
+      state = container.read(mainProvider(p));
+      expect(state.isInitializing, isFalse);
+      expect(
+        container.read(panelSR1Provider(state.activeSocketRepository!)).adminStatus,
+        'ARMED',
+      );
 
-      await vm.disconnect();
+      await notifier.disconnect();
+      state = container.read(mainProvider(p));
       expect(panel.ids, contains('013'));
-      expect(vm.isConnected, isFalse);
-      expect(vm.event, MainViewEvent.showDisconnectedToast);
-      vm.dispose();
+      expect(state.isConnected, isFalse);
+      expect(state.event, MainViewEvent.showDisconnectedToast);
     }, timeout: const Timeout(Duration(seconds: 20)));
 
     test('busy panel: kills the ghost session, retries once, then asks the '
         'user', () async {
       panel.connectReply = 'S*000#3#*E';
-      final vm = MainViewModel(
-        panel: panelAt(panel.port),
-        socketRepository: SocketRepository(),
-      );
-      unawaited(vm.connect());
+      final p = panelAt(panel.port);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.listen(mainProvider(p), (_, _) {});
+
+      final notifier = container.read(mainProvider(p).notifier);
+      unawaited(notifier.connect());
       await until(
-        () => vm.event == MainViewEvent.showAlreadyConnectedDialog,
+        () =>
+            container.read(mainProvider(p)).event ==
+            MainViewEvent.showAlreadyConnectedDialog,
         seconds: 10,
       );
-      expect(vm.event, MainViewEvent.showAlreadyConnectedDialog);
+      final state = container.read(mainProvider(p));
+      expect(state.event, MainViewEvent.showAlreadyConnectedDialog);
       expect(panel.ids.where((i) => i == '000'), hasLength(2));
       expect(panel.ids, contains('013'));
-      expect(vm.isConnected, isFalse);
-      expect(vm.isConnecting, isFalse);
-      vm.dispose();
+      expect(state.isConnected, isFalse);
+      expect(state.isConnecting, isFalse);
     }, timeout: const Timeout(Duration(seconds: 20)));
 
     test('unknown handshake reply → connection failed', () async {
       panel.connectReply = 'S*000#0#*E';
-      final vm = MainViewModel(
-        panel: panelAt(panel.port),
-        socketRepository: SocketRepository(),
-      );
-      await vm.connect();
-      expect(vm.isConnected, isFalse);
-      expect(vm.event, MainViewEvent.showConnectionFailedToast);
-      vm.dispose();
+      final p = panelAt(panel.port);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.listen(mainProvider(p), (_, _) {});
+
+      await container.read(mainProvider(p).notifier).connect();
+      final state = container.read(mainProvider(p));
+      expect(state.isConnected, isFalse);
+      expect(state.event, MainViewEvent.showConnectionFailedToast);
     });
 
     test('panel unreachable → connection failed', () async {
       final port = panel.port;
       await panel.close();
-      final vm = MainViewModel(
-        panel: panelAt(port),
-        socketRepository: SocketRepository(),
-      );
-      await vm.connect();
-      expect(vm.event, MainViewEvent.showConnectionFailedToast);
-      expect(vm.isConnecting, isFalse);
-      vm.dispose();
+      final p = panelAt(port);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.listen(mainProvider(p), (_, _) {});
+
+      await container.read(mainProvider(p).notifier).connect();
+      final state = container.read(mainProvider(p));
+      expect(state.event, MainViewEvent.showConnectionFailedToast);
+      expect(state.isConnecting, isFalse);
     });
   });
 
-  group('LogsViewModel / LogEntry', () {
+  group('LogsNotifier / LogEntry', () {
     final p = PanelData.fromJson({'pnl_id': 1});
 
     test('logs → success, parsed in order', () async {
-      final vm = LogsViewModel(
-        logsService: FakeLogs([
-          {'event_name': 'Fire', 'event_time': '25-11-2026 10:09:15'},
-        ]),
-        panelData: p,
+      final container = ProviderContainer(
+        overrides: [
+          logsServiceProvider.overrideWithValue(
+            FakeLogs([
+              {'event_name': 'Fire', 'event_time': '25-11-2026 10:09:15'},
+            ]),
+          ),
+        ],
       );
-      await until(() => vm.state != LogsState.loading);
-      expect(vm.state, LogsState.success);
-      expect(vm.logs.single.message, 'Fire');
-      expect(vm.logs.single.timestamp, DateTime(2026, 11, 25, 10, 9, 15));
+      addTearDown(container.dispose);
+      container.listen(logsProvider(p), (_, _) {});
+
+      await until(() => container.read(logsProvider(p)).status != LogsState.loading);
+      final state = container.read(logsProvider(p));
+      expect(state.status, LogsState.success);
+      expect(state.logs.single.message, 'Fire');
+      expect(state.logs.single.timestamp, DateTime(2026, 11, 25, 10, 9, 15));
     });
 
     test('no logs → empty; service error → error', () async {
-      final empty = LogsViewModel(
-        logsService: FakeLogs(<Map<String, dynamic>>[]),
-        panelData: p,
+      final emptyContainer = ProviderContainer(
+        overrides: [
+          logsServiceProvider.overrideWithValue(
+            FakeLogs(<Map<String, dynamic>>[]),
+          ),
+        ],
       );
-      final err = LogsViewModel(
-        logsService: FakeLogs(Exception('x')),
-        panelData: p,
+      addTearDown(emptyContainer.dispose);
+      emptyContainer.listen(logsProvider(p), (_, _) {});
+
+      final errContainer = ProviderContainer(
+        overrides: [
+          logsServiceProvider.overrideWithValue(FakeLogs(Exception('x'))),
+        ],
       );
+      addTearDown(errContainer.dispose);
+      errContainer.listen(logsProvider(p), (_, _) {});
+
       await until(
         () =>
-            empty.state != LogsState.loading && err.state != LogsState.loading,
+            emptyContainer.read(logsProvider(p)).status != LogsState.loading &&
+            errContainer.read(logsProvider(p)).status != LogsState.loading,
       );
-      expect(empty.state, LogsState.empty);
-      expect(err.state, LogsState.error);
+      expect(emptyContainer.read(logsProvider(p)).status, LogsState.empty);
+      expect(errContainer.read(logsProvider(p)).status, LogsState.error);
     });
 
     test('LogEntry round-trips; missing name → "Unknown Event"', () {

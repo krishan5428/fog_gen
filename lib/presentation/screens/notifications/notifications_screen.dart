@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/notifications_provider.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:intl/intl.dart';
 
@@ -15,17 +17,18 @@ import '../logs/logs_screen.dart';
 /// [AlertInbox] when offline), opened from the bell on Home. Opening marks
 /// unread items read; tapping an alert marks it read and opens that panel's
 /// event history.
-class NotificationsScreen extends StatefulWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key, required this.panels});
 
   /// The user's panels, to open an alert's event history.
   final List<PanelData> panels;
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   List<AlertItem>? _items;
   StreamSubscription<dynamic>? _foregroundSub;
 
@@ -37,7 +40,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     ) {
       unawaited(_load(markReadOnLoad: false));
     });
-    unawaited(_load());
+    Future.microtask(() {
+      if (!mounted) return;
+      unawaited(_load());
+    });
   }
 
   @override
@@ -47,19 +53,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _load({bool markReadOnLoad = true}) async {
-    final snapshot = await NotificationManager.instance.loadInbox();
+    final snapshot = await ref.read(notificationsProvider.notifier).loadInbox();
     if (!mounted) return;
     // Show this visit's unread ones with their indicator, then mark read.
     setState(() => _items = snapshot.items);
     if (markReadOnLoad &&
         (snapshot.unreadCount > 0 ||
             snapshot.items.any((item) => !item.isRead))) {
-      await NotificationManager.instance.markAllRead();
+      await ref.read(notificationsProvider.notifier).markAllRead();
     }
   }
 
   Future<void> _markAllRead() async {
-    await NotificationManager.instance.markAllRead();
+    await ref.read(notificationsProvider.notifier).markAllRead();
     if (!mounted) return;
     setState(() {
       _items = _items?.map((e) => e.read()).toList();
@@ -67,14 +73,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _clearAll() async {
-    await NotificationManager.instance.markAllRead();
-    await AlertInbox.clear();
+    await ref.read(notificationsProvider.notifier).clearAll();
     if (mounted) setState(() => _items = const []);
   }
 
   Future<void> _open(AlertItem item) async {
     if (!item.isRead) {
-      unawaited(NotificationManager.instance.markItemRead(item));
+      unawaited(ref.read(notificationsProvider.notifier).markItemRead(item));
       if (mounted) {
         setState(() {
           _items = _items?.map((e) => e.id == item.id ? e.read() : e).toList();

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 
 import '../panel_sr1/panel_sr1_viewmodel.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
-class OutputControlsWidget extends StatelessWidget {
+class OutputControlsWidget extends ConsumerWidget {
   const OutputControlsWidget({super.key});
 
   void _showConfirmationDialog({
@@ -75,8 +76,10 @@ class OutputControlsWidget extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final viewModel = context.watch<PanelSR1ViewModel>();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final socketRepo = ref.watch(currentSr1SocketProvider);
+    final sr1State = ref.watch(panelSR1Provider(socketRepo));
+    final notifier = ref.read(panelSR1Provider(socketRepo).notifier);
 
     const buttonTextStyle = TextStyle(
       fontFamily: 'Montserrat',
@@ -84,7 +87,7 @@ class OutputControlsWidget extends StatelessWidget {
       letterSpacing: 0.5,
       fontSize: 12,
     );
-    final bool isSounderOn = viewModel.outputSounderStatus == "ON";
+    final bool isSounderOn = sr1State.outputSounderStatus == "ON";
     final String sounderButtonText = isSounderOn ? "OFF SOUNDER" : "ON SOUNDER";
 
     final ButtonStyle sounderButtonStyle = ElevatedButton.styleFrom(
@@ -101,7 +104,7 @@ class OutputControlsWidget extends StatelessWidget {
       textStyle: buttonTextStyle,
     );
 
-    final bool isFanOn = viewModel.outputAuto3Status == "ON";
+    final bool isFanOn = sr1State.outputAuto3Status == "ON";
     final String fanButtonText = isFanOn ? "OFF EXHAUST FAN" : "ON EXHAUST FAN";
 
     final ButtonStyle fanButtonStyle = ElevatedButton.styleFrom(
@@ -116,7 +119,7 @@ class OutputControlsWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // ✅ First row
+        // First row
         Row(
           children: [
             Expanded(
@@ -133,9 +136,9 @@ class OutputControlsWidget extends StatelessWidget {
                     onConfirm: () {
                       HapticFeedback.lightImpact();
                       if (isSounderOn) {
-                        viewModel.sendSounderOffAckCommand();
+                        notifier.sendSounderOffAckCommand();
                       } else {
-                        viewModel.sendSounderOnCommand();
+                        notifier.sendSounderOnCommand();
                       }
                     },
                   );
@@ -155,7 +158,7 @@ class OutputControlsWidget extends StatelessWidget {
                         "Are you sure you want to trigger the fogger (pulse)?",
                     onConfirm: () {
                       HapticFeedback.lightImpact();
-                      viewModel.sendAutomationPulseCommand(2);
+                      notifier.sendAutomationPulseCommand(2);
                     },
                   );
                 },
@@ -183,13 +186,16 @@ class OutputControlsWidget extends StatelessWidget {
                         "Are you sure you want to turn the exhaust fan ${isFanOn ? "OFF" : "ON"}?",
                     onConfirm: () {
                       HapticFeedback.lightImpact();
-                      viewModel.sendAutomationToggleCommand(3, !isFanOn);
+                      notifier.sendAutomationToggleCommand(3, !isFanOn);
                     },
                   );
                 },
                 child: Text(
                   fanButtonText,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -203,7 +209,7 @@ class OutputControlsWidget extends StatelessWidget {
                     content: "Are you sure you want to reset all alarms?",
                     onConfirm: () {
                       HapticFeedback.lightImpact();
-                      viewModel.sendAlarmResetCommand();
+                      notifier.sendAlarmResetCommand();
                     },
                   );
                 },

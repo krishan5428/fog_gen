@@ -1,16 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../utils/responsive.dart';
 import '../../utils/snackbar_helper.dart';
-import '../cubit/user/user_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-class ChangeEmailAddressBottomSheet extends StatefulWidget {
+class ChangeEmailAddressBottomSheet extends ConsumerStatefulWidget {
   final String userId;
   final String formKey;
 
@@ -21,12 +23,12 @@ class ChangeEmailAddressBottomSheet extends StatefulWidget {
   });
 
   @override
-  State<ChangeEmailAddressBottomSheet> createState() =>
+  ConsumerState<ChangeEmailAddressBottomSheet> createState() =>
       _ChangeEmailAddressBottomSheetState();
 }
 
 class _ChangeEmailAddressBottomSheetState
-    extends State<ChangeEmailAddressBottomSheet> {
+    extends ConsumerState<ChangeEmailAddressBottomSheet> {
   final TextEditingController _addressController = TextEditingController();
   String? _errorText;
 
@@ -41,100 +43,103 @@ class _ChangeEmailAddressBottomSheetState
     final fontSize = Responsive.fontSize(context);
     final spacingBwtView = Responsive.spacingBwtView(context);
 
-    return BlocListener<UserCubit, UserState>(
-      listener: (context, state) async {
-        if (state is UserLoading) {
-          ProgressDialog.show(context, message: 'Updating, please wait!');
-        }
+    ref.listen<AuthState>(authProvider, (prev, next) async {
+      if (!mounted) return;
+      if (next.flow != AuthFlow.profile) return;
 
-        if (state is UserUpdateSuccess) {
-          ProgressDialog.dismiss(context);
+      if (prev?.isLoading != true && next.isLoading) {
+        ProgressDialog.show(context, message: 'Updating, please wait!');
+      } else if (prev?.isLoading == true && !next.isLoading) {
+        ProgressDialog.dismiss(context);
+      }
 
+      if (next.eventSeq != prev?.eventSeq) {
+        if (next.event == AuthEvent.updateSuccess) {
           final confirmed = await showConfirmationDialog(
             context: context,
             message: 'Email Updated!\nYou need to login again!',
             confirmText: 'OK',
           );
 
-          if (confirmed == true && context.mounted) {
+          if (!context.mounted) return;
+          if (confirmed == true) {
             SnackBarHelper.showSnackBar(context, 'Updated Successfully');
             closeSheetAndLogInAgain(context);
           }
-        } else if (state is UserUpdateFailure) {
-          ProgressDialog.dismiss(context);
+        } else if (next.event == AuthEvent.updateFailure) {
           SnackBarHelper.showSnackBar(context, 'Error while updating email');
         }
-      },
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-          left: 16,
-          right: 16,
-          top: 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: spacingBwtView * 4,
-              height: spacingBwtView / 2.5,
-              margin: EdgeInsets.only(bottom: spacingBwtView * 2),
-              decoration: BoxDecoration(
-                color: AppPalette.borderStrong,
-                borderRadius: BorderRadius.circular(2),
+      }
+    });
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+        left: 16,
+        right: 16,
+        top: 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: spacingBwtView * 4,
+            height: spacingBwtView / 2.5,
+            margin: EdgeInsets.only(bottom: spacingBwtView * 2),
+            decoration: BoxDecoration(
+              color: AppPalette.borderStrong,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Text(
+            'Update Email Address',
+            style: AppText.title.copyWith(
+              fontWeight: FontWeight.bold,
+              fontSize: fontSize * 1.1,
+            ),
+          ),
+          SizedBox(height: spacingBwtView * 2),
+          AppTextField(
+            label: 'Enter new email address',
+            controller: _addressController,
+            keyboardType: TextInputType.emailAddress,
+            errorText: _errorText,
+          ),
+          SizedBox(height: spacingBwtView * 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel', style: AppText.body),
               ),
-            ),
-            Text(
-              'Update Email Address',
-              style: AppText.title.copyWith(
-                fontWeight: FontWeight.bold,
-                fontSize: fontSize * 1.1,
-              ),
-            ),
-
-            SizedBox(height: spacingBwtView * 2),
-
-            AppTextField(
-              label: 'Enter new email address',
-              controller: _addressController,
-              keyboardType: TextInputType.emailAddress,
-              errorText: _errorText,
-            ),
-            SizedBox(height: spacingBwtView * 2),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Cancel", style: AppText.body),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final address = _addressController.text.trim();
-                    if (address.isEmpty) {
-                      setState(
-                        () => _errorText = 'Email Address cannot be empty',
-                      );
-                      return;
-                    }
-                    context.read<UserCubit>().updateUser(
+              ElevatedButton(
+                onPressed: () {
+                  final address = _addressController.text.trim();
+                  if (address.isEmpty) {
+                    setState(
+                      () => _errorText = 'Email Address cannot be empty',
+                    );
+                    return;
+                  }
+                  unawaited(
+                    ref.read(authProvider.notifier).updateUser(
                       userId: widget.userId,
                       key: widget.formKey,
                       value: address,
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppPalette.ink,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text("Submit"),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppPalette.ink,
+                  foregroundColor: Colors.white,
                 ),
-              ],
-            ),
-            SizedBox(height: spacingBwtView * 2),
-          ],
-        ),
+                child: const Text('Submit'),
+              ),
+            ],
+          ),
+          SizedBox(height: spacingBwtView * 2),
+        ],
       ),
     );
   }

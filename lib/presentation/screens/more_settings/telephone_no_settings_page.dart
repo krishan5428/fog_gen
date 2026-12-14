@@ -1,85 +1,66 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/screens/more_settings/telephone_no_settings_viewmodel.dart';
-import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../../core/data/pojo/panel_data.dart';
-import '../../../core/responses/socket_repository.dart';
 import '../../widgets/app_bar.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
-class TelephoneNoSettingsPage extends StatelessWidget {
+class TelephoneNoSettingsPage extends ConsumerStatefulWidget {
   final PanelData panelData;
 
   const TelephoneNoSettingsPage({super.key, required this.panelData});
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => TelephoneNoSettingsViewModel(
-        socketRepository: SocketRepository(),
-        panelData: panelData, // pass into VM if needed
-      ),
-      child: const _TelephoneNoSettingsView(),
-    );
-  }
+  ConsumerState<TelephoneNoSettingsPage> createState() =>
+      _TelephoneNoSettingsPageState();
 }
 
-class _TelephoneNoSettingsView extends StatefulWidget {
-  const _TelephoneNoSettingsView();
-
-  @override
-  State<_TelephoneNoSettingsView> createState() =>
-      _TelephoneNoSettingsViewState();
-}
-
-class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
-  late final TelephoneNoSettingsViewModel _vm;
+class _TelephoneNoSettingsPageState
+    extends ConsumerState<TelephoneNoSettingsPage> {
   final List<TextEditingController> _controllers = List.generate(
     10,
     (_) => TextEditingController(),
   );
 
-  bool _wasLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _vm = context.read<TelephoneNoSettingsViewModel>();
-    _vm.addListener(_onVMUpdated);
-  }
-
   @override
   void dispose() {
-    _vm.removeListener(_onVMUpdated);
     for (var c in _controllers) {
       c.dispose();
     }
     super.dispose();
   }
 
-  void _syncControllers() {
+  void _syncControllers(List<TelephoneNumberSetting> settings) {
     if (!mounted) return;
     for (int i = 0; i < 10; i++) {
-      final newValue = _vm.settings[i].number;
+      final newValue = settings[i].number;
       if (_controllers[i].text != newValue) {
         _controllers[i].text = newValue;
       }
     }
   }
 
-  void _onVMUpdated() {
+  void _handleStateChange(
+    TelephoneSettingsState? prev,
+    TelephoneSettingsState next,
+  ) {
     if (!mounted) return;
 
-    if (_wasLoading && !_vm.isLoading) {
-      _syncControllers();
+    if ((prev?.isLoading ?? true) && !next.isLoading) {
+      _syncControllers(next.settings);
     }
-    _wasLoading = _vm.isLoading;
 
-    switch (_vm.event) {
+    if (next.eventSeq == prev?.eventSeq ||
+        next.event == TelephoneSettingsEvent.none) {
+      return;
+    }
+
+    switch (next.event) {
       case TelephoneSettingsEvent.settingsReverted:
-        _syncControllers();
+        _syncControllers(next.settings);
         break;
 
       case TelephoneSettingsEvent.showUpdateSuccessToast:
@@ -88,11 +69,11 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
           type: ToastificationType.success,
           style: ToastificationStyle.fillColored,
           title: const Text('Success'),
-          description: Text(_vm.lastUpdateMessage),
+          description: Text(next.lastUpdateMessage),
           alignment: Alignment.center,
           autoCloseDuration: const Duration(seconds: 3),
         );
-        _syncControllers();
+        _syncControllers(next.settings);
         break;
 
       case TelephoneSettingsEvent.showUpdateFailedToast:
@@ -117,11 +98,13 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
         );
         break;
 
-      default:
+      case TelephoneSettingsEvent.none:
         break;
     }
 
-    _vm.resetEvent();
+    ref
+        .read(telephoneSettingsProvider(widget.panelData).notifier)
+        .resetEvent();
   }
 
   void _showConfirm({
@@ -160,123 +143,122 @@ class _TelephoneNoSettingsViewState extends State<_TelephoneNoSettingsView> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<TelephoneNoSettingsViewModel>(
-      builder: (_, vm, __) {
-        return Scaffold(
-          backgroundColor: AppPalette.page,
-          appBar: CustomAppBar(
-            pageName: 'Telephone Numbers',
-            isFilter: false,
-            isDash: false,
-          ),
-          body: vm.isLoading && _controllers[0].text.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : Stack(
-                  children: [
-                    SafeArea(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 10,
-                        ),
-                        child: Column(
-                          children: [
-                            ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: 10,
-                              itemBuilder: (_, i) {
-                                return _TelephoneRow(
-                                  index: i,
-                                  controller: _controllers[i],
-                                  setting: vm.settings[i],
-                                  onNumberChanged: (v) =>
-                                      vm.updateLocalSetting(i, number: v),
-                                  onTypeChanged: (t) =>
-                                      vm.updateLocalSetting(i, type: t),
-                                );
-                              },
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: OutlinedButton(
-                                      onPressed: vm.isUpdating
-                                          ? null
-                                          : () {
-                                              _showConfirm(
-                                                title: "Discard Changes?",
-                                                content:
-                                                    "Your changes will not be saved.",
-                                                destructive: true,
-                                                onYes: () => vm.cancelChanges(),
-                                              );
-                                            },
-                                      style: OutlinedButton.styleFrom(
-                                        backgroundColor: Colors.white,
-                                        foregroundColor: AppPalette.ink,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 14,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                        ),
-                                      ),
-                                      child: const Text("CANCEL"),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: ElevatedButton.icon(
-                                      onPressed: vm.isUpdating
-                                          ? null
-                                          : () {
-                                              _showConfirm(
-                                                title: "Update All?",
-                                                content:
-                                                    "Are you sure you want to update all 10 numbers?",
-                                                onYes: () =>
-                                                    vm.submitAllChanges(),
-                                              );
-                                            },
-                                      icon: const Icon(Icons.upload, size: 18),
-                                      label: const Text("UPDATE"),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppPalette.ink,
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 14,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                        ),
-                                        elevation: 3,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+    final state = ref.watch(telephoneSettingsProvider(widget.panelData));
+    final notifier =
+        ref.read(telephoneSettingsProvider(widget.panelData).notifier);
 
-                    if (vm.isUpdating)
-                      Container(
-                        color: AppPalette.scrim,
-                        child: const Center(child: CircularProgressIndicator()),
-                      ),
-                  ],
+    ref.listen<TelephoneSettingsState>(
+      telephoneSettingsProvider(widget.panelData),
+      _handleStateChange,
+    );
+
+    return Scaffold(
+      backgroundColor: AppPalette.page,
+      appBar: CustomAppBar(
+        pageName: 'Telephone Numbers',
+        isFilter: false,
+        isDash: false,
+      ),
+      body: state.isLoading && _controllers[0].text.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : Stack(
+              children: [
+                SafeArea(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 10,
+                    ),
+                    child: Column(
+                      children: [
+                        ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: 10,
+                          itemBuilder: (_, i) {
+                            return _TelephoneRow(
+                              index: i,
+                              controller: _controllers[i],
+                              setting: state.settings[i],
+                              onNumberChanged: (v) =>
+                                  notifier.updateLocalSetting(i, number: v),
+                              onTypeChanged: (t) =>
+                                  notifier.updateLocalSetting(i, type: t),
+                            );
+                          },
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: state.isUpdating
+                                      ? null
+                                      : () {
+                                          _showConfirm(
+                                            title: "Discard Changes?",
+                                            content:
+                                                "Your changes will not be saved.",
+                                            destructive: true,
+                                            onYes: notifier.cancelChanges,
+                                          );
+                                        },
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: AppPalette.ink,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  child: const Text("CANCEL"),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: state.isUpdating
+                                      ? null
+                                      : () {
+                                          _showConfirm(
+                                            title: "Update All?",
+                                            content:
+                                                "Are you sure you want to update all 10 numbers?",
+                                            onYes: notifier.submitAllChanges,
+                                          );
+                                        },
+                                  icon: const Icon(Icons.upload, size: 18),
+                                  label: const Text("UPDATE"),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppPalette.ink,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    elevation: 3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-        );
-      },
+                if (state.isUpdating)
+                  Container(
+                    color: AppPalette.scrim,
+                    child: const Center(child: CircularProgressIndicator()),
+                  ),
+              ],
+            ),
     );
   }
 }

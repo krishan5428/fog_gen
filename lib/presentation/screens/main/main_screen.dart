@@ -1,74 +1,35 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
+import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_fragment.dart';
 import 'package:fog_gen_new/presentation/screens/main/panel_sr1/panel_sr1_viewmodel.dart';
 import 'package:fog_gen_new/presentation/screens/main/widgets/input_controls_widget.dart';
 import 'package:fog_gen_new/presentation/screens/main/widgets/output_controls_widget.dart';
-import 'package:logger/logger.dart';
-import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
-
-import '../../../core/responses/socket_repository.dart';
-import '../../widgets/app_bar.dart';
-import 'main_viewmodel.dart';
-import 'control_choice_dialog.dart';
-import 'sr1_toasts.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/more_settings/more_settings.dart';
 import 'package:fog_gen_new/presentation/widgets/control/control_layout.dart';
+import 'package:logger/logger.dart';
+import 'package:toastification/toastification.dart';
 
-class MainScreen extends StatelessWidget {
+import '../../widgets/app_bar.dart';
+import 'control_choice_dialog.dart';
+import 'main_viewmodel.dart';
+import 'sr1_toasts.dart';
+
+class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key, required this.panelData});
   final PanelData panelData;
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) =>
-          MainViewModel(panel: panelData, socketRepository: SocketRepository()),
-      child: _MainView(panelData: panelData),
-    );
-  }
+  ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainView extends StatefulWidget {
-  const _MainView({required this.panelData});
-  final PanelData panelData;
-
-  @override
-  State<_MainView> createState() => _MainViewState();
-}
-
-class _MainViewState extends State<_MainView> {
+class _MainScreenState extends ConsumerState<MainScreen> {
   final log = Logger();
-  PanelSR1ViewModel? _panelSR1ViewModel;
-  Timer? _inactivityTimer;
-  Timer? _warningTimer;
-  late MainViewModel mainViewModel;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      mainViewModel = Provider.of<MainViewModel>(context, listen: false);
-      mainViewModel.addListener(_handleMainViewModelEvents);
-    });
-  }
-
-  @override
-  void dispose() {
-    if (mounted) {
-      final viewModel = mainViewModel;
-      viewModel.removeListener(_handleMainViewModelEvents);
-    }
-    _panelSR1ViewModel?.removeListener(_handlePanelSR1ViewModelEvents);
-    _panelSR1ViewModel?.dispose();
-    super.dispose();
-  }
 
   void _showToast(ToastSpec? spec) {
     if (spec == null || !mounted) return;
@@ -99,27 +60,15 @@ class _MainViewState extends State<_MainView> {
     );
   }
 
-  // ---------------- Event Handlers ----------------
-  void _handleMainViewModelEvents() {
-    if (!mounted) return;
-    final viewModel = mainViewModel;
+  void _handleMainEvent(MainState next) {
+    if (!mounted || next.event == MainViewEvent.none) return;
 
-    if (viewModel.panelSR1ViewModel != _panelSR1ViewModel) {
-      _panelSR1ViewModel?.removeListener(_handlePanelSR1ViewModelEvents);
-      _panelSR1ViewModel = viewModel.panelSR1ViewModel;
-      _panelSR1ViewModel?.addListener(_handlePanelSR1ViewModelEvents);
-    }
+    log.d("Handling Main UI Event: ${next.event.name}");
 
-    if (viewModel.event == MainViewEvent.none) return;
-
-    log.d("Handling Main UI Event: ${viewModel.event.name}");
-
-    switch (viewModel.event) {
+    switch (next.event) {
       case MainViewEvent.dismissInactivityDialog:
-        if (viewModel.isConnected) {
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-          }
+        if (next.isConnected && Navigator.canPop(context)) {
+          Navigator.pop(context);
         }
         break;
       case MainViewEvent.showInactivityWarningDialog:
@@ -129,71 +78,28 @@ class _MainViewState extends State<_MainView> {
         _showAlreadyConnectedDialog();
         break;
       default:
-        _showToast(toastForMainEvent(viewModel.event));
+        _showToast(toastForMainEvent(next.event));
     }
-    viewModel.resetEvent();
 
-    _handleConnectionStateChange();
+    ref.read(mainProvider(widget.panelData).notifier).resetEvent();
   }
 
   void _showAlreadyConnectedDialog() {
-    final viewModel = mainViewModel;
     showDialog(
       context: context,
       builder: (_) => ControlChoiceDialog(
         title: "Connection Status",
         message: "This panel appears to be already connected.",
         actionLabel: "Force Disconnect",
-        onAction: viewModel.forceDisconnectAndAllowReconnect,
+        onAction: () => ref
+            .read(mainProvider(widget.panelData).notifier)
+            .forceDisconnectAndAllowReconnect(),
       ),
-    );
-  }
-
-  void _handlePanelSR1ViewModelEvents() {
-    if (!mounted) return;
-    if (_panelSR1ViewModel == null) return;
-    final event = _panelSR1ViewModel!.event;
-    if (event == PanelSR1ViewEvent.none) return;
-
-    log.d("Handling Panel SR1 UI Event: ${event.name}");
-
-    if (event == PanelSR1ViewEvent.showConnectionTimeout) {
-      Provider.of<MainViewModel>(context, listen: false).disconnect();
-    }
-    _showToast(toastForPanelEvent(event, _panelSR1ViewModel!.eventData));
-    _panelSR1ViewModel!.resetEvent();
-  }
-
-  void _handleConnectionStateChange() {
-    if (!mounted) return;
-    final viewModel = mainViewModel;
-
-    if (viewModel.isConnected) {
-      _resetInactivityTimer();
-    } else {
-      _inactivityTimer?.cancel();
-      _warningTimer?.cancel();
-    }
-  }
-
-  void _resetInactivityTimer() {
-    final viewModel = mainViewModel;
-
-    if (!viewModel.isConnected) return;
-
-    _inactivityTimer?.cancel();
-    _warningTimer?.cancel();
-
-    _inactivityTimer = Timer(
-      const Duration(minutes: 3),
-      _showInactivityWarningDialog,
     );
   }
 
   void _showInactivityWarningDialog() {
     if (!mounted) return;
-
-    final viewModel = mainViewModel;
 
     showDialog(
       context: context,
@@ -204,7 +110,8 @@ class _MainViewState extends State<_MainView> {
             "You were inactive for 3 minutes.\n\n"
             "You will be disconnected in 1 minute unless you stay connected.",
         actionLabel: "Stay Connected",
-        onAction: viewModel.stayConnected,
+        onAction: () =>
+            ref.read(mainProvider(widget.panelData).notifier).stayConnected(),
       ),
     );
   }
@@ -212,18 +119,37 @@ class _MainViewState extends State<_MainView> {
   /// Closes the panel connection, then goes back to the screen that opened
   /// this one (Home), which keeps its list and scroll position.
   void _leave(BuildContext context) {
-    final vm = Provider.of<MainViewModel>(context, listen: false);
-    final wasConnected = vm.isConnected;
-    vm.disconnect();
-    if (wasConnected) {
-      vm.socketRepository.stopAllActivity();
-    }
+    ref.read(mainProvider(widget.panelData).notifier).disconnect();
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.watch<MainViewModel>();
+    final mainState = ref.watch(mainProvider(widget.panelData));
+    final notifier = ref.read(mainProvider(widget.panelData).notifier);
+
+    ref.listen<MainState>(mainProvider(widget.panelData), (prev, next) {
+      if (next.eventSeq != prev?.eventSeq && next.event != MainViewEvent.none) {
+        _handleMainEvent(next);
+      }
+    });
+
+    final activeSocket = mainState.activeSocketRepository;
+    if (activeSocket != null) {
+      ref.listen<PanelSR1State>(panelSR1Provider(activeSocket), (prev, next) {
+        if (!mounted ||
+            next.eventSeq == prev?.eventSeq ||
+            next.event == PanelSR1ViewEvent.none) {
+          return;
+        }
+        log.d("Handling Panel SR1 UI Event: ${next.event.name}");
+        if (next.event == PanelSR1ViewEvent.showConnectionTimeout) {
+          notifier.disconnect();
+        }
+        _showToast(toastForPanelEvent(next.event, next.eventData));
+        ref.read(panelSR1Provider(activeSocket).notifier).resetEvent();
+      });
+    }
 
     return PopScope(
       canPop: false,
@@ -233,12 +159,7 @@ class _MainViewState extends State<_MainView> {
       },
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onTap: () {
-          Provider.of<MainViewModel>(
-            context,
-            listen: false,
-          ).onUserInteraction();
-        },
+        onTap: notifier.onUserInteraction,
         child: Scaffold(
           backgroundColor: AppPalette.page,
           appBar: CustomAppBar(
@@ -248,54 +169,61 @@ class _MainViewState extends State<_MainView> {
             isProfile: false,
             onBack: () => _leave(context),
           ),
-          body: _buildDashboard(viewModel, context),
+          body: _buildDashboard(mainState, notifier, context),
         ),
       ),
     );
   }
 
-  ControlLink _link(MainViewModel vm) {
-    if (vm.isForceCooldownActive) return ControlLink.waiting;
-    if (vm.isConnecting) return ControlLink.connecting;
-    if (vm.isConnected) return ControlLink.connected;
+  ControlLink _link(MainState state) {
+    if (state.isForceCooldownActive) return ControlLink.waiting;
+    if (state.isConnecting) return ControlLink.connecting;
+    if (state.isConnected) return ControlLink.connected;
     return ControlLink.disconnected;
   }
 
   /// UI-2.4 layout, same as the G4 dashboard: header, STATUS / INPUTS /
   /// OUTPUTS, then LOGS · SETTINGS. The buttons send the same commands as
   /// before.
-  Widget _buildDashboard(MainViewModel viewModel, BuildContext context) {
+  Widget _buildDashboard(
+    MainState mainState,
+    MainNotifier notifier,
+    BuildContext context,
+  ) {
+    final activeSocket = mainState.activeSocketRepository;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
         ControlHeader(
-          siteName: viewModel.panel.siteName,
-          panelName: viewModel.panel.panelName,
-          link: _link(viewModel),
+          siteName: mainState.panel.siteName,
+          panelName: mainState.panel.panelName,
+          link: _link(mainState),
           onConnectToggle: () {
-            if (viewModel.isConnected) {
-              viewModel.disconnect();
-              viewModel.socketRepository.stopAllActivity();
+            if (mainState.isConnected) {
+              notifier.disconnect();
             } else {
-              viewModel.connect();
+              notifier.connect();
             }
           },
           onSounderOff: () {
             HapticFeedback.lightImpact();
-            viewModel.sendSounderOffAckCommand();
+            notifier.sendSounderOffAckCommand();
           },
         ),
-        if (viewModel.isConnected && viewModel.isInitializing)
+        if (mainState.isConnected && mainState.isInitializing)
           const ControlLoading(message: 'Fetching latest status and controls…')
-        else if (viewModel.isConnected)
-          ChangeNotifierProvider.value(
-            value: viewModel.panelSR1ViewModel!,
+        else if (mainState.isConnected && activeSocket != null)
+          ProviderScope(
+            overrides: [
+              currentSr1SocketProvider.overrideWithValue(activeSocket),
+            ],
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ControlSection(
                   title: 'Status',
-                  child: PanelSR1Fragment(isUserEvent: viewModel.isUserEvent),
+                  child: PanelSR1Fragment(isUserEvent: mainState.isUserEvent),
                 ),
                 const ControlSection(
                   title: 'Inputs',
@@ -313,10 +241,10 @@ class _MainViewState extends State<_MainView> {
         ControlFooter(
           onLogs: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => LogsScreen(panelData: viewModel.panel),
+              builder: (_) => LogsScreen(panelData: mainState.panel),
             ),
           ),
-          onSettings: () => _openSettings(viewModel),
+          onSettings: () => _openSettings(mainState, notifier),
         ),
       ],
     );
@@ -324,8 +252,11 @@ class _MainViewState extends State<_MainView> {
 
   /// Panel settings talk to the panel themselves, so the dashboard's live
   /// link is closed first (asked, when connected).
-  Future<void> _openSettings(MainViewModel viewModel) async {
-    if (viewModel.isConnected) {
+  Future<void> _openSettings(
+    MainState mainState,
+    MainNotifier notifier,
+  ) async {
+    if (mainState.isConnected) {
       final ok = await showConfirmationDialog(
         context: context,
         title: 'Open settings?',
@@ -336,12 +267,12 @@ class _MainViewState extends State<_MainView> {
       if (ok != true || !mounted) return;
       // Wait for the panel to get the disconnect packet (≤ 2 s); disconnect()
       // closes the socket itself afterwards, so settings start clean.
-      await viewModel.disconnect();
+      await notifier.disconnect();
     }
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => MoreSettingsScreen(panelData: viewModel.panel),
+        builder: (_) => MoreSettingsScreen(panelData: mainState.panel),
       ),
     );
   }

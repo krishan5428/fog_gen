@@ -68,6 +68,8 @@ class NotificationManager {
   NotificationRepository get repository =>
       _repoOverride ?? NotificationRepositoryImpl();
 
+  NotificationRepository? get testingRepository => _repoOverride;
+
   @visibleForTesting
   void setRepositoryForTesting(NotificationRepository? repo) {
     _repoOverride = repo;
