@@ -7,61 +7,57 @@ class AppTheme {
     final baseTheme = ThemeData.light();
 
     return ThemeData(
+      useMaterial3: true,
+      colorScheme: const ColorScheme.light(
+        primary: AppPalette.ink,
+        onPrimary: AppPalette.surface,
+        secondary: AppPalette.brand,
+        onSecondary: AppPalette.surface,
+        surface: AppPalette.surface,
+        onSurface: AppPalette.ink,
+        surfaceContainerHighest: AppPalette.surfaceMuted,
+        error: AppPalette.danger,
+        onError: AppPalette.surface,
+        outline: AppPalette.border,
+        outlineVariant: AppPalette.borderStrong,
+      ),
       fontFamily: 'Montserrat',
       // Grey page under the white floating app bar (see CustomAppBar).
       scaffoldBackgroundColor: AppPalette.page,
+      dividerColor: AppPalette.border,
       textTheme: baseTheme.textTheme.copyWith(
-        bodyLarge: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
-        bodyMedium: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
-        bodySmall: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
+        titleLarge: AppText.heading,
+        titleMedium: AppText.title,
+        bodyLarge: AppText.body.copyWith(fontSize: 16),
+        bodyMedium: AppText.body,
+        bodySmall: AppText.small,
+        labelSmall: AppText.caption,
       ),
-      appBarTheme: const AppBarTheme(
-        titleTextStyle: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w600,
-          fontSize: 20,
-        ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppPalette.surface,
+        foregroundColor: AppPalette.ink,
+        titleTextStyle: AppText.title.copyWith(fontSize: 20),
       ),
-      dropdownMenuTheme: const DropdownMenuThemeData(
-        textStyle: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w400,
-          fontSize: 14,
-          color: AppPalette.ink,
-        ),
-      ),
+      dropdownMenuTheme: DropdownMenuThemeData(textStyle: AppText.body),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Montserrat',
-          ),
+          textStyle: AppText.body.copyWith(fontWeight: FontWeight.w500),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Montserrat',
-          ),
+          textStyle: AppText.body.copyWith(fontWeight: FontWeight.w500),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Montserrat',
-          ),
+          textStyle: AppText.body.copyWith(fontWeight: FontWeight.w500),
         ),
       ),
-      dialogTheme: const DialogThemeData(
-        titleTextStyle: TextStyle(color: AppPalette.muted),
-        contentTextStyle: TextStyle(
-          fontSize: 14,
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w400,
-          color: AppPalette.ink,
-        ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppPalette.surface,
+        titleTextStyle: AppText.title.copyWith(color: AppPalette.muted),
+        contentTextStyle: AppText.body,
       ),
     );
   }

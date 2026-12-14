@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/painting.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/app_theme.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 /// WCAG contrast ratio between two opaque colours.
@@ -122,5 +123,18 @@ void main() {
       AppPalette.brand,
     };
     expect(statuses.length, 4, reason: 'status colours must differ');
+  });
+
+  test('AppTheme.lightTheme uses AppPalette and AppText tokens', () {
+    final theme = AppTheme.lightTheme;
+    expect(theme.colorScheme.primary, AppPalette.ink);
+    expect(theme.colorScheme.secondary, AppPalette.brand);
+    expect(theme.colorScheme.error, AppPalette.danger);
+    expect(theme.scaffoldBackgroundColor, AppPalette.page);
+    expect(theme.textTheme.titleLarge?.fontSize, AppText.heading.fontSize);
+    expect(theme.textTheme.titleMedium?.fontSize, AppText.title.fontSize);
+    expect(theme.textTheme.bodyMedium?.fontSize, AppText.body.fontSize);
+    expect(theme.textTheme.bodySmall?.fontSize, AppText.small.fontSize);
+    expect(theme.textTheme.labelSmall?.fontSize, AppText.caption.fontSize);
   });
 }
