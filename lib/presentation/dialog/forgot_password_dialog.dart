@@ -1,33 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-import '../../core/repo/user_repo.dart';
 import '../../utils/snackbar_helper.dart';
-import '../cubit/forgotPass/forget_pswd_cubit.dart';
-import '../cubit/forgotPass/forgot_pass_state.dart';
 
 void forgotPasswordDialog(BuildContext context) {
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (dialogContext) => BlocProvider(
-      create: (_) => ForgetPswdCubit(repository: context.read<UserRepo>()),
-      child: const _ForgotPasswordDialog(),
-    ),
+    builder: (_) => const _ForgotPasswordDialog(),
   );
 }
 
-class _ForgotPasswordDialog extends StatefulWidget {
+class _ForgotPasswordDialog extends ConsumerStatefulWidget {
   const _ForgotPasswordDialog();
 
   @override
-  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+  ConsumerState<_ForgotPasswordDialog> createState() =>
+      _ForgotPasswordDialogState();
 }
 
-class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
   final _identifierController = TextEditingController();
   final _otpController = TextEditingController();
   final _newPassController = TextEditingController();
@@ -59,55 +55,68 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
 
   void _sendOtp() {
     if (_step1Key.currentState?.validate() != true) return;
-    context.read<ForgetPswdCubit>().forgetPassword(
-      mobile: _identifierController.text.trim(),
-    );
+    ref
+        .read(authProvider.notifier)
+        .forgotPassword(mobile: _identifierController.text.trim());
   }
 
   void _resetPassword() {
     if (_step2Key.currentState?.validate() != true) return;
-    context.read<ForgetPswdCubit>().resetPassword(
-      identifier: _identifierController.text.trim(),
-      otp: _otpController.text.trim(),
-      newPassword: _newPassController.text.trim(),
-    );
+    ref.read(authProvider.notifier).resetPassword(
+          identifier: _identifierController.text.trim(),
+          otp: _otpController.text.trim(),
+          newPassword: _newPassController.text.trim(),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ForgetPswdCubit, ForgetPswdState>(
-      listener: (context, state) {
-        if (state is ForgetPswdStateLoading) {
-          ProgressDialog.show(context);
-        } else {
-          ProgressDialog.dismiss(context);
-        }
-        if (state is ForgetPswdStateError) {
-          SnackBarHelper.showSnackBar(context, state.error);
-        } else if (state is ForgetPswdStateSuccess) {
-          SnackBarHelper.showSnackBar(context, state.msg);
-          setState(() {
-            _otpSent = true;
-            _maskedEmail = state.maskedEmail;
-          });
-        } else if (state is ForgetPswdStateResetSuccess) {
-          SnackBarHelper.showSnackBar(context, state.msg);
-          Navigator.of(context).pop();
-        }
-      },
-      builder: (context, state) {
-        final loading = state is ForgetPswdStateLoading;
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          title: Text(_otpSent ? 'Reset Password' : 'Forgot Password'),
-          content: SizedBox(
-            width: MediaQuery.of(context).size.width * 0.85,
-            child: SingleChildScrollView(
-              child: _otpSent ? _buildStep2(loading) : _buildStep1(loading),
-            ),
-          ),
-        );
-      },
+    ref.listen<AuthState>(authProvider, (prev, next) async {
+      if (next.flow != AuthFlow.forgotPassword) return;
+
+      final wasLoading =
+          prev?.isLoading == true && prev?.flow == AuthFlow.forgotPassword;
+      if (!wasLoading && next.isLoading) {
+        ProgressDialog.show(context);
+        return;
+      }
+      if (wasLoading && !next.isLoading) {
+        await ProgressDialog.dismiss(context);
+      }
+
+      if (prev?.eventSeq == next.eventSeq) return;
+      if (!context.mounted) return;
+
+      if (next.event == AuthEvent.forgotOtpFailure ||
+          next.event == AuthEvent.passwordResetFailure) {
+        SnackBarHelper.showSnackBar(context, next.message);
+      } else if (next.event == AuthEvent.forgotOtpSent) {
+        SnackBarHelper.showSnackBar(context, next.message);
+        setState(() {
+          _otpSent = true;
+          _maskedEmail = next.maskedEmail;
+        });
+      } else if (next.event == AuthEvent.passwordResetSuccess) {
+        SnackBarHelper.showSnackBar(context, next.message);
+        Navigator.of(context).pop();
+      }
+    });
+
+    final loading = ref.watch(
+      authProvider.select(
+        (s) => s.isLoading && s.flow == AuthFlow.forgotPassword,
+      ),
+    );
+
+    return AlertDialog(
+      backgroundColor: Colors.white,
+      title: Text(_otpSent ? 'Reset Password' : 'Forgot Password'),
+      content: SizedBox(
+        width: MediaQuery.of(context).size.width * 0.85,
+        child: SingleChildScrollView(
+          child: _otpSent ? _buildStep2(loading) : _buildStep1(loading),
+        ),
+      ),
     );
   }
 
@@ -232,9 +241,11 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
               TextButton(
                 onPressed: loading
                     ? null
-                    : () => context.read<ForgetPswdCubit>().forgetPassword(
-                        mobile: _identifierController.text.trim(),
-                      ),
+                    : () => ref
+                          .read(authProvider.notifier)
+                          .forgotPassword(
+                            mobile: _identifierController.text.trim(),
+                          ),
                 child: const Text('Resend code', style: AppText.body),
               ),
               Row(

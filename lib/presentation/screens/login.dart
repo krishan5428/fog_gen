@@ -4,30 +4,29 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/providers/auth_provider.dart';
+import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/signup.dart';
-import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
 import '../../constants/urls.dart';
-import '../../core/data/repo_impl/vendor_repo_impl.dart';
 import '../../utils/get_device_type.dart';
-import '../cubit/user/user_cubit.dart';
 import '../dialog/forgot_password_dialog.dart';
 import '../dialog/progress.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _mobileController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -61,7 +60,12 @@ class _LoginScreenState extends State<LoginScreen> {
         AppLogger.w("Failed to get FCM token: $e");
       }
       if (context.mounted) {
-        context.read<UserCubit>().login(mobile, pass, fcmToken ?? "");
+        ref.read(authProvider.notifier).login(
+              mobile: mobile,
+              password: pass,
+              deviceToken: fcmToken ?? '',
+              deviceType: getDeviceType(),
+            );
       }
     } else {
       SnackBarHelper.showSnackBar(context, 'Please enter credentials');
@@ -77,67 +81,53 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
 
-    final device = getDeviceType();
+    ref.listen<AuthState>(authProvider, (prev, next) async {
+      if (next.flow != AuthFlow.login) return;
 
-    return BlocListener<UserCubit, UserState>(
-      listener: (context, state) async {
-        if (state is UserLoading) {
-          ProgressDialog.show(context);
-        } else {
-          ProgressDialog.dismiss(context);
-          if (state is UserLoginSuccess) {
-            ProgressDialog.show(context, message: 'Getting vendor data');
-            final user = state.user;
+      final wasLoading = prev?.isLoading == true && prev?.flow == AuthFlow.login;
+      if (!wasLoading && next.isLoading) {
+        ProgressDialog.show(context);
+        return;
+      }
+      if (wasLoading && !next.isLoading) {
+        await ProgressDialog.dismiss(context);
+      }
 
-            await SharedPreferenceHelper.setLoginState(
-              true,
-              user.usrId,
-              device,
-            );
-            if (state.token.isNotEmpty) {
-              await SharedPreferenceHelper.saveToken(state.token);
-            } else {
-              await SharedPreferenceHelper.clearToken();
-            }
-            await SharedPreferenceHelper.saveUserData(user);
+      if (prev?.eventSeq == next.eventSeq) return;
+      if (!context.mounted) return;
 
-            AppLogger.d('loginUserId: ${user.usrId}');
+      if (next.event == AuthEvent.loginSuccess && next.user != null) {
+        ProgressDialog.show(context, message: 'Getting vendor data');
+        final user = next.user!;
+        AppLogger.d('loginUserId: ${user.usrId}');
 
-            // As FireNex: no vendor yet → vendor setup first. With a vendor,
-            // cache it for the vendor profile screen, then the panel list.
-            if (!state.vendorAdded) {
-              if (!context.mounted) return;
-              ProgressDialog.dismiss(context);
-              context.go(AppRoutes.addVendor);
-              return;
-            }
-            try {
-              final vendorResponse = await VendorRepoImpl().getVendor(
-                user.usrId.toString(),
-              );
-              if (vendorResponse.vendorData.isNotEmpty) {
-                await SharedPreferenceHelper.saveVendorData(
-                  vendorResponse.vendorData.last,
-                );
-              }
-            } catch (e) {
-              AppLogger.w('Vendor fetch after login failed: $e');
-            }
-            if (!context.mounted) return;
-            ProgressDialog.dismiss(context);
-            context.go(AppRoutes.home);
-          } else if (state is UserLoginFailure) {
-            // Show the server's reason ("User not registered", "Invalid
-            // mobile or password", …) instead of a generic error.
-            final reason = state.message.trim();
-            SnackBarHelper.showSnackBar(
-              context,
-              reason.isNotEmpty ? reason : "Something went wrong!",
-            );
-          }
+        // As FireNex: no vendor yet → vendor setup first. With a vendor,
+        // cache it for the vendor profile screen, then the panel list.
+        if (!next.vendorAdded) {
+          await ProgressDialog.dismiss(context);
+          if (!context.mounted) return;
+          context.go(AppRoutes.addVendor);
+          return;
         }
-      },
-      child: Scaffold(
+        await ref
+            .read(vendorProvider.notifier)
+            .fetchVendor(userId: user.usrId.toString());
+        if (!context.mounted) return;
+        await ProgressDialog.dismiss(context);
+        if (!context.mounted) return;
+        context.go(AppRoutes.home);
+      } else if (next.event == AuthEvent.loginFailure) {
+        // Show the server's reason ("User not registered", "Invalid
+        // mobile or password", …) instead of a generic error.
+        final reason = next.message.trim();
+        SnackBarHelper.showSnackBar(
+          context,
+          reason.isNotEmpty ? reason : 'Something went wrong!',
+        );
+      }
+    });
+
+    return Scaffold(
         backgroundColor: Colors.white,
         body: SingleChildScrollView(
           child: Padding(
@@ -295,7 +285,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 }

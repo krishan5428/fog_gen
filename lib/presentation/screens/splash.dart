@@ -4,21 +4,21 @@ import 'package:go_router/go_router.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import '../../utils/app_info.dart';
-import '../cubit/user/user_cubit.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/update/app_update_checker.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
 /// The longest the splash stays up. It moves on earlier if the video ends.
@@ -26,7 +26,7 @@ class SplashScreen extends StatefulWidget {
 /// app still starts.
 const Duration maxSplashDuration = Duration(seconds: 2);
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   late VideoPlayerController _controller;
   bool _navigated = false;
   Timer? _maxTimer;
@@ -113,10 +113,12 @@ class _SplashScreenState extends State<SplashScreen> {
         AppLogger.d("🔄 Token changed. Syncing with server...");
 
         if (mounted) {
-          context.read<UserCubit>().updateUser(
-            userId: userId.toString(),
-            key: "device_id", // Must match the DB column name exactly
-            value: freshToken,
+          unawaited(
+            ref.read(authProvider.notifier).updateUser(
+                  userId: userId.toString(),
+                  key: "device_id", // Must match the DB column name exactly
+                  value: freshToken,
+                ),
           );
 
           await SharedPreferenceHelper.saveDeviceToken(freshToken);

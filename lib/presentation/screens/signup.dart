@@ -2,30 +2,29 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
-import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:fog_gen_new/utils/get_device_type.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../constants/urls.dart';
-import '../cubit/user/user_cubit.dart';
 import '../dialog/progress.dart';
 import '../dialog/url_dialog.dart';
 import 'login.dart';
 
-class SignUpScreen extends StatefulWidget {
+class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
 
   @override
-  State<SignUpScreen> createState() => _SignUpScreenState();
+  ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _SignUpScreenState extends State<SignUpScreen> {
+class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _nameController = TextEditingController();
   final _mobileController = TextEditingController();
   final _emailController = TextEditingController();
@@ -80,7 +79,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    context.read<UserCubit>().sendSignupEmailCode(email: email, mobile: mobile);
+    await ref
+        .read(authProvider.notifier)
+        .sendSignupEmailCode(email: email, mobile: mobile);
   }
 
   Future<String> _getFcmTokenSafe() async {
@@ -103,15 +104,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Future<void> _submitSignupWithOtp(String otp) async {
     final fcmToken = await _getFcmTokenSafe();
     if (!mounted) return;
-    context.read<UserCubit>().signUp(
-      name: _nameController.text.trim(),
-      email: _emailController.text.trim(),
-      mobile: _mobileController.text.trim(),
-      password: _passwordController.text.trim(),
-      devInfo: getDeviceType(),
-      deviceId: fcmToken,
-      otp: otp,
-    );
+    await ref.read(authProvider.notifier).signUp(
+          name: _nameController.text.trim(),
+          email: _emailController.text.trim(),
+          mobile: _mobileController.text.trim(),
+          password: _passwordController.text.trim(),
+          devInfo: getDeviceType(),
+          deviceId: fcmToken,
+          otp: otp,
+        );
   }
 
   Future<void> _showOtpDialog() async {
@@ -123,10 +124,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
       builder: (dialogContext) => _SignupOtpDialog(
         email: _emailController.text.trim(),
         onResend: () {
-          context.read<UserCubit>().sendSignupEmailCode(
-            email: _emailController.text.trim(),
-            mobile: _mobileController.text.trim(),
-          );
+          ref.read(authProvider.notifier).sendSignupEmailCode(
+                email: _emailController.text.trim(),
+                mobile: _mobileController.text.trim(),
+              );
         },
         onVerify: _submitSignupWithOtp,
       ),
@@ -134,20 +135,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _otpDialogOpen = false;
   }
 
-  Future<void> _handleSignupSuccess(UserSignUpSuccess state) async {
+  Future<void> _handleSignupSuccess(AuthState state) async {
     if (_otpDialogOpen && mounted) {
       Navigator.of(context, rootNavigator: true).pop();
       _otpDialogOpen = false;
     }
 
     if (state.user != null && state.token.isNotEmpty) {
-      await SharedPreferenceHelper.setLoginState(
-        true,
-        state.user!.usrId,
-        getDeviceType(),
-      );
-      await SharedPreferenceHelper.saveToken(state.token);
-      await SharedPreferenceHelper.saveUserData(state.user!);
       if (!mounted) return;
       SnackBarHelper.showSnackBar(context, state.message);
       context.go(state.vendorAdded ? AppRoutes.home : AppRoutes.addVendor);
@@ -173,25 +167,35 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ),
     );
 
-    return BlocListener<UserCubit, UserState>(
-      listener: (context, state) {
-        if (state is UserLoading) {
-          ProgressDialog.show(context);
-        } else {
-          ProgressDialog.dismiss(context);
-          if (state is UserSignupOtpSent) {
-            SnackBarHelper.showSnackBar(context, state.message);
-            _showOtpDialog();
-          } else if (state is UserSignupOtpFailure) {
-            SnackBarHelper.showSnackBar(context, state.message);
-          } else if (state is UserSignUpSuccess) {
-            _handleSignupSuccess(state);
-          } else if (state is UserSignUpFailure) {
-            SnackBarHelper.showSnackBar(context, state.message);
-          }
-        }
-      },
-      child: Scaffold(
+    ref.listen<AuthState>(authProvider, (prev, next) async {
+      if (next.flow != AuthFlow.signup) return;
+
+      final wasLoading =
+          prev?.isLoading == true && prev?.flow == AuthFlow.signup;
+      if (!wasLoading && next.isLoading) {
+        ProgressDialog.show(context);
+        return;
+      }
+      if (wasLoading && !next.isLoading) {
+        await ProgressDialog.dismiss(context);
+      }
+
+      if (prev?.eventSeq == next.eventSeq) return;
+      if (!context.mounted) return;
+
+      if (next.event == AuthEvent.signupOtpSent) {
+        SnackBarHelper.showSnackBar(context, next.message);
+        _showOtpDialog();
+      } else if (next.event == AuthEvent.signupOtpFailure) {
+        SnackBarHelper.showSnackBar(context, next.message);
+      } else if (next.event == AuthEvent.signupSuccess) {
+        await _handleSignupSuccess(next);
+      } else if (next.event == AuthEvent.signupFailure) {
+        SnackBarHelper.showSnackBar(context, next.message);
+      }
+    });
+
+    return Scaffold(
         backgroundColor: Colors.white,
         body: SingleChildScrollView(
           child: Padding(
@@ -301,7 +305,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/mqtt/certificate_store.dart';
 
@@ -54,5 +55,5 @@ Future<void> main() async {
   );
   unawaited(CertificateStore.instance.initialize());
 
-  runApp(const FogShieldApp());
+  runApp(const ProviderScope(child: FogShieldApp()));
 }

@@ -5,23 +5,20 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
+import 'package:provider/provider.dart' as legacy_provider;
 import 'package:toastification/toastification.dart';
 
 import 'package:fog_gen_new/app/app_frame.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
-import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
-import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
-import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_service.dart';
 import 'package:fog_gen_new/utils/push_notification.dart';
 
 import '../core/api/api_client.dart';
-import '../core/data/repo_impl/panel_repository_impl.dart';
-import '../core/data/repo_impl/user_repository_impl.dart';
-import '../core/data/repo_impl/vendor_repo_impl.dart';
 import '../core/notifications/notification_manager.dart';
 import '../core/notifications/push_tap.dart';
 import '../core/repo/user_repo.dart';
@@ -34,14 +31,14 @@ import '../utils/auth_helper.dart';
 import 'app_theme.dart';
 import 'router.dart';
 
-class FogShieldApp extends StatefulWidget {
+class FogShieldApp extends ConsumerStatefulWidget {
   const FogShieldApp({super.key});
 
   @override
-  State<FogShieldApp> createState() => _FogShieldAppState();
+  ConsumerState<FogShieldApp> createState() => _FogShieldAppState();
 }
 
-class _FogShieldAppState extends State<FogShieldApp> {
+class _FogShieldAppState extends ConsumerState<FogShieldApp> {
   // GlobalKey allows us to access Context from anywhere (even inside listeners)
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final GoRouter _router = createAppRouter(navigatorKey: _navigatorKey);
@@ -91,6 +88,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
       if (navContext != null && navContext.mounted) {
         navContext.read<PanelCubit>().resetState();
       }
+      ref.read(panelsProvider.notifier).reset();
       await SharedPreferenceHelper.clearLoginState();
 
       _router.go(AppRoutes.login);
@@ -100,15 +98,13 @@ class _FogShieldAppState extends State<FogShieldApp> {
   }
 
   Future<void> _updateTokenOnServer(String token) async {
-    final navContext = _navigatorKey.currentContext;
-    if (navContext == null || !navContext.mounted) return;
     final platform = !kIsWeb && Platform.isIOS
         ? 'ios'
         : !kIsWeb && Platform.isAndroid
         ? 'android'
         : null;
     await NotificationManager.instance.refreshDeviceToken(
-      navContext.read<UserRepo>(),
+      ref.read(userRepoProvider),
       token,
       platform: platform,
     );
@@ -165,22 +161,29 @@ class _FogShieldAppState extends State<FogShieldApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [Provider<UserRepo>(create: (_) => UserRepoImpl())],
+    final userRepo = ref.watch(userRepoProvider);
+    final panelRepo = ref.watch(panelRepoProvider);
+    final fourGRepo = ref.watch(fourGRepositoryProvider);
+    final vendorRepo = ref.watch(vendorRepoProvider);
+
+    return legacy_provider.MultiProvider(
+      providers: [
+        legacy_provider.Provider<UserRepo>.value(value: userRepo),
+      ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider<UserCubit>(
-            create: (context) => UserCubit(context.read<UserRepo>()),
+            create: (_) => UserCubit(userRepo),
           ),
           BlocProvider<PanelCubit>(
             create: (_) => PanelCubit(
-              PanelRepositoryImpl(),
+              panelRepo,
               // G4 (4GCOM) provisioning during Add Device.
-              FourGRepository(FourGMqttService(MqttRepository())),
+              fourGRepo,
             ),
           ),
           BlocProvider<VendorCubit>(
-            create: (_) => VendorCubit(VendorRepoImpl()),
+            create: (_) => VendorCubit(vendorRepo),
           ),
           BlocProvider<SiteCubit>(create: (_) => SiteCubit()),
           BlocProvider<PanelSimNumberCubit>(

@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/core/data/pojo/vendor_data.dart';
 import 'package:fog_gen_new/core/repo/vendor_repo.dart';
+import 'package:fog_gen_new/core/responses/add_vendor_response.dart';
 import 'package:fog_gen_new/core/responses/get_vendor_response.dart';
-import 'package:fog_gen_new/presentation/cubit/vendor/vendor_cubit.dart';
 import 'package:fog_gen_new/presentation/screens/add_vendor.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
-import 'package:provider/provider.dart';
 
 import '../helpers/app_harness.dart';
 
@@ -37,6 +36,17 @@ class ServerVendorRepo extends Fake implements VendorRepo {
     calls++;
     return GetVendorResponse(status: vendors.isNotEmpty, vendorData: vendors);
   }
+
+  @override
+  Future<AddVendorResponse> addVendor(
+    String userId,
+    String vendorName,
+    String vendorEmail,
+    String vendorMobile,
+    String vendorAddress,
+    String createdAt,
+  ) async =>
+      AddVendorResponse(status: true, msg: 'Vendor added', vendorId: 1);
 }
 
 void phone(WidgetTester tester) {
@@ -176,12 +186,26 @@ void main() {
       await tester.tap(find.text(_bannerText));
       await settle(tester);
 
-      // AddVendorPage makes its own VendorCubit; play the server's "added".
-      tester
-          .element(find.byType(AddVendorUI))
-          .read<VendorCubit>()
-          // ignore: invalid_use_of_protected_member
-          .emit(AddVendorSuccess(message: 'Vendor added'));
+      // Step 1: Vendor Name -> NEXT
+      await tester.enterText(find.byType(TextField), 'Acme');
+      await tester.tap(find.text('NEXT'));
+      await settle(tester);
+
+      // Step 2: Vendor Mobile Number -> NEXT
+      await tester.enterText(find.byType(TextField), '9000000000');
+      await tester.tap(find.text('NEXT'));
+      await settle(tester);
+
+      // Step 3: Vendor E-Mail Id -> NEXT
+      await tester.enterText(find.byType(TextField), 'a@acme.in');
+      await tester.tap(find.text('NEXT'));
+      await settle(tester);
+
+      // Step 4: Vendor Address -> SUBMIT -> Confirm YES
+      await tester.enterText(find.byType(TextField), 'Delhi');
+      await tester.tap(find.text('SUBMIT'));
+      await settle(tester);
+      await tester.tap(find.text('YES'));
       await settle(tester);
 
       expect(find.byType(AddVendorPage), findsNothing);
