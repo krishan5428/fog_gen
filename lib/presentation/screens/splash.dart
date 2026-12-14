@@ -11,6 +11,7 @@ import 'package:fog_gen_new/utils/auth_helper.dart';
 import '../../utils/app_info.dart';
 import '../cubit/user/user_cubit.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/update/app_update_checker.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -37,8 +38,9 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     _maxTimer = Timer(maxSplashDuration, _goNext);
-    // Start reading the login state now.
+    // Start reading the login state & server min_version in parallel.
     unawaited(_isLoggedIn);
+    unawaited(AppUpdateChecker.instance.check());
 
     // 1. Initialize Firebase Listeners and Notification Channels
     // initializeFirebaseAndNotifications(
@@ -81,6 +83,12 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _navigateNext() async {
+    if (AppUpdateChecker.instance.isUpdateRequired) {
+      if (!mounted) return;
+      context.go(AppRoutes.updateRequired);
+      return;
+    }
+
     bool isLoggedIn = await _isLoggedIn;
 
     // 🆕 NEW: Sync Token if already logged in

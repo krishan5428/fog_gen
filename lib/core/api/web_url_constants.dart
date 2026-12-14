@@ -17,7 +17,9 @@ class WebUrlConstants {
   static const String logout = 'logout.php';
   static const String refreshDeviceToken = 'refresh_device_token.php';
   static const String signUpUser = 'signup.php';
+  static const String signupEmailCode = 'signup_email_code.php';
   static const String forgetPass = 'forgot_password.php';
+  static const String resetPassword = 'reset_password.php';
   static const String updateUser = 'update_user.php';
   static const String delUser = 'del_user.php';
 
@@ -25,10 +27,25 @@ class WebUrlConstants {
   static const String getVendor = 'get_vendors.php';
   static const String delVendor = 'del_vendor.php';
 
+  // App config / force update gate
+  static const String appConfig = 'app_config.php';
+
+  // Notifications (tbl_fogshield_notifications)
+  static const String getNotifications = 'get_notifications.php';
+  static const String markNotificationsRead = 'mark_notifications_read.php';
+
   // G4 (4GCOM) MQTT client certificates. Absolute URL — served from a
   // different app_services path than [baseUrl], so Dio uses it as-is.
   static const String mqttCertificatesUrl =
       'https://securicoconnect.com/cms/apps/Securico/app_services/mqtt_certificates/get_mqtt_certificates.php';
+
+  // G4 audio cloud server (devicecloudlink.com:6001 currently serves plain
+  // HTTP only; override with --dart-define=AUDIO_CLOUD_BASE_URL=https://...
+  // and flip the default once IIS TLS is deployed on that host).
+  static const String audioCloudBaseUrl = String.fromEnvironment(
+    'AUDIO_CLOUD_BASE_URL',
+    defaultValue: 'http://devicecloudlink.com:6001',
+  );
 
   // Error Messages
   static const String networkError = 'Please check your internet connection.';

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/core/api/api_client.dart';
+import 'package:fog_gen_new/core/update/app_update_checker.dart';
 import 'package:fog_gen_new/presentation/screens/splash.dart';
 import 'package:fog_gen_new/utils/app_info.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
+import 'helpers/app_harness.dart';
 import 'helpers/fake_video_player.dart';
 
 void main() {
@@ -20,6 +23,8 @@ void main() {
     );
     await AppInfo.instance.init();
     VideoPlayerPlatform.instance = FakeVideoPlayerPlatform();
+    ApiClient.dio.httpClientAdapter = NoNetworkAdapter();
+    AppUpdateChecker.instance.reset();
   });
 
   testWidgets('Splash screen loads without crash and shows the version', (
@@ -30,5 +35,8 @@ void main() {
 
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.text('Version 1.1.0'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 }

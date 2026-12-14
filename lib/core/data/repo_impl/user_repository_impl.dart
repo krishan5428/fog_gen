@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:fog_gen_new/core/api/api_error_handler.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
+import 'package:fog_gen_new/utils/get_device_type.dart';
 
 import '../../api/api_client.dart';
 import '../../api/web_url_constants.dart';
@@ -21,7 +22,8 @@ class UserRepoImpl implements UserRepo {
     String pass,
     String fcmToken,
   ) async {
-    final deviceOs = await SharedPreferenceHelper.getDeviceType();
+    final storedOs = await SharedPreferenceHelper.getDeviceType();
+    final deviceOs = storedOs.isNotEmpty ? storedOs : getDeviceType();
     try {
       final response = await _dio.post(
         WebUrlConstants.loginUser,
@@ -59,14 +61,46 @@ class UserRepoImpl implements UserRepo {
   }
 
   @override
+  Future<ForgotPassResponse> sendSignupEmailCode({
+    required String email,
+    String mobile = '',
+  }) async {
+    try {
+      final response = await _dio.post(
+        WebUrlConstants.signupEmailCode,
+        data: FormData.fromMap({'email': email, 'mobile': mobile}),
+      );
+      final data = response.data;
+      if (data is! Map) {
+        return ForgotPassResponse(
+          status: false,
+          msg: 'Invalid server response format',
+        );
+      }
+      return ForgotPassResponse.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (e) {
+      logDioError('sendSignupEmailCode', e);
+      return ForgotPassResponse(
+        status: false,
+        msg: extractErrorMessage(e, WebUrlConstants.networkError),
+      );
+    }
+  }
+
+  @override
   Future<SignupResponse> signUp(
     String name,
     String email,
     String mobile,
     String password,
     String dev_info,
-    String device_id,
-  ) async {
+    String device_id, {
+    String otp = '',
+  }) async {
+    final storedOs = await SharedPreferenceHelper.getDeviceType();
+    final deviceOs = storedOs.isNotEmpty
+        ? storedOs
+        : (dev_info.isNotEmpty ? dev_info : getDeviceType());
     try {
       final response = await _dio.post(
         WebUrlConstants.signUpUser,
@@ -75,8 +109,11 @@ class UserRepoImpl implements UserRepo {
           'email': email,
           'mobile': mobile,
           'password': password,
+          'otp': otp,
           'dev_info': dev_info,
+          'dev_id': device_id,
           'device_id': device_id,
+          'os': deviceOs,
         }),
       );
       final data = response.data;
@@ -121,13 +158,50 @@ class UserRepoImpl implements UserRepo {
   }
 
   @override
+  Future<ForgotPassResponse> resetPassword({
+    required String identifier,
+    required String otp,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _dio.post(
+        WebUrlConstants.resetPassword,
+        data: FormData.fromMap({
+          'mobile': identifier,
+          'otp': otp,
+          'new_password': newPassword,
+        }),
+      );
+      final data = response.data;
+      if (data is! Map) {
+        return ForgotPassResponse(
+          status: false,
+          msg: 'Invalid server response format',
+        );
+      }
+      return ForgotPassResponse.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (e) {
+      logDioError('resetPassword', e);
+      return ForgotPassResponse(
+        status: false,
+        msg: extractErrorMessage(e, WebUrlConstants.networkError),
+      );
+    }
+  }
+
+  @override
   Future<UpdateUserResponse> updateValue(
     String userId,
     String value,
-    String key,
-  ) async {
+    String key, {
+    String? currentPassword,
+  }) async {
     try {
-      final data = FormData.fromMap({'usr_id': userId, key: value});
+      final map = <String, dynamic>{'usr_id': userId, key: value};
+      if (currentPassword != null && currentPassword.isNotEmpty) {
+        map['current_password'] = currentPassword;
+      }
+      final data = FormData.fromMap(map);
       final response = await _dio.post(WebUrlConstants.updateUser, data: data);
       final body = response.data;
       if (response.statusCode == 200 && body is Map) {

@@ -33,12 +33,37 @@ class UserLoginFailure extends UserState {
   List<Object?> get props => [message];
 }
 
-class UserSignUpSuccess extends UserState {
+class UserSignupOtpSent extends UserState {
   final String message;
-  UserSignUpSuccess({required this.message});
+  UserSignupOtpSent({required this.message});
 
   @override
   List<Object?> get props => [message];
+}
+
+class UserSignupOtpFailure extends UserState {
+  final String message;
+  UserSignupOtpFailure({required this.message});
+
+  @override
+  List<Object?> get props => [message];
+}
+
+class UserSignUpSuccess extends UserState {
+  final String message;
+  final UserData? user;
+  final String token;
+  final bool vendorAdded;
+
+  UserSignUpSuccess({
+    required this.message,
+    this.user,
+    this.token = '',
+    this.vendorAdded = false,
+  });
+
+  @override
+  List<Object?> get props => [message, user, token, vendorAdded];
 }
 
 class UserSignUpFailure extends UserState {

@@ -33,7 +33,10 @@ class ApiClient {
 const _publicPaths = {
   WebUrlConstants.loginUser,
   WebUrlConstants.signUpUser,
+  WebUrlConstants.signupEmailCode,
   WebUrlConstants.forgetPass,
+  WebUrlConstants.resetPassword,
+  WebUrlConstants.appConfig,
 };
 
 /// Put in a request's `extra` so it goes without the token even on an

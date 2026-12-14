@@ -100,9 +100,6 @@ class _LoginScreenState extends State<LoginScreen> {
               await SharedPreferenceHelper.clearToken();
             }
             await SharedPreferenceHelper.saveUserData(user);
-            await SharedPreferenceHelper.setPass(
-              _passwordController.text.trim(),
-            );
 
             AppLogger.d('loginUserId: ${user.usrId}');
 

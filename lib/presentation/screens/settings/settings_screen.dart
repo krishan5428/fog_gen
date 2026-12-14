@@ -42,7 +42,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     with WidgetsBindingObserver {
   String? _userId;
   String? _mobile;
-  String? _pass;
   bool? _notificationsOn;
 
   @override
@@ -67,12 +66,10 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   Future<void> _loadUser() async {
     final user = await SharedPreferenceHelper.getUserData();
-    final pass = await SharedPreferenceHelper.getPass();
     if (!mounted) return;
     setState(() {
       _userId = user?.usrId.toString();
       _mobile = user?.mobile;
-      _pass = pass;
     });
   }
 
@@ -89,19 +86,15 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   void _changePassword() {
     final userId = _userId;
-    final pass = _pass;
-    if (userId == null || pass == null) return;
+    if (userId == null) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => ChangeUserPasswordBottomSheet(
-        userId: userId,
-        formKey: 'password',
-        currentPassword: pass,
-      ),
+      builder: (_) =>
+          ChangeUserPasswordBottomSheet(userId: userId, formKey: 'password'),
     );
   }
 

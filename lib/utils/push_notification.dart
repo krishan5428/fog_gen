@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -88,6 +89,7 @@ class PushNotification {
           styleInformation: BigTextStyleInformation(body, contentTitle: title),
         ),
       ),
+      payload: jsonEncode(message.data),
     );
   }
 }

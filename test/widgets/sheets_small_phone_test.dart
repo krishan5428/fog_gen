@@ -75,11 +75,7 @@ void main() {
         sheet(c, const ChangeUserName(userId: '1', formKey: 'name')),
     'Change password': (c) => sheet(
       c,
-      const ChangeUserPasswordBottomSheet(
-        userId: '1',
-        formKey: 'pass',
-        currentPassword: '1234',
-      ),
+      const ChangeUserPasswordBottomSheet(userId: '1', formKey: 'pass'),
     ),
     'Forgot password': forgotPasswordDialog,
     'Panel filter': (c) => showDialog<void>(

@@ -25,12 +25,18 @@ class _FakeUserRepo extends NoUserRepo {
     logouts++;
   }
 
+  String? lastCurrentPassword;
+
   @override
   Future<UpdateUserResponse> updateValue(
     String userId,
     String value,
-    String key,
-  ) async => UpdateUserResponse(msg: 'Updated');
+    String key, {
+    String? currentPassword,
+  }) async {
+    lastCurrentPassword = currentPassword;
+    return UpdateUserResponse(msg: 'Updated');
+  }
 
   @override
   Future<DeleteUserResponse> deleteUser(String mobile, String password) async {
@@ -157,6 +163,7 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
+    expect(repo.lastCurrentPassword, 'secret');
     expect(repo.logouts, 1);
     expect(await SharedPreferenceHelper.getLoginState(), isFalse);
     expect(find.byType(LoginScreen), findsOneWidget);

@@ -43,6 +43,38 @@ class UserCubit extends Cubit<UserState> {
     }
   }
 
+  Future<void> sendSignupEmailCode({
+    required String email,
+    String mobile = '',
+  }) async {
+    emit(UserLoading());
+    try {
+      final response = await userRepo.sendSignupEmailCode(
+        email: email,
+        mobile: mobile,
+      );
+      if (response.status) {
+        emit(
+          UserSignupOtpSent(
+            message: response.msg.isNotEmpty
+                ? response.msg
+                : 'Verification code sent to your email.',
+          ),
+        );
+      } else {
+        emit(
+          UserSignupOtpFailure(
+            message: response.msg.isNotEmpty
+                ? response.msg
+                : 'Could not send verification code.',
+          ),
+        );
+      }
+    } catch (e) {
+      emit(UserSignupOtpFailure(message: e.toString()));
+    }
+  }
+
   void signUp({
     required String name,
     required String email,
@@ -50,6 +82,7 @@ class UserCubit extends Cubit<UserState> {
     required String password,
     required String devInfo,
     required String deviceId,
+    String otp = '',
   }) async {
     emit(UserLoading());
     try {
@@ -60,6 +93,7 @@ class UserCubit extends Cubit<UserState> {
         password,
         devInfo,
         deviceId,
+        otp: otp,
       );
       if (kDebugMode) {
         AppLogger.d(
@@ -68,7 +102,14 @@ class UserCubit extends Cubit<UserState> {
       }
 
       if (response.status) {
-        emit(UserSignUpSuccess(message: response.msg));
+        emit(
+          UserSignUpSuccess(
+            message: response.msg,
+            user: response.data,
+            token: response.token,
+            vendorAdded: response.vendorAdded,
+          ),
+        );
       } else {
         emit(
           UserSignUpFailure(
@@ -100,11 +141,17 @@ class UserCubit extends Cubit<UserState> {
     required String userId,
     required String value,
     required String key,
+    String? currentPassword,
   }) async {
     AppLogger.d('waiting for updateUser response');
     emit(UserLoading());
     try {
-      final response = await userRepo.updateValue(userId, value, key);
+      final response = await userRepo.updateValue(
+        userId,
+        value,
+        key,
+        currentPassword: currentPassword,
+      );
 
       emit(UserUpdateSuccess(message: response.msg));
     } catch (e) {

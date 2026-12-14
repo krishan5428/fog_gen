@@ -24,7 +24,16 @@ class ForgetPswdStateError extends ForgetPswdState {
 
 class ForgetPswdStateSuccess extends ForgetPswdState {
   final String msg;
-  const ForgetPswdStateSuccess({required this.msg});
+  final String maskedEmail;
+  const ForgetPswdStateSuccess({required this.msg, this.maskedEmail = ''});
+
+  @override
+  List<Object?> get props => [msg, maskedEmail];
+}
+
+class ForgetPswdStateResetSuccess extends ForgetPswdState {
+  final String msg;
+  const ForgetPswdStateResetSuccess({required this.msg});
 
   @override
   List<Object?> get props => [msg];

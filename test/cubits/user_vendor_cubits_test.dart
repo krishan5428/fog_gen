@@ -25,6 +25,8 @@ class FakeUserRepo extends Fake implements UserRepo {
   LoginResponse login_ = LoginResponse(status: true, token: 't', msg: 'ok');
   bool fail = false;
   String? lastFcm;
+  String? lastCurrentPassword;
+  String? lastOtp;
 
   Never _boom() => throw Exception('network down');
 
@@ -36,20 +38,50 @@ class FakeUserRepo extends Fake implements UserRepo {
   }
 
   @override
-  Future<SignupResponse> signUp(a, b, c, d, e, f) async {
+  Future<ForgotPassResponse> sendSignupEmailCode({
+    required String email,
+    String mobile = '',
+  }) async {
     if (fail) _boom();
+    return ForgotPassResponse(status: email.contains('@'), msg: 'sent-$email');
+  }
+
+  @override
+  Future<SignupResponse> signUp(a, b, c, d, e, f, {String otp = ''}) async {
+    if (fail) _boom();
+    lastOtp = otp;
     return SignupResponse(status: a != 'dup', msg: a == 'dup' ? '' : 'Done');
   }
 
   @override
   Future<ForgotPassResponse> forgotPass(String mobile) async {
     if (fail) _boom();
-    return ForgotPassResponse(status: mobile == '1', msg: 'm$mobile');
+    return ForgotPassResponse(
+      status: mobile == '1',
+      msg: 'm$mobile',
+      maskedEmail: mobile == '1' ? 'a***@e.com' : '',
+    );
   }
 
   @override
-  Future<UpdateUserResponse> updateValue(a, b, c) async {
+  Future<ForgotPassResponse> resetPassword({
+    required String identifier,
+    required String otp,
+    required String newPassword,
+  }) async {
     if (fail) _boom();
+    return ForgotPassResponse(status: otp == '123456', msg: 'reset-$otp');
+  }
+
+  @override
+  Future<UpdateUserResponse> updateValue(
+    a,
+    b,
+    c, {
+    String? currentPassword,
+  }) async {
+    if (fail) _boom();
+    lastCurrentPassword = currentPassword;
     return UpdateUserResponse(msg: 'updated');
   }
 
@@ -196,12 +228,47 @@ void main() {
       expect((s[1] as UserForgotPassFailure).message, 'm2');
     });
 
+    test('sendSignupEmailCode and signUp pass otp', () async {
+      var s = await states(
+        cubit.stream,
+        () => cubit.sendSignupEmailCode(email: 'a@b.com', mobile: '9999999999'),
+      );
+      expect((s[1] as UserSignupOtpSent).message, 'sent-a@b.com');
+
+      s = await states(
+        cubit.stream,
+        () => cubit.sendSignupEmailCode(email: 'bad', mobile: '9999999999'),
+      );
+      expect(s[1], isA<UserSignupOtpFailure>());
+
+      s = await states(
+        cubit.stream,
+        () => cubit.signUp(
+          name: 'a',
+          email: 'a@b.com',
+          mobile: '9999999999',
+          password: 'pw',
+          devInfo: 'android',
+          deviceId: 'fcm',
+          otp: '654321',
+        ),
+      );
+      expect((s[1] as UserSignUpSuccess).message, 'Done');
+      expect(repo.lastOtp, '654321');
+    });
+
     test('update and delete user, and their network errors', () async {
       var s = await states(
         cubit.stream,
-        () => cubit.updateUser(userId: '5', value: 'v', key: 'device_id'),
+        () => cubit.updateUser(
+          userId: '5',
+          value: 'v',
+          key: 'password',
+          currentPassword: 'old',
+        ),
       );
       expect((s[1] as UserUpdateSuccess).message, 'updated');
+      expect(repo.lastCurrentPassword, 'old');
       s = await states(
         cubit.stream,
         () => cubit.deleteUser(mobile: '9', password: 'p'),
@@ -237,7 +304,22 @@ void main() {
       final repo = FakeUserRepo();
       final c = ForgetPswdCubit(repository: repo);
       await c.forgetPassword(mobile: '1');
-      expect(c.state, const ForgetPswdStateSuccess(msg: 'm1'));
+      expect(
+        c.state,
+        const ForgetPswdStateSuccess(msg: 'm1', maskedEmail: 'a***@e.com'),
+      );
+      await c.resetPassword(
+        identifier: '1',
+        otp: '123456',
+        newPassword: 'newpass',
+      );
+      expect(c.state, const ForgetPswdStateResetSuccess(msg: 'reset-123456'));
+      await c.resetPassword(
+        identifier: '1',
+        otp: '000000',
+        newPassword: 'newpass',
+      );
+      expect(c.state, const ForgetPswdStateError(error: 'reset-000000'));
       await c.forgetPassword(mobile: '2');
       expect(c.state, const ForgetPswdStateError(error: 'm2'));
       repo.fail = true;

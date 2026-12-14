@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../utils/push_notification.dart';
 
-/// One received alert (push), as shown in the Notifications screen.
+/// One alert item (from server inbox or local push), shown in Notifications.
 class AlertItem {
   const AlertItem({
     required this.id,
@@ -15,16 +15,26 @@ class AlertItem {
     required this.panelId,
     required this.time,
     this.isRead = false,
+    this.category = 'alarm',
+    this.siteName = '',
+    this.eventCode = '',
+    this.eventName = '',
+    this.serverId,
   });
 
   final String id;
   final String title;
   final String body;
 
-  /// The panel's account number (`panel_id` in the push), '' if unknown.
+  /// The panel's account number (`panel_id` in the push/server row), '' if unknown.
   final String panelId;
   final DateTime time;
   final bool isRead;
+  final String category;
+  final String siteName;
+  final String eventCode;
+  final String eventName;
+  final int? serverId;
 
   AlertItem read() => AlertItem(
     id: id,
@@ -33,6 +43,11 @@ class AlertItem {
     panelId: panelId,
     time: time,
     isRead: true,
+    category: category,
+    siteName: siteName,
+    eventCode: eventCode,
+    eventName: eventName,
+    serverId: serverId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -42,6 +57,11 @@ class AlertItem {
     'panel_id': panelId,
     'time': time.toIso8601String(),
     'is_read': isRead,
+    if (category != 'alarm') 'category': category,
+    if (siteName.isNotEmpty) 'site_name': siteName,
+    if (eventCode.isNotEmpty) 'event_code': eventCode,
+    if (eventName.isNotEmpty) 'event_name': eventName,
+    if (serverId != null) 'server_id': serverId,
   };
 
   factory AlertItem.fromJson(Map<String, dynamic> j) => AlertItem(
@@ -50,15 +70,44 @@ class AlertItem {
     body: j['body']?.toString() ?? '',
     panelId: j['panel_id']?.toString() ?? '',
     time: DateTime.tryParse(j['time']?.toString() ?? '') ?? DateTime(2000),
-    isRead: j['is_read'] == true,
+    isRead: j['is_read'] == true || j['is_read'] == 1 || j['is_read'] == '1',
+    category: j['category']?.toString() ?? 'alarm',
+    siteName: j['site_name']?.toString() ?? '',
+    eventCode: j['event_code']?.toString() ?? '',
+    eventName: j['event_name']?.toString() ?? '',
+    serverId: j['server_id'] is int
+        ? j['server_id'] as int
+        : int.tryParse(j['server_id']?.toString() ?? ''),
   );
+
+  factory AlertItem.fromServerJson(Map<String, dynamic> j) {
+    final srvId = j['id'] is int
+        ? j['id'] as int
+        : int.tryParse(j['id']?.toString() ?? '');
+    final rawTime = j['c_on']?.toString() ?? j['time']?.toString() ?? '';
+    return AlertItem(
+      id: srvId != null ? 'srv:$srvId' : (j['id']?.toString() ?? ''),
+      title: (j['title']?.toString().trim().isNotEmpty == true)
+          ? j['title'].toString().trim()
+          : 'Alert',
+      body: j['body']?.toString() ?? '',
+      panelId: j['panel_id']?.toString().trim() ?? '',
+      time: DateTime.tryParse(rawTime) ?? DateTime(2000),
+      isRead: j['is_read'] == true || j['is_read'] == 1 || j['is_read'] == '1',
+      category: (j['category']?.toString().trim().isNotEmpty == true)
+          ? j['category'].toString().trim()
+          : 'alarm',
+      siteName: j['site_name']?.toString() ?? '',
+      eventCode: j['event_code']?.toString() ?? '',
+      eventName: j['event_name']?.toString() ?? '',
+      serverId: srvId,
+    );
+  }
 }
 
-/// Alerts received on this phone, kept per signed-in user (newest
-/// [maxPerUser]). Like FireNex's local notification list, but for FogShield
-/// alerts (device events, push notifications). Stored in SharedPreferences
-/// under `alert_inbox_<userId>`; the background push handler writes here
-/// too, so reads reload from disk first.
+/// Local fallback/cache for alerts per signed-in user (newest [maxPerUser]).
+/// Stored in SharedPreferences under `alert_inbox_<userId>`; the background
+/// push handler writes here too, so reads reload from disk first.
 class AlertInbox {
   AlertInbox._();
 
@@ -100,6 +149,10 @@ class AlertInbox {
       body: PushNotification.bodyOf(data, notificationBody: notificationBody),
       panelId: data['panel_id']?.toString() ?? '',
       time: now ?? DateTime.now(),
+      category: data['category']?.toString() ?? 'alarm',
+      siteName: data['site_name']?.toString() ?? '',
+      eventCode: data['event_code']?.toString() ?? data['event']?.toString() ?? '',
+      eventName: data['event_name']?.toString() ?? '',
     );
   }
 
@@ -120,6 +173,23 @@ class AlertInbox {
     if (items.any((e) => e.id == item.id)) return;
     items.insert(0, item);
     await _write(user, items.take(maxPerUser).toList());
+  }
+
+  /// Replaces cached local list with freshly fetched server notifications.
+  /// Pass [notify] = false when called from a listener of [changes] to avoid
+  /// re-triggering the same listener loop.
+  static Future<void> cacheServerItems(
+    List<AlertItem> serverItems, {
+    int? userId,
+    bool notify = false,
+  }) async {
+    final user = await _user(userId);
+    if (user == null) return;
+    await _write(
+      user,
+      serverItems.take(maxPerUser).toList(),
+      notify: notify,
+    );
   }
 
   static Future<List<AlertItem>> list({int? userId}) async {
@@ -162,18 +232,41 @@ class AlertInbox {
     await _write(user, items.map((e) => e.read()).toList());
   }
 
+  static Future<void> markOneRead(String id, {int? userId}) async {
+    final user = await _user(userId);
+    if (user == null) return;
+    final items = await list(userId: user);
+    var changed = false;
+    final updated = items.map((item) {
+      if (item.id == id && !item.isRead) {
+        changed = true;
+        return item.read();
+      }
+      return item;
+    }).toList();
+    if (changed) {
+      await _write(user, updated);
+    }
+  }
+
   static Future<void> clear({int? userId}) async {
     final user = await _user(userId);
     if (user == null) return;
     await _write(user, const []);
   }
 
-  static Future<void> _write(int user, List<AlertItem> items) async {
+  static Future<void> _write(
+    int user,
+    List<AlertItem> items, {
+    bool notify = true,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _key(user),
       jsonEncode(items.map((e) => e.toJson()).toList()),
     );
-    changes.value++;
+    if (notify) {
+      changes.value++;
+    }
   }
 }

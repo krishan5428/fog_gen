@@ -28,6 +28,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/app/app_frame.dart';
 import 'package:fog_gen_new/app/router.dart';
+import 'package:fog_gen_new/core/notifications/notification_manager.dart';
+import 'package:fog_gen_new/core/update/app_update_checker.dart';
 import 'package:go_router/go_router.dart';
 
 /// Every HTTP call fails at once: no test may reach the real backend.
@@ -127,7 +129,6 @@ Future<void> setUpHarness() async {
     'auth_token': 'test-jwt-token',
     'user_data':
         '{"usr_id":3,"name":"Tester","email":"t@t.t","mobile":"9999999999"}',
-    'user_pass': 'secret',
   });
   PackageInfo.setMockInitialValues(
     appName: 'FogShield',
@@ -142,6 +143,8 @@ Future<void> setUpHarness() async {
     _appInfoReady = true;
   }
   ApiClient.dio.httpClientAdapter = NoNetworkAdapter();
+  AppUpdateChecker.instance.reset();
+  NotificationManager.instance.resetForTesting();
 }
 
 /// Where [harness] shows its screen. Never redirected, so a logged-out
@@ -158,6 +161,7 @@ GoRouter testRouter(Widget screen) => GoRouter(
   redirect: (context, state) => state.matchedLocation == testScreenPath
       ? null
       : authRedirect(context, state),
+  refreshListenable: AppUpdateChecker.instance,
 );
 
 /// The app's providers + ScreenUtil + router around [screen].

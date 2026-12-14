@@ -96,7 +96,6 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({
       'auth_token': 'test-jwt-token',
       'user_data': jsonEncode(user),
-      'user_pass': 'secret',
     });
     await tester.pumpWidget(
       harness(

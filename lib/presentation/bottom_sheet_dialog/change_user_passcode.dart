@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../utils/responsive.dart';
 import '../../utils/snackbar_helper.dart';
@@ -8,19 +10,15 @@ import '../cubit/user/user_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class ChangeUserPasswordBottomSheet extends StatefulWidget {
   final String userId;
   final String formKey;
-  final String currentPassword;
 
   const ChangeUserPasswordBottomSheet({
     super.key,
     required this.userId,
     required this.formKey,
-    required this.currentPassword,
   });
 
   @override
@@ -71,7 +69,11 @@ class _ChangeUserPasswordBottomSheetState
           }
         } else if (state is UserUpdateFailure) {
           ProgressDialog.dismiss(context);
-          SnackBarHelper.showSnackBar(context, 'Error while updating password');
+          final msg = state.message.replaceFirst('Exception: ', '').trim();
+          SnackBarHelper.showSnackBar(
+            context,
+            msg.isNotEmpty ? msg : 'Error while updating password',
+          );
         }
       },
       child: Padding(
@@ -104,29 +106,31 @@ class _ChangeUserPasswordBottomSheetState
             AppTextField(
               label: 'Current Password',
               controller: currentCodeController,
+              obscureText: true,
               errorText: currentCodeError,
             ),
             const VerticalSpace(),
             AppTextField(
               label: 'New Password',
               controller: newCodeController,
+              obscureText: true,
               errorText: newCodeError,
             ),
             const VerticalSpace(),
             AppTextField(
               label: 'Re-enter Password',
               controller: reenterCodeController,
+              obscureText: true,
               errorText: newCodeError,
             ),
             SizedBox(height: spacingBwtView * 2),
-
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: const Text(
-                    "Cancel",
+                    'Cancel',
                     style: TextStyle(color: AppPalette.ink),
                   ),
                 ),
@@ -136,7 +140,7 @@ class _ChangeUserPasswordBottomSheetState
                     foregroundColor: Colors.white,
                   ),
                   onPressed: _handleSubmit,
-                  child: const Text("Submit"),
+                  child: const Text('Submit'),
                 ),
               ],
             ),
@@ -157,9 +161,16 @@ class _ChangeUserPasswordBottomSheetState
     final newCode = newCodeController.text.trim();
     final reentered = reenterCodeController.text.trim();
 
-    if (current != widget.currentPassword) {
+    if (current.isEmpty) {
       setState(() {
-        currentCodeError = 'Current code is incorrect';
+        currentCodeError = 'Enter your current password';
+      });
+      return;
+    }
+
+    if (newCode.length < 6) {
+      setState(() {
+        newCodeError = 'Password must be at least 6 characters';
       });
       return;
     }
@@ -175,6 +186,7 @@ class _ChangeUserPasswordBottomSheetState
       userId: widget.userId,
       value: newCode,
       key: widget.formKey,
+      currentPassword: current,
     );
   }
 }

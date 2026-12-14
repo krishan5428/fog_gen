@@ -2,10 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
+import 'package:fog_gen_new/core/notifications/notification_manager.dart';
+import 'package:fog_gen_new/core/notifications/notification_repository.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/presentation/screens/notifications/notifications_screen.dart';
 
 import '../helpers/app_harness.dart';
+
+class _ServerNotificationRepo implements NotificationRepository {
+  _ServerNotificationRepo(this.result);
+  final NotificationsFetchResult result;
+  final List<int?> markCalls = [];
+
+  @override
+  Future<NotificationsFetchResult> fetchNotifications() async => result;
+
+  @override
+  Future<bool> markNotificationsRead({int? id}) async {
+    markCalls.add(id);
+    return true;
+  }
+}
 
 final panelWithNumber = PanelData.fromJson({
   ...testPanel().toJson(),
@@ -65,6 +82,39 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Old one')).dy),
     );
     expect(await AlertInbox.unreadCount(), 0);
+    await leave(tester);
+  });
+
+  testWidgets('loads server notifications and marks read via API', (
+    tester,
+  ) async {
+    final repo = _ServerNotificationRepo(
+      NotificationsFetchResult(
+        ok: true,
+        unreadCount: 1,
+        items: [
+          AlertItem.fromServerJson({
+            'id': 77,
+            'panel_id': panelWithNumber.pnlAccNo,
+            'site_name': 'Warehouse',
+            'title': 'Alert!',
+            'body': 'Mains Off On 14-12-2026 11:00:00',
+            'is_read': 0,
+            'c_on': '2026-12-14 11:00:00',
+          }),
+        ],
+      ),
+    );
+    NotificationManager.instance.setRepositoryForTesting(repo);
+
+    await open(tester);
+    expect(find.text('Mains Off On 14-12-2026 11:00:00'), findsOneWidget);
+    expect(repo.markCalls, [null]);
+
+    await tester.tap(find.text('Mains Off On 14-12-2026 11:00:00'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(LogsScreen), findsOneWidget);
     await leave(tester);
   });
 

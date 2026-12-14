@@ -46,11 +46,11 @@ void main() {
 
   test('logout removes everything that belongs to the previous user', () async {
     // User A logged in, has a cached list and an unsynced offline action.
+    SharedPreferences.setMockInitialValues({'user_pass': 'legacy'});
     await SharedPreferenceHelper.setLoginState(true, 17, 'android');
     await SharedPreferenceHelper.saveUserData(
       UserData.fromJson({'usr_id': 17, 'name': 'A'}),
     );
-    await SharedPreferenceHelper.setPass('secret');
     await SharedPreferenceHelper.saveVendorData(
       VendorData.fromJson({'user_id': '17', 'vendor_name': 'V'}),
     );
@@ -70,7 +70,8 @@ void main() {
     expect(await SharedPreferenceHelper.getLoginState(), isFalse);
     expect(await SharedPreferenceHelper.getUserId(), isNull);
     expect(await SharedPreferenceHelper.getUserData(), isNull);
-    expect(await SharedPreferenceHelper.getPass(), isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('user_pass'), isNull);
     expect(await SharedPreferenceHelper.getVendorData(), isNull);
     for (final k in [
       PanelCubit.CACHED_PANELS_KEY,
@@ -84,24 +85,6 @@ void main() {
     // The device's FCM token is not the user's; it stays.
     expect(await SharedPreferenceHelper.getDeviceToken(), 'tok');
   });
-
-  test('password is kept in secure storage, never in plain prefs', () async {
-    await SharedPreferenceHelper.setPass('secret');
-    expect(await SharedPreferenceHelper.getPass(), 'secret');
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('user_pass'), isNull);
-  });
-
-  test(
-    'an old plain-text password is moved to secure storage on first read',
-    () async {
-      SharedPreferences.setMockInitialValues({'user_pass': 'old'});
-      expect(await SharedPreferenceHelper.getPass(), 'old');
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('user_pass'), isNull);
-      expect(await SharedPreferenceHelper.getPass(), 'old');
-    },
-  );
 
   test(
     'a login saved by the old app (shared backend) is not trusted: '

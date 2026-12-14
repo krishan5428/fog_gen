@@ -219,37 +219,12 @@ class SharedPreferenceHelper {
     }
   }
 
-  // The login password is needed later (profile: change password / delete
-  // account), so it is kept — in the Keychain/Keystore, not plain prefs.
+  // Password is never stored on the device (verified on the server instead).
+  // Kept only to wipe any legacy entry written by older app versions.
   static const _secure = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
-
-  static Future<void> setPass(String pass) async {
-    await _secure.write(key: _keyPass, value: pass);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_keyPass); // plain copy from older app versions
-  }
-
-  static Future<String?> getPass() async {
-    try {
-      final stored = await _secure.read(key: _keyPass);
-      if (stored != null) return stored;
-
-      // Older versions kept it in plain SharedPreferences: move it.
-      final prefs = await SharedPreferences.getInstance();
-      final legacy = prefs.getString(_keyPass);
-      if (legacy != null) {
-        await _secure.write(key: _keyPass, value: legacy);
-        await prefs.remove(_keyPass);
-      }
-      return legacy;
-    } catch (e) {
-      AppLogger.d("Error reading pass: $e");
-    }
-    return null;
-  }
 
   static Future<void> _deletePass() async {
     try {

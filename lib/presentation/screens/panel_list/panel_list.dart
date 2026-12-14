@@ -19,6 +19,7 @@ import '../logs/logs_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../../../core/notifications/push_tap.dart';
 import '../../../core/notifications/alert_inbox.dart';
+import '../../../core/notifications/notification_manager.dart';
 import 'panel_list_view_model.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
@@ -66,7 +67,7 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
     super.initState();
     PushTap.changes.addListener(_openTappedPush);
     WidgetsBinding.instance.addObserver(this);
-    AlertInbox.changes.addListener(_loadAlerts);
+    AlertInbox.changes.addListener(_loadLocalAlerts);
     unawaited(_loadAlerts());
     unawaited(_checkVendor());
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -79,7 +80,7 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
   void dispose() {
     PushTap.changes.removeListener(_openTappedPush);
     WidgetsBinding.instance.removeObserver(this);
-    AlertInbox.changes.removeListener(_loadAlerts);
+    AlertInbox.changes.removeListener(_loadLocalAlerts);
     super.dispose();
   }
 
@@ -90,7 +91,14 @@ class _PanelListUIState extends State<PanelListUI> with WidgetsBindingObserver {
   }
 
   Future<void> _loadAlerts() async {
-    final latest = AlertInbox.latestByPanel(await AlertInbox.list());
+    final snapshot = await NotificationManager.instance.loadInbox();
+    final latest = AlertInbox.latestByPanel(snapshot.items);
+    if (mounted) setState(() => _lastAlerts = latest);
+  }
+
+  Future<void> _loadLocalAlerts() async {
+    final items = await AlertInbox.list();
+    final latest = AlertInbox.latestByPanel(items);
     if (mounted) setState(() => _lastAlerts = latest);
   }
 
@@ -454,14 +462,14 @@ class _NotificationBellState extends State<_NotificationBell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    AlertInbox.changes.addListener(_refresh);
+    AlertInbox.changes.addListener(_refreshLocal);
     _refresh();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    AlertInbox.changes.removeListener(_refresh);
+    AlertInbox.changes.removeListener(_refreshLocal);
     super.dispose();
   }
 
@@ -472,8 +480,17 @@ class _NotificationBellState extends State<_NotificationBell>
   }
 
   Future<void> _refresh() async {
+    final snapshot = await NotificationManager.instance.loadInbox();
+    if (mounted && snapshot.unreadCount != _unread) {
+      setState(() => _unread = snapshot.unreadCount);
+    }
+  }
+
+  Future<void> _refreshLocal() async {
     final n = await AlertInbox.unreadCount();
-    if (mounted && n != _unread) setState(() => _unread = n);
+    if (mounted && n != _unread) {
+      setState(() => _unread = n);
+    }
   }
 
   Future<void> _open() async {

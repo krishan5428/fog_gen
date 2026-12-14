@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:logger/logger.dart';
 import 'package:toastification/toastification.dart';
 
+import 'package:fog_gen_new/core/api/web_url_constants.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:fog_gen_new/features/mqtt/repository/audio_repository.dart';
@@ -280,7 +281,7 @@ class _FourGMqttAudioSettingsScreenState
     final imei = widget.panelData.panelImei;
     try {
       final response = await dio.get(
-        "http://devicecloudlink.com:6001/api/docFile/macId/$imei/GetFiles",
+        "${WebUrlConstants.audioCloudBaseUrl}/api/docFile/macId/$imei/GetFiles",
       );
 
       if (response.statusCode == 200 && response.data is List) {
@@ -380,7 +381,7 @@ class _FourGMqttAudioSettingsScreenState
           isRemote = true;
           // Construct fallback remote URL
           path =
-              "http://devicecloudlink.com:6001/uploads/${widget.panelData.panelImei}/${_audioItems[index].voiceNo}";
+              "${WebUrlConstants.audioCloudBaseUrl}/uploads/${widget.panelData.panelImei}/${_audioItems[index].voiceNo}";
         }
       }
 
@@ -400,16 +401,16 @@ class _FourGMqttAudioSettingsScreenState
         bool downloadSuccess = false;
         final candidateUrls = [
           path,
-          "http://devicecloudlink.com:6001/uploads/$imei/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/uploads/macId/$imei/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/uploads/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/api/docFile/macId/$imei/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/api/docFile/macId/$imei/file/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/api/docFile/macId/$imei/download/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/api/docFile/download/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/api/docFile/file/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/api/uploads/$imei/${_audioItems[index].voiceNo}",
-          "http://devicecloudlink.com:6001/api/uploads/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/uploads/$imei/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/uploads/macId/$imei/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/uploads/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/api/docFile/macId/$imei/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/api/docFile/macId/$imei/file/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/api/docFile/macId/$imei/download/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/api/docFile/download/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/api/docFile/file/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/api/uploads/$imei/${_audioItems[index].voiceNo}",
+          "${WebUrlConstants.audioCloudBaseUrl}/api/uploads/${_audioItems[index].voiceNo}",
         ];
 
         for (final url in candidateUrls.toSet()) {
@@ -558,7 +559,7 @@ class _FourGMqttAudioSettingsScreenState
             });
 
             final response = await dio.post(
-              "http://devicecloudlink.com:6001/api/docFile/macId/$imei",
+              "${WebUrlConstants.audioCloudBaseUrl}/api/docFile/macId/$imei",
               data: formData,
             );
 
