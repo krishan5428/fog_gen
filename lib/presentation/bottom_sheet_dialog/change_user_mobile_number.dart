@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../utils/navigation.dart';
@@ -7,7 +9,6 @@ import '../../utils/snackbar_helper.dart';
 import '../cubit/user/user_cubit.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
-import '../screens/login.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -67,15 +68,13 @@ class _ChangeUserMobileBottomSheetState
 
           if (confirmed == true && context.mounted) {
             final navigator = Navigator.of(context);
+            final router = GoRouter.of(context);
             SnackBarHelper.showSnackBar(context, 'Updated Successfully');
             navigator.pop();
 
             Future.microtask(() {
               if (!navigator.mounted) return;
-              navigator.pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
+              router.go(AppRoutes.login);
             });
           }
         } else if (state is UserUpdateFailure) {

@@ -27,6 +27,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/app/app_frame.dart';
+import 'package:fog_gen_new/app/router.dart';
+import 'package:go_router/go_router.dart';
 
 /// Every HTTP call fails at once: no test may reach the real backend.
 class NoNetworkAdapter implements HttpClientAdapter {
@@ -142,7 +144,23 @@ Future<void> setUpHarness() async {
   ApiClient.dio.httpClientAdapter = NoNetworkAdapter();
 }
 
-/// The app's providers + ScreenUtil around [screen].
+/// Where [harness] shows its screen. Never redirected, so a logged-out
+/// screen (splash, login) can be tested too.
+const testScreenPath = '/test-screen';
+
+/// The app's router, starting on [screen] instead of the splash.
+GoRouter testRouter(Widget screen) => GoRouter(
+  initialLocation: testScreenPath,
+  routes: [
+    GoRoute(path: testScreenPath, builder: (_, _) => screen),
+    ...appRoutes,
+  ],
+  redirect: (context, state) => state.matchedLocation == testScreenPath
+      ? null
+      : authRedirect(context, state),
+);
+
+/// The app's providers + ScreenUtil + router around [screen].
 Widget harness(
   Widget screen, {
   List<PanelData> panels = const [],
@@ -168,10 +186,10 @@ Widget harness(
           designSize: kDesignSize,
           minTextAdapt: true,
           // Same frame as the app (UI-2.5): tablet column, text clamp.
-          builder: (_, __) => MaterialApp(
+          builder: (_, __) => MaterialApp.router(
             theme: AppTheme.lightTheme,
             builder: (context, child) => AppFrame(child: child!),
-            home: screen,
+            routerConfig: testRouter(screen),
           ),
         ),
       ),

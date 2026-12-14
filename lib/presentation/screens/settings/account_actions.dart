@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/app/router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
@@ -10,7 +12,6 @@ import '../../../utils/responsive.dart';
 import '../../cubit/panel/panel_cubit.dart';
 import '../../cubit/user/user_cubit.dart';
 import '../../dialog/progress.dart';
-import '../login.dart';
 
 /// Account actions shared by the drawer and the Settings page (UI-3.1).
 
@@ -30,10 +31,7 @@ Future<void> logOut(BuildContext context) async {
 
   ProgressDialog.dismiss(context);
 
-  CustomNavigation.instance.pushAndRemove(
-    context: context,
-    screen: const LoginScreen(),
-  );
+  context.go(AppRoutes.login);
 }
 
 /// Two-step confirm (Proceed → password → Delete), then deletes the
@@ -197,8 +195,5 @@ Future<void> _finishDelete(BuildContext context) async {
   await SharedPreferenceHelper.clearLoginState();
   if (!context.mounted) return;
   CustomNavigation.instance.pop(context);
-  CustomNavigation.instance.pushAndRemove(
-    context: context,
-    screen: const LoginScreen(),
-  );
+  context.go(AppRoutes.login);
 }

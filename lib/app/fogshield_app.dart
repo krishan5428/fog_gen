@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import 'package:fog_gen_new/utils/push_notification.dart';
 import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
@@ -14,8 +15,6 @@ import '../core/notifications/push_tap.dart';
 
 import '../core/api/api_client.dart';
 import '../core/repo/user_repo.dart';
-import '../presentation/screens/login.dart';
-import '../presentation/screens/splash.dart';
 import '../presentation/cubit/user/user_cubit.dart';
 import '../presentation/cubit/panel/panel_cubit.dart';
 import '../presentation/cubit/vendor/vendor_cubit.dart';
@@ -27,6 +26,7 @@ import '../core/data/repo_impl/vendor_repo_impl.dart';
 
 import '../utils/auth_helper.dart';
 import 'app_theme.dart';
+import 'router.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/app_frame.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -41,6 +41,7 @@ class FogShieldApp extends StatefulWidget {
 class _FogShieldAppState extends State<FogShieldApp> {
   // GlobalKey allows us to access Context from anywhere (even inside listeners)
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final GoRouter _router = createAppRouter(navigatorKey: _navigatorKey);
 
   bool _handlingUnauthorized = false;
 
@@ -60,6 +61,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
 
   @override
   void dispose() {
+    _router.dispose();
     if (ApiClient.onUnauthorized == _handleUnauthorized) {
       ApiClient.onUnauthorized = null;
     }
@@ -81,13 +83,7 @@ class _FogShieldAppState extends State<FogShieldApp> {
       }
       await SharedPreferenceHelper.clearLoginState();
 
-      final nav = _navigatorKey.currentState;
-      if (nav != null && nav.mounted) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-          (_) => false,
-        );
-      }
+      _router.go(AppRoutes.login);
     } finally {
       _handlingUnauthorized = false;
     }
@@ -206,14 +202,13 @@ class _FogShieldAppState extends State<FogShieldApp> {
           child: ScreenUtilInit(
             designSize: kDesignSize,
             minTextAdapt: true,
-            builder: (context, _) => MaterialApp(
-              navigatorKey: _navigatorKey,
+            builder: (context, _) => MaterialApp.router(
+              routerConfig: _router,
               debugShowCheckedModeBanner: false,
               title: 'FogShield',
               theme: AppTheme.lightTheme,
               // UI-2.5: 500 px column on tablets, text scale 0.9–1.15.
               builder: (context, child) => AppFrame(child: child!),
-              home: const SplashScreen(),
             ),
           ),
         ),

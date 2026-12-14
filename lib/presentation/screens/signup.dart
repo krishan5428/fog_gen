@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:fog_gen_new/app/router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/gestures.dart';
@@ -114,10 +116,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ProgressDialog.dismiss(context);
           if (state is UserSignUpSuccess) {
             SnackBarHelper.showSnackBar(context, state.message);
-            CustomNavigation.instance.pushAndRemove(
-              context: context,
-              screen: LoginScreen(),
-            );
+            // Signup is opened from Login: back to it.
+            final nav = Navigator.of(context);
+            if (nav.canPop()) {
+              nav.pop();
+            } else {
+              context.go(AppRoutes.login);
+            }
           } else if (state is UserSignUpFailure) {
             SnackBarHelper.showSnackBar(context, state.message);
           }

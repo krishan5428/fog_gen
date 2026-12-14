@@ -1,4 +1,6 @@
 import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
+import 'package:fog_gen_new/app/router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -11,7 +13,6 @@ import '../cubit/vendor/vendor_cubit.dart';
 import '../dialog/progress.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_item.dart';
-import 'login.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
@@ -228,8 +229,5 @@ void _handlingDelete(BuildContext context) async {
   await SharedPreferenceHelper.clearVendorData();
   if (!context.mounted) return;
   CustomNavigation.instance.pop(context);
-  CustomNavigation.instance.pushAndRemove(
-    context: context,
-    screen: const LoginScreen(),
-  );
+  context.go(AppRoutes.login);
 }

@@ -1,11 +1,11 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:fog_gen_new/app/router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
-import 'package:fog_gen_new/presentation/screens/add_vendor.dart';
-import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/presentation/screens/signup.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
@@ -112,10 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (!state.vendorAdded) {
               if (!context.mounted) return;
               ProgressDialog.dismiss(context);
-              CustomNavigation.instance.pushAndRemove(
-                context: context,
-                screen: const AddVendorPage(),
-              );
+              context.go(AppRoutes.addVendor);
               return;
             }
             try {
@@ -132,10 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
             }
             if (!context.mounted) return;
             ProgressDialog.dismiss(context);
-            CustomNavigation.instance.pushAndRemove(
-              context: context,
-              screen: const PanelListPage(),
-            );
+            context.go(AppRoutes.home);
           } else if (state is UserLoginFailure) {
             // Show the server's reason ("User not registered", "Invalid
             // mobile or password", …) instead of a generic error.

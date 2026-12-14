@@ -1,4 +1,5 @@
-import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
+import 'package:fog_gen_new/app/router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -6,7 +7,6 @@ import 'package:intl/intl.dart';
 import '../../core/data/pojo/vendor_data.dart';
 import '../../core/data/repo_impl/vendor_repo_impl.dart';
 import '../../utils/auth_helper.dart';
-import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../../utils/snackbar_helper.dart';
 import '../cubit/vendor/vendor_cubit.dart';
@@ -167,10 +167,7 @@ class _AddVendorPageState extends State<AddVendorUI> {
     if (nav.canPop()) {
       nav.pop(added);
     } else {
-      CustomNavigation.instance.pushReplace(
-        context: context,
-        screen: const PanelListPage(),
-      );
+      context.go(AppRoutes.home);
     }
   }
 

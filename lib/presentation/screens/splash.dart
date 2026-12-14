@@ -1,16 +1,15 @@
 import 'dart:async';
+import 'package:fog_gen_new/app/router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:video_player/video_player.dart';
 
-import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
-import 'package:fog_gen_new/utils/navigation.dart';
 import '../../utils/app_info.dart';
 import '../cubit/user/user_cubit.dart';
-import 'login.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
@@ -91,10 +90,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
 
-    CustomNavigation.instance.pushReplace(
-      context: context,
-      screen: isLoggedIn ? const PanelListPage() : const LoginScreen(),
-    );
+    context.go(isLoggedIn ? AppRoutes.home : AppRoutes.login);
   }
 
   Future<void> _syncTokenInBackground() async {
