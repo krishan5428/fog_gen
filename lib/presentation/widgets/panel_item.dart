@@ -416,12 +416,15 @@ class PanelCard extends StatelessWidget {
   }
 
   void onAlarmReset(BuildContext context) {
+    final usesIpOrMqtt =
+        _isFourG || panelData.isIpPanel || panelData.isIpGsmPanel;
     _sendOutputCommand(
       context: context,
       outputNumber: 3,
       title: "Confirm Alarm Reset",
-      confirmationMessage:
-          "Are you sure you want to SEND SMS to reset the alarm?",
+      confirmationMessage: usesIpOrMqtt
+          ? "Are you sure you want to reset the alarm?"
+          : "Are you sure you want to SEND SMS to reset the alarm?",
     );
   }
 
@@ -443,12 +446,15 @@ class PanelCard extends StatelessWidget {
   }
 
   void onSounderOff(BuildContext context) {
+    final usesIpOrMqtt =
+        _isFourG || panelData.isIpPanel || panelData.isIpGsmPanel;
     _sendOutputCommand(
       context: context,
       outputNumber: 4,
       title: "Confirm Sounder Off",
-      confirmationMessage:
-          "Do you really want to SEND SMS to turn off the sounder?",
+      confirmationMessage: usesIpOrMqtt
+          ? "Are you sure you want to turn off the sounder?"
+          : "Do you really want to SEND SMS to turn off the sounder?",
     );
   }
 

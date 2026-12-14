@@ -104,7 +104,7 @@ class InputControlsWidget extends StatelessWidget {
     );
 
     // Input 3 (Index 2): Low Fluid - Shows LOW only when ARM ALERT
-    final bool isLowFluid = viewModel.inputStatuses[2] == "ALARM";
+    final bool isLowFluid = viewModel.inputStatuses[2] == "ARM ALERT";
 
     // The card and "Inputs" title come from ControlSection (UI-2.4). Two
     // items per row, sized from the card's width.

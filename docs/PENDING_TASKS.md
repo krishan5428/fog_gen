@@ -66,8 +66,7 @@ breaks; if `jwt_secret` is missing, login returns 500.
   | Alarm reset | `007/000/4` | `007/002/3` (AUTO 2) |
   | Sounder off | `007/000/2` (ack) | `007/003/3` (AUTO 3) |
 
-- [ ] **"FLUID: LOW" never shows.** `input_controls_widget.dart:136` checks for
-  `"ALARM"`, but the status is `"ARM ALERT"`.
+- [x] **"FLUID: LOW" never shows.** *(Fixed 14/12/2026: `input_controls_widget.dart` now checks `"ARM ALERT"`, matching `PanelSR1ViewModel`.)*
 - [ ] **SR1 zone statuses are not shown.** Inputs 1–4 are read (10 states)
   but there is no zone list; Inputs 2 and 4 are never shown.
 - [ ] **G4 dashboard says "FIRE"** for an alarmed zone (FireNex wording). Pick
@@ -87,8 +86,7 @@ breaks; if `jwt_secret` is missing, login returns 500.
   go out back to back (`send_sms.dart` has no wait), while MQTT holds the
   output ON for 9 s. A fog trigger by SMS may be too short. Ask the hardware
   team how long it must stay ON.
-- [ ] **G4 card confirm text says "SEND SMS"** for Alarm Reset and Sounder
-  Off, but the command goes over MQTT first (SMS only if that fails).
+- [x] **G4 card confirm text says "SEND SMS"** for Alarm Reset and Sounder Off *(Fixed 14/12/2026: G4/IP cards in `panel_item.dart` ask to reset the alarm / turn off the sounder; only GSM-only panels mention SEND SMS.)*
 - [ ] **NLS800 / NLR800** arrive as "Unknown Panel Event". Get their names.
 
 ## 3. Alerts and data

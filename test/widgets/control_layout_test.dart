@@ -221,6 +221,34 @@ void main() {
         await _leave(tester);
       });
     }
+
+    testWidgets('FLUID: LOW shows when input 3 is ARM ALERT (008 reply)', (
+      tester,
+    ) async {
+      _size(tester, const Size(360, 640));
+      final vm = PanelSR1ViewModel(socketRepository: SocketRepository());
+      addTearDown(vm.dispose);
+      await tester.pumpWidget(
+        harness(
+          Scaffold(
+            body: ChangeNotifierProvider.value(
+              value: vm,
+              child: const InputControlsWidget(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      vm.processReadResponseForTesting('S*008#001001*E');
+      await tester.pump();
+      expect(find.text('FLUID: LOW'), findsOneWidget);
+
+      vm.processReadResponseForTesting('S*008#000001*E');
+      await tester.pump();
+      expect(find.text('FLUID: NORMAL'), findsOneWidget);
+      await _leave(tester);
+    });
   });
 
   group('G4 dashboard', () {

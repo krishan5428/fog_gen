@@ -4,17 +4,20 @@ Run on a real Android phone **and** a real iPhone before each release, with a **
 
 Tester: ____  Date: ____  App version: ____  Android device: ____  iPhone: ____
 
-## 1. Account
+## 1. Account, OTP & Update Gate
 
 | # | Do | Expected | Android | iOS |
 |---|---|---|---|---|
-| 1.1 | Sign up with a new mobile number | "Signup" success message, back to login | | |
-| 1.2 | Log in | Panel list opens; a push permission prompt on first run | | |
-| 1.3 | Log in with a wrong password | Error message, stays on login | | |
-| 1.4 | Forgot password | Server message shown | | |
-| 1.5 | Profile → change name / email / mobile | Saved; mobile change asks to log in again | | |
-| 1.6 | Log out, log in as **another** test user | Only the second user's panels show, never the first user's (not even for a moment) | | |
+| 1.1 | Sign up with a new mobile number + email | 6-digit email OTP prompt → enter OTP → auto-logged in to Home (or Add Vendor with "Skip for now") | | |
+| 1.1b | Sign up with an already registered mobile number | Rejected before/on submit with clear conflict error (no account takeover) | | |
+| 1.2 | Log in (with cold start ≤ 2 s) | Splash ≤ 2 s → Panel list opens; push permission prompt on first run | | |
+| 1.3 | Log in with a wrong password (then 5 times) | Uniform error message ("Invalid mobile or password"); 5th failure locks with 429 cooldown | | |
+| 1.4 | Forgot password → enter mobile/email → 6-digit OTP → new password | OTP emailed → reset succeeds → login works with new password | | |
+| 1.5 | Drawer → Settings → change password / name / email / mobile (enter current password) | Saved; password/mobile change logs out / revokes old session; wrong current password rejected | | |
+| 1.5b | Drawer → Settings → Delete account (enter password) | Account deactivated (`STOP`), sessions/tokens revoked, redirected to Login, receives 0 future pushes | | |
+| 1.6 | Log out, log in as **another** test user | Only the second user's panels & notifications show, never the first user's | | |
 | 1.7 | Kill and reopen the app while logged in | Splash → panel list, no login | | |
+| 1.8 | Force-update check (`app_config.php` `min_version` > installed version) | App blocks on Update App screen and store button opens Play Store / App Store link | | |
 
 ## 2. Panel list and offline
 
@@ -69,12 +72,15 @@ Tester: ____  Date: ____  App version: ____  Android device: ____  iPhone: ____
 | 6.3 | Logs offline | Last cached logs | | |
 | 6.4 | Vendor: add, view, delete | Works; vendor profile shows the data | | |
 
-## 7. Push notifications
+## 7. Push notifications & server bell inbox
 
 | # | Do | Expected | Android | iOS |
 |---|---|---|---|---|
-| 7.1 | Trigger an alarm on a test panel, app in foreground | Toast with site / event / time | | |
-| 7.2 | Same with the app in background / killed | System notification; tapping opens the app | | |
+| 7.1 | Trigger an alarm on a test panel, app in foreground | Toast with site / event / time ("Trigger Fogger" / "Fogger triggered", never "Evacuate"); unread badge increments | | |
+| 7.2 | Trigger an alarm with app in background and **completely killed** | System notification shown; tapping notification routes directly to that panel's logs (or notifications list) | | |
+| 7.3 | Open Bell (`NotificationsScreen`) & mark read / reinstall app | Server notifications load across devices/reinstalls; unread badge clears on mark-read | | |
+| 7.4 | Add / edit / delete a panel on Phone A while Phone B is open on the same account | Silent `hub_changed` push refreshes Phone B's panel list automatically | | |
+| 7.5 | Server ops check (`GET .../health.php` & `app_config.php`) | `health.php` returns 200 `{status:true, data:{db:true, retention_days:14}}`; `web.config` returns 404 on `logs/`, `sql/`, `4gcom_events.xml` | | |
 
 ## 8. G4 (4G / MQTT) devices
 
@@ -84,7 +90,7 @@ Full flow and expected commands: [G4_MQTT_FLOW.md](G4_MQTT_FLOW.md).
 |---|---|---|---|---|
 | 8.1 | Add Panel → 4G (MQTT) DEVICES → F04L G4; scan the IMEI | "Device Added Successfully"; Device ID, admin no. and destination read back | | |
 | 8.2 | Same with a wrong password | "Device MQTT handshake failed"; nothing saved | | |
-| 8.3 | Card: Evacuate / Alarm Reset / Silence | "Sent"; output ON then OFF ~9 s later; one push | | |
+| 8.3 | Card: Trigger Fogger / Alarm Reset / Sounder Off | "Sent" (confirm dialog does not say "SEND SMS"); output ON then OFF ~9 s later; one push | | |
 | 8.4 | Card command with the device offline | After ~8 s, SMS offer | | |
 | 8.5 | CONNECT → dashboard, pull to refresh, each command, background > 30 s and back, Back | Live status; reconnects; "Device Disconnected" | | |
 | 8.6 | Settings: Device ID, Destination IP, Telephone, Zone Mappings, Audio | Each reads/writes the device | | |

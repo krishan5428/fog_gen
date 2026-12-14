@@ -258,4 +258,38 @@ void main() {
     expect(find.byType(PanelCard), findsWidgets);
     await _leave(tester);
   });
+
+  testWidgets('G4 card confirm dialogs omit SEND SMS wording', (tester) async {
+    await _open(tester, [
+      testPanel(
+        site: 'G4 Site',
+        accNo: '1001',
+        type: '4GCOM',
+        imei: '861919084418721',
+      ),
+    ]);
+
+    await tester.tap(find.text('ALARM RESET'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Are you sure you want to reset the alarm?'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('SEND SMS'), findsNothing);
+    await tester.tap(find.text('NO'));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('SOUNDER OFF'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Are you sure you want to turn off the sounder?'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('SEND SMS'), findsNothing);
+    await tester.tap(find.text('NO'));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    await _leave(tester);
+  });
 }

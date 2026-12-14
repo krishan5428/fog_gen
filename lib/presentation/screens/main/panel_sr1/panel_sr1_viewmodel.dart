@@ -295,6 +295,12 @@ class PanelSR1ViewModel extends ChangeNotifier {
     });
   }
 
+  @visibleForTesting
+  void processReadResponseForTesting(String data) {
+    _processReadResponse(data);
+    notifyListeners();
+  }
+
   void _processReadResponse(String data) {
     if (_isDisposed) return;
 
