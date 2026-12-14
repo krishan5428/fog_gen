@@ -2,15 +2,25 @@
 
 All notable changes to the FogShield app. Newest first. Dates are commit dates.
 
-## Unreleased
+## 2.0.1 — 2026-12-14
 
 ### Added
-- Notifications (bell, top right of Home): every alert push received on this phone is kept for the signed-in user (newest 100), whether the app was open, in the background or closed. The bell shows the unread count; the Notifications screen lists them newest first (unread marked), marks them read when opened, opens a panel's event history on tap, and has Clear all. Like FireNex's bell list, which shows only panel share / transfer invites (FogShield has no sharing yet: see docs/PENDING_TASKS.md).
+- Email OTP verification for sign-up (`signup_email_code.php`) and password reset (`reset_password.php`), with automatic JWT sign-in on sign-up.
+- Force-update gate (`app_config.php`, `AppUpdateChecker`, `UpdateAppScreen`) and non-blocking cold start (`<= 2s` splash preload).
+- Server-backed Notifications Bell inbox (`tbl_fogshield_notifications`, `get_notifications.php`, `mark_notifications_read.php`) synced across foreground, background, killed state, and reinstalls, plus silent `hub_changed` pushes on panel changes.
+- Pending notification tap queue (`PushTap`) so tapping an alert push on cold start or resume opens that panel's event history.
+- Operational health endpoint (`health.php`) and 14-day automatic log retention (`log_helper.php`).
 
-### Changed
-- Panel list (Home) redesigned, UI only: a floating header (a white rounded bar inset from the edges: menu, the logo in a dark tile, "Home", a notification bell) with coloured cards: site name with the model below, a grey DETAILS pill, and buttons with one accent: TRIGGER FOGGER in brand red, ALARM RESET, SOUNDER OFF and CONNECT in one quiet neutral; "Add new panel" pinned at the bottom; an empty list says "No panels yet". No icons on cards or buttons.
-- Side menu (drawer) in the same minimal style: a dark header with the signed-in user's name and mobile and the brand-red underline, set apart from the white menu (no logo); text-only entries grouped under Panels, Account, Support and Company, whose headings are brand red, bold and divided so they never read like entries (Home highlighted); Log out in brand red and the version at the bottom. Every entry does what it did before.
-- One app bar on every page (shared CustomAppBar): the white floating bar — menu on Home, back elsewhere, the logo in a dark tile, the page name and the page's own actions. Pages with an app bar now sit on a light grey page colour (#F7F7F8) so the bar stands out; actions that were white for the old dark bar (Logs "Export Log", Profile menu) are dark.
+### Security & Auth
+- Real HS256 session JWTs (`auth.php`, `tbl_fogshield_sessions`), bcrypt password hashing, per-account and per-IP login lockout (`429`), and strict Bearer authentication across all endpoints.
+- Secure token/user persistence via `FlutterSecureStorage`, automatic `401` session expiry logout, redacted API logging, and zero plaintext password storage on the device.
+- Atomic panel creation (`sp_getapplock` + transaction rollback in `add_panel.php`), preserved event logs on panel soft-delete, and full token/panel/session cleanup on account deletion (`del_user.php`).
+
+### Fixed & Changed
+- Migrated top-level app navigation to `go_router` with central auth/update route guards and removed legacy `CustomNavigation`.
+- Hardened `ScreenUtilInit` tablet clamping (`500px` max frame, `0.9–1.15` text scale clamp) and wired `AppTheme.lightTheme` to `AppPalette` & `AppText` design tokens.
+- Fixed SR1 `"FLUID: LOW"` indicator check (`"ARM ALERT"`) and removed misleading `"SEND SMS"` confirmation text on G4/IP panel cards.
+- Updated panel card actions, drawer, floating `CustomAppBar`, and theme styling for FogShield UI parity.
 
 ## 2.0.0 — 2026-11-30
 
