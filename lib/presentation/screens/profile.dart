@@ -1,22 +1,14 @@
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/repo/user_repo.dart';
 import '../../utils/auth_helper.dart';
 import '../../utils/navigation.dart';
 import '../../utils/responsive.dart';
 import '../bottom_sheet_dialog/change_email.dart';
 import '../bottom_sheet_dialog/change_user_mobile_number.dart';
 import '../bottom_sheet_dialog/change_user_name.dart';
-import '../bottom_sheet_dialog/change_user_passcode.dart';
-import '../cubit/user/user_cubit.dart';
-import '../dialog/progress.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_item.dart';
-import 'login.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -30,7 +22,6 @@ class _ProfilePageState extends State<ProfilePage> {
   String? name;
   String? phone;
   String? email;
-  String? pass;
 
   bool isLoading = true;
   @override
@@ -41,7 +32,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadUserData() async {
     final user = await SharedPreferenceHelper.getUserData();
-    pass = await SharedPreferenceHelper.getPass();
 
     setState(() {
       userId = user?.usrId.toString();
@@ -82,16 +72,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               ),
-              _buildOption('Update Password', () {
-                if (pass == null) return;
-                _openBottomSheet(
-                  ChangeUserPasswordBottomSheet(
-                    userId: userId!,
-                    formKey: 'password',
-                    currentPassword: pass!,
-                  ),
-                );
-              }),
               _buildOption(
                 'Update Email',
                 () => _openBottomSheet(
@@ -131,8 +111,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final spacingBwtView = Responsive.spacingBwtView(context);
-
     return Scaffold(
       backgroundColor: AppPalette.page,
       appBar: CustomAppBar(
@@ -174,169 +152,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ],
             ),
-      bottomNavigationBar: Padding(
-        padding: EdgeInsets.only(bottom: spacingBwtView),
-        child: SafeArea(
-          minimum: EdgeInsets.fromLTRB(
-            spacingBwtView * 2,
-            0,
-            spacingBwtView * 2,
-            spacingBwtView,
-          ),
-          child: AppButton.primary(
-            label: 'Delete Profile',
-            onPressed: _confirmDelete,
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _confirmDelete() {
-    final TextEditingController passwordController = TextEditingController();
-    bool isProceedStep = false;
-    String actionButtonText = 'Proceed';
-    String? errorMessage;
-    final spacing = Responsive.spacingBwtView(context);
-    final fontSize = Responsive.fontSize(context);
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return BlocListener<UserCubit, UserState>(
-              listener: (context, state) {
-                if (!mounted) return;
-                if (state is UserLoading) {
-                  ProgressDialog.show(context);
-                } else if (state is UserDeleteSuccess) {
-                  setState(() {
-                    errorMessage = 'User deleted successfully!';
-                  });
-                  ProgressDialog.dismiss(context);
-                  _handlingDelete(context);
-                } else if (state is UserDeleteFailure) {
-                  ProgressDialog.dismiss(context);
-                  setState(() {
-                    errorMessage = state.message;
-                  });
-                }
-              },
-              child: Dialog(
-                insetPadding: EdgeInsets.all(spacing * 3),
-                backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(spacing),
-                ),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: spacing * 2,
-                    vertical: spacing,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Confirmation',
-                        style: TextStyle(fontSize: fontSize * 1.3),
-                      ),
-                      SizedBox(height: spacing),
-                      Text(
-                        'Are you sure you want to delete your profile?\nThis action cannot be undone.',
-                        style: TextStyle(
-                          fontSize: fontSize,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: spacing),
-
-                      if (isProceedStep) ...[
-                        AppTextField(
-                          label: 'Enter Password',
-                          controller: passwordController,
-                          validator: (value) => value == null || value.isEmpty
-                              ? 'Invalid entry'
-                              : null,
-                        ),
-                        if (errorMessage != null && errorMessage!.isNotEmpty)
-                          Align(
-                            alignment: Alignment.center,
-                            child: Padding(
-                              padding: EdgeInsets.only(top: spacing / 2),
-                              child: Text(
-                                errorMessage!,
-                                style: const TextStyle(
-                                  color: AppPalette.danger,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-
-                      SizedBox(height: spacing * 1.5),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(
-                            onPressed: () =>
-                                CustomNavigation.instance.pop(context),
-                            child: const Text(
-                              'Cancel',
-                              style: TextStyle(color: AppPalette.ink),
-                            ),
-                          ),
-                          SizedBox(width: spacing),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              backgroundColor: AppPalette.ink,
-                            ),
-                            child: Text(
-                              actionButtonText,
-                              style: TextStyle(fontSize: fontSize),
-                            ),
-                            onPressed: () {
-                              if (!isProceedStep) {
-                                setState(() {
-                                  isProceedStep = true;
-                                  actionButtonText = 'Delete';
-                                  errorMessage = null;
-                                });
-                              } else {
-                                final password = passwordController.text.trim();
-                                if (password.isEmpty) {
-                                  setState(() {
-                                    errorMessage =
-                                        'Please enter your password.';
-                                  });
-                                  return;
-                                }
-                                setState(() {
-                                  errorMessage = null;
-                                });
-                                context.read<UserCubit>().deleteUser(
-                                  mobile: phone!,
-                                  password: password,
-                                );
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 
@@ -361,21 +176,4 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
-}
-
-void _handlingDelete(BuildContext context) async {
-  final userRepo = context.read<UserRepo>();
-  final panelCubit = context.read<PanelCubit>();
-  await Future.delayed(const Duration(seconds: 1));
-  final userId = await SharedPreferenceHelper.getUserId();
-  final deviceToken = await SharedPreferenceHelper.getDeviceToken();
-  await userRepo.logout(userId: userId?.toString(), deviceToken: deviceToken);
-  panelCubit.resetState();
-  await SharedPreferenceHelper.clearLoginState();
-  if (!context.mounted) return;
-  CustomNavigation.instance.pop(context);
-  CustomNavigation.instance.pushAndRemove(
-    context: context,
-    screen: const LoginScreen(),
-  );
 }

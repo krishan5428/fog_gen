@@ -1,19 +1,16 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fog_gen_new/presentation/cubit/panel/panel_cubit.dart';
 import 'package:fog_gen_new/constants/urls.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/screens/about_us.dart';
 import 'package:fog_gen_new/presentation/screens/profile.dart';
+import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
+import 'package:fog_gen_new/presentation/screens/settings/settings_screen.dart';
 import 'package:fog_gen_new/presentation/screens/vendor_profile.dart';
 import 'package:fog_gen_new/utils/app_info.dart';
 import 'package:fog_gen_new/utils/navigation.dart';
 
-import '../../core/repo/user_repo.dart';
 import '../../utils/auth_helper.dart';
 import '../dialog/panel_type.dart';
-import '../screens/login.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
 class AppDrawer extends StatefulWidget {
@@ -141,6 +138,13 @@ class _AddDrawerState extends State<AppDrawer> {
                       screen: VendorProfilePage(),
                     ),
                   ),
+                  _item(
+                    'Settings',
+                    onTap: () => CustomNavigation.instance.popAndPush(
+                      context: context,
+                      screen: const SettingsScreen(),
+                    ),
+                  ),
                   _section('Support'),
                   _item(
                     'Technical support',
@@ -183,7 +187,7 @@ class _AddDrawerState extends State<AppDrawer> {
               child: Row(
                 children: [
                   TextButton(
-                    onPressed: () => _logout(context),
+                    onPressed: () => logOut(context),
                     style: TextButton.styleFrom(
                       foregroundColor: AppPalette.brand,
                       padding: const EdgeInsets.symmetric(
@@ -273,24 +277,4 @@ class _AddDrawerState extends State<AppDrawer> {
       ),
     );
   }
-}
-
-void _logout(BuildContext context) async {
-  ProgressDialog.show(context, message: 'Logging you out!');
-  final userRepo = context.read<UserRepo>();
-  final panelCubit = context.read<PanelCubit>();
-  final userId = await SharedPreferenceHelper.getUserId();
-  final deviceToken = await SharedPreferenceHelper.getDeviceToken();
-  await userRepo.logout(userId: userId?.toString(), deviceToken: deviceToken);
-  panelCubit.resetState();
-  await SharedPreferenceHelper.clearLoginState();
-
-  if (!context.mounted) return;
-
-  ProgressDialog.dismiss(context);
-
-  CustomNavigation.instance.pushAndRemove(
-    context: context,
-    screen: LoginScreen(),
-  );
 }
