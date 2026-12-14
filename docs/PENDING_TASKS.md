@@ -6,11 +6,29 @@ live check. Tick the box and add the commit when it is done.
 
 Last updated: 2026-12-14.
 
-## 0. Server deploy — Phase 2 + 3 (deployed 14/12/2026)
+## 0. Server deploy — Phase 2 + 3 (**rolled back 14/12/2026**)
 
-All PHP is on the server and `health.php` shows `db`, `logs_writable` and
-`jwt_configured` true (checked 14/12/2026 18:29). What is left is the
-phone check in [LIVE_CHECK_2026-12-14.md](LIVE_CHECK_2026-12-14.md).
+Deployed on 14/12 and then **rolled back the same day**. The new PHP needs a
+login token, but the store app 2.0.0 sends none, so live users got 401 on
+panels, logs and vendors. Forgot password and signup also broke, because the
+old app has no OTP screens.
+
+The server now runs commit `252254a` again (the 30 Nov / 4 Dec API). Before
+the rollback, 0 passwords had been bcrypt-hashed. The 10 new files were
+deleted and give 404, and `get_panels` works again with `usr_id` (checked
+14/12). Tables 005, 006 and 007 and the new `config.php` stay; the old code
+ignores them.
+
+- [ ] **Make the new backend work with both apps** before any re-upload:
+  - token optional, with a fallback to `usr_id`, behind a `config.php`
+    switch `auth_strict` (off);
+  - signup without OTP for the old app, still rejecting a registered mobile;
+  - forgot password for the old app (email a new temporary password);
+  - PHP tests for "old app" and "new app" on every endpoint.
+- [ ] **Take a server backup** of `fogshield/` before the next upload.
+- [ ] Turn `auth_strict` on only after 2.0.1 is out and `min_version` is 2.0.1.
+
+The steps below are from the first deploy; redo them for the next one.
 
 - [ ] **Backup** *(confirm it was taken before the 14/12 upload)* the current `app_services/fogshield/` folder on the server
   and the `tbl_fogshield_users` / `tbl_fogshield_device_tokens` tables.
