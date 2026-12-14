@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
-import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/app/providers/session_reset.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:go_router/go_router.dart';
@@ -14,10 +14,8 @@ import '../../dialog/progress.dart';
 
 /// Account actions shared by the drawer and the Settings page (UI-3.1).
 
-Future<void> _endSession(ProviderContainer container) async {
-  await container.read(authProvider.notifier).logout();
-  container.read(panelsProvider.notifier).reset();
-}
+Future<void> _endSession(ProviderContainer container) =>
+    endUserSession(container);
 
 /// After a password / email / name / mobile change: close the sheet and
 /// log in again. The session is really ended, so a restart doesn't skip
@@ -111,7 +109,9 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
     return Dialog(
       insetPadding: EdgeInsets.all(spacing * 3),
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(spacing)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(spacing),
+      ),
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: spacing * 2,
@@ -197,10 +197,12 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
                         _errorMessage = null;
                       });
                       unawaited(
-                        ref.read(authProvider.notifier).deleteUser(
-                          mobile: widget.mobile,
-                          password: password,
-                        ),
+                        ref
+                            .read(authProvider.notifier)
+                            .deleteUser(
+                              mobile: widget.mobile,
+                              password: password,
+                            ),
                       );
                     }
                   },

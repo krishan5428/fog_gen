@@ -13,6 +13,7 @@ import 'package:fog_gen_new/app/app_frame.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/app/providers/session_reset.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/utils/push_notification.dart';
 
@@ -70,14 +71,16 @@ class _FogShieldAppState extends ConsumerState<FogShieldApp> {
   Future<void> _handleUnauthorized() async {
     if (_handlingUnauthorized) return;
     _handlingUnauthorized = true;
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       final hasToken =
           (await SharedPreferenceHelper.getToken())?.isNotEmpty == true;
       final isLoggedIn = await SharedPreferenceHelper.getLoginState();
       if (!hasToken && !isLoggedIn) return;
 
-      ref.read(panelsProvider.notifier).reset();
-      await SharedPreferenceHelper.clearLoginState();
+      // Token already dead: no server call, but clear auth state too, not
+      // just panels, so the old user isn't still "logged in" in memory.
+      await endUserSession(container, callServer: false);
 
       _router.go(AppRoutes.login);
     } finally {
