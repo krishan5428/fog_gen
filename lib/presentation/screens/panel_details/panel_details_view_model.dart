@@ -90,12 +90,7 @@ class PanelDetailsNotifier extends Notifier<PanelDetailsState> {
       ProgressDialog.show(context);
 
       // Setup Application Global
-      final _ = Application()
-        ..mIPAddress = panel.ipAdd
-        ..mPortNumber = int.tryParse(panel.portNo)
-        ..mPassword = panel.pass
-        ..mStaticIPAddress = panel.staticIp
-        ..mStaticPortNumber = int.tryParse(panel.staticPort);
+      Application().useSr1Panel(panel);
 
       try {
         final socketRepo = ref.read(socketRepoProvider);

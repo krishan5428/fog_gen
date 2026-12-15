@@ -464,10 +464,7 @@ class PanelCard extends StatelessWidget {
     if (panelData.isIpPanel || panelData.isIpGsmPanel) {
       ProgressDialog.show(context);
 
-      final _ = Application()
-        ..mIPAddress = panelData.ipAdd
-        ..mPortNumber = int.tryParse(panelData.portNo)
-        ..mPassword = panelData.pass;
+      Application().useSr1Panel(panelData);
 
       final lastOutput = outputNumber - 1;
 

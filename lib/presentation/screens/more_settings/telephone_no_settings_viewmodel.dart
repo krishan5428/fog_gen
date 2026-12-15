@@ -138,12 +138,7 @@ class TelephoneSettingsNotifier extends Notifier<TelephoneSettingsState> {
   bool get _isAlive => !_isDisposed && ref.mounted;
 
   void _initializePanelConnection() {
-    final app = Application();
-    app.mIPAddress = panelData.ipAdd;
-    app.mPortNumber = int.tryParse(panelData.portNo);
-    app.mPassword = panelData.pass;
-    app.mStaticIPAddress = panelData.staticIp;
-    app.mStaticPortNumber = int.tryParse(panelData.staticPort);
+    Application().useSr1Panel(panelData);
   }
 
   void _setEvent(

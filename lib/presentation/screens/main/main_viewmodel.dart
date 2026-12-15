@@ -304,12 +304,7 @@ class MainNotifier extends Notifier<MainState> {
   }
 
   void loadPanelDetails() {
-    final app = Application();
-    app.mIPAddress = panel.ipAdd;
-    app.mPortNumber = int.tryParse(panel.portNo) ?? 0;
-    app.mStaticIPAddress = panel.staticIp;
-    app.mStaticPortNumber = int.tryParse(panel.staticPort) ?? 0;
-    app.mPassword = panel.pass;
+    Application().useSr1Panel(panel);
   }
 
   void _connectionSuccess() {

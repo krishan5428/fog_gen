@@ -29,12 +29,7 @@ class MoreSettingsNotifier extends Notifier<PanelData> {
   }
 
   void _setupPanelConnection() {
-    final app = Application();
-    app.mIPAddress = panelData.ipAdd;
-    app.mPortNumber = int.tryParse(panelData.portNo);
-    app.mPassword = panelData.pass;
-    app.mStaticIPAddress = panelData.staticIp;
-    app.mStaticPortNumber = int.tryParse(panelData.staticPort);
+    Application().useSr1Panel(panelData);
   }
 
   // --- ACTIONS ---

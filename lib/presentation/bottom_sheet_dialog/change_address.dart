@@ -178,10 +178,7 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
     if (panelData.isIpPanel || panelData.isIpGsmPanel) {
       try {
         final socketRepository = SocketRepository();
-        final app = Application();
-        app.mIPAddress = panelData.ipAdd;
-        app.mPortNumber = int.tryParse(panelData.portNo);
-        app.mPassword = panelData.pass;
+        Application().useSr1Panel(panelData);
 
         final response = await socketRepository.sendPacketSR1(
           Packets.getPacket(isReadPacket: false, args: ['021', newAddress]),

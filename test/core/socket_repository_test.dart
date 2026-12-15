@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/application_class.dart';
 
@@ -237,4 +238,64 @@ void main() {
       expect(sw.elapsedMilliseconds, lessThan(2000));
     },
   );
+
+  group('useSr1Panel: a command reaches only the chosen panel', () {
+    PanelData sr1(int port, {String staticIp = '', String staticPort = ''}) =>
+        PanelData.fromJson({
+          'pnl_id': port,
+          'usr_id': '3',
+          'site_name': 'Site $port',
+          'panel_name': 'FogShield Pro',
+          'ip_add': '127.0.0.1',
+          'port_no': '$port',
+          'static_ip': staticIp,
+          'static_port': staticPort,
+          'pass': '4321',
+          'is_ip_gsm_panel': true,
+        });
+
+    test(
+      'panel B (no static IP) after panel A (static IP): only B gets it',
+      () async {
+        final a = await panel(reply: 'S*007#0*E');
+        final b = await panel(reply: 'S*007#0*E');
+        // Panel A was opened before: its static IP is in Application.
+        app.useSr1Panel(sr1(1, staticIp: '127.0.0.1', staticPort: '${a.port}'));
+
+        // Now a card command for panel B.
+        app.useSr1Panel(sr1(b.port));
+        expect(app.mStaticIPAddress, '');
+        expect(app.mStaticPortNumber, 0);
+        expect(app.mPassword, '4321');
+
+        final r = await SocketRepository().sendPacketSR1(
+          'S*4321#W#007#001#3*E',
+        );
+        expect(r, 'S*007#0*E');
+        expect(b.received, ['S*4321#W#007#001#3*E']);
+        expect(a.received, isEmpty);
+      },
+    );
+
+    test('no screen sets the SR1 target field by field', () {
+      // Only Add panel (typed values, all five fields) may; everything else
+      // must go through useSr1Panel so no stale field is left behind.
+      final offenders = <String>[];
+      for (final f in Directory('lib').listSync(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.dart')) continue;
+        if (f.path.endsWith('application_class.dart') ||
+            f.path.endsWith('add_panel_view_model.dart')) {
+          continue;
+        }
+        final src = f.readAsStringSync();
+        if (RegExp(
+          r'(\.|\.\.)m(IPAddress|PortNumber|StaticIPAddress|'
+          r'StaticPortNumber)\s*=[^=]',
+        ).hasMatch(src)) {
+          offenders.add(f.path);
+        }
+      }
+      expect(offenders, isEmpty);
+    });
+  });
 }

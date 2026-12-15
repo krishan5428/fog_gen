@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../data/pojo/panel_data.dart';
+
 /// A singleton class to hold application-level global variables.
 /// This replaces the static variables from CommonMethods.kt and the
 /// purpose of the original ApplicationClass.kt.
@@ -46,6 +48,18 @@ class Application {
 
   String? get version => sb2Version;
   set version(String? version) => sb2Version = version;
+
+  /// Points the SR1 socket at [panel]: local IP/port, static IP/port and
+  /// password, always all together. Setting only some of them would leave
+  /// the previous panel's values behind, and the socket tries the static IP
+  /// first, so a command could reach the wrong panel.
+  void useSr1Panel(PanelData panel) {
+    mIPAddress = panel.ipAdd;
+    mPortNumber = int.tryParse(panel.portNo.trim()) ?? 0;
+    mStaticIPAddress = panel.staticIp;
+    mStaticPortNumber = int.tryParse(panel.staticPort.trim()) ?? 0;
+    mPassword = panel.pass;
+  }
 
   void dispose() {
     packetTimeOut?.cancel();
