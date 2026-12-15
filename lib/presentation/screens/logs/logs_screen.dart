@@ -88,93 +88,155 @@ class LogsScreen extends ConsumerWidget {
     LogsNotifier notifier,
   ) {
     final t = context.tokens;
-    final timeFormat = DateFormat('hh:mm:ss a');
-    final dateFormat = DateFormat('dd MMM yyyy');
+    final groups = groupLogsByDay(logs);
 
     return RefreshIndicator(
       color: t.ink,
       onRefresh: notifier.fetchLogs,
-      child: ListView.separated(
+      child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
-          AppSpacing.lg,
+          0,
           AppSpacing.lg,
           AppSpacing.xl,
         ),
-        itemCount: logs.length,
-        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-        itemBuilder: (context, index) {
-          final log = logs[index];
-          final lower = log.message.toLowerCase();
-          final isAlert =
-              lower.contains('fire') ||
-              lower.contains('fog') ||
-              lower.contains('alarm') ||
-              lower.contains('tamper') ||
-              lower.contains('panic');
-          return AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: isAlert ? t.brandTint : t.surfaceMuted,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+        itemCount: groups.length,
+        itemBuilder: (context, i) => _DayGroup(group: groups[i]),
+      ),
+    );
+  }
+}
+
+/// Logs of one calendar day, in the order they came.
+class LogDay {
+  LogDay(this.day, this.logs);
+  final DateTime day;
+  final List<LogEntry> logs;
+}
+
+/// Splits [logs] into days, keeping their order (a day seen again later
+/// joins its first group).
+List<LogDay> groupLogsByDay(List<LogEntry> logs) {
+  final byDay = <DateTime, LogDay>{};
+  for (final log in logs) {
+    final ts = log.timestamp;
+    final day = DateTime(ts.year, ts.month, ts.day);
+    byDay.putIfAbsent(day, () => LogDay(day, [])).logs.add(log);
+  }
+  return byDay.values.toList();
+}
+
+/// "Today", "Yesterday" or "12 Dec 2026".
+String dayLabel(DateTime day, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final today = DateTime(n.year, n.month, n.day);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return 'Today';
+  if (diff == 1) return 'Yesterday';
+  return DateFormat('dd MMM yyyy').format(day);
+}
+
+bool _isAlert(String message) {
+  final lower = message.toLowerCase();
+  return lower.contains('fire') ||
+      lower.contains('fog') ||
+      lower.contains('alarm') ||
+      lower.contains('tamper') ||
+      lower.contains('panic');
+}
+
+/// One day: a heading, then a card like the Home cards with a thin line
+/// between events.
+class _DayGroup extends StatelessWidget {
+  const _DayGroup({required this.group});
+
+  final LogDay group;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final count = group.logs.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          dayLabel(group.day),
+          action: Text(
+            count == 1 ? '1 event' : '$count events',
+            style: AppText.caption.copyWith(color: t.muted),
+          ),
+        ),
+        AppCard(
+          key: ValueKey('log-day-${group.day.toIso8601String()}'),
+          borderColor: t.border,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Column(
+            children: [
+              for (var i = 0; i < count; i++) ...[
+                if (i > 0)
+                  Divider(
+                    key: ValueKey('log-divider-$i'),
+                    height: 1,
+                    // Lined up with the text, past the icon.
+                    indent: AppSpacing.lg + 38 + AppSpacing.md,
+                    color: t.border,
                   ),
-                  child: Icon(
-                    isAlert
-                        ? Icons.warning_amber_rounded
-                        : Icons.history_rounded,
-                    size: 18,
-                    color: isAlert ? t.brand : t.inkSoft,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        log.message,
-                        style: AppText.bodyStrong.copyWith(color: t.ink),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 12,
-                            color: t.muted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            dateFormat.format(log.timestamp),
-                            style: AppText.caption.copyWith(color: t.muted),
-                          ),
-                          const SizedBox(width: 12),
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 12,
-                            color: t.muted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            timeFormat.format(log.timestamp),
-                            style: AppText.caption.copyWith(color: t.muted),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+                _LogRow(log: group.logs[i]),
               ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LogRow extends StatelessWidget {
+  const _LogRow({required this.log});
+
+  final LogEntry log;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final alert = _isAlert(log.message);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: alert ? t.brandTint : t.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-          );
-        },
+            child: Icon(
+              alert ? Icons.warning_amber_rounded : Icons.history_rounded,
+              size: 19,
+              color: alert ? t.brand : t.ink,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              log.message,
+              style: AppText.bodyStrong.copyWith(color: t.ink),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            DateFormat('hh:mm:ss a').format(log.timestamp),
+            style: AppText.caption.copyWith(
+              color: t.muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
