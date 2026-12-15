@@ -1,6 +1,13 @@
 class WebUrlConstants {
-  static const String baseUrl =
-      'https://securicoconnect.com/cms/apps/Securico/app_services/fogshield/';
+  /// Live folder by default. A test build can point at a copy of the backend
+  /// in another folder:
+  /// `--dart-define=API_BASE_URL=https://.../app_services/<folder>/`
+  /// (keep the trailing `/`).
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue:
+        'https://securicoconnect.com/cms/apps/Securico/app_services/fogshield/',
+  );
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 10);
   static const Duration sendTimeout = Duration(seconds: 10);

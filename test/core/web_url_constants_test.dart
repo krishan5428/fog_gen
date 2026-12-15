@@ -57,6 +57,12 @@ void main() {
     );
   });
 
+  test('base URL (default or API_BASE_URL test build) is https and ends '
+      'with / so endpoint names join correctly', () {
+    expect(WebUrlConstants.baseUrl, startsWith('https://'));
+    expect(WebUrlConstants.baseUrl, endsWith('/'));
+  });
+
   test('MQTT certificates keep their own absolute path', () {
     expect(
       WebUrlConstants.mqttCertificatesUrl,
