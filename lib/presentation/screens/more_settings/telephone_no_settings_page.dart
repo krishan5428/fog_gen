@@ -153,11 +153,7 @@ class _TelephoneNoSettingsPageState
 
     return Scaffold(
       backgroundColor: context.tokens.page,
-      appBar: CustomAppBar(
-        pageName: 'Telephone Numbers',
-        isFilter: false,
-        isDash: false,
-      ),
+      appBar: CustomAppBar(pageName: 'Telephone Numbers', isFilter: false),
       body: state.isLoading && _controllers[0].text.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : Stack(

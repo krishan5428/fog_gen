@@ -171,7 +171,6 @@ class _FourGMqttZoneMappingsScreenState
       appBar: CustomAppBar(
         pageName: 'Zone Mapping',
         isFilter: false,
-        isDash: false,
         onBack: () => Navigator.pop(context),
       ),
       body: SafeArea(

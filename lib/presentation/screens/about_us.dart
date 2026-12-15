@@ -13,11 +13,7 @@ class AboutUsPage extends StatelessWidget {
     final t = context.tokens;
     return Scaffold(
       backgroundColor: t.page,
-      appBar: const CustomAppBar(
-        pageName: 'About Us',
-        isFilter: false,
-        isDash: false,
-      ),
+      appBar: const CustomAppBar(pageName: 'About Us', isFilter: false),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,

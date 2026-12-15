@@ -78,7 +78,6 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
       appBar: CustomAppBar(
         pageName: 'Add Device Details',
         isFilter: false,
-        isDash: false,
         onBack: () {
           Navigator.pop(context);
         },

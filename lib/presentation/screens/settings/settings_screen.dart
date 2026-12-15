@@ -109,11 +109,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     };
     return Scaffold(
       backgroundColor: t.page,
-      appBar: const CustomAppBar(
-        pageName: 'Settings',
-        isFilter: false,
-        isDash: false,
-      ),
+      appBar: const CustomAppBar(pageName: 'Settings', isFilter: false),
       body: SafeArea(
         top: false,
         child: ListView(

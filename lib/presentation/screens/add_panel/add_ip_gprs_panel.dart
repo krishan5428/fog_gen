@@ -64,7 +64,6 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
       appBar: CustomAppBar(
         pageName: 'Add Panel Details',
         isFilter: false,
-        isDash: false,
         isProfile: false,
         onBack: () => Navigator.of(context).pop(),
       ),

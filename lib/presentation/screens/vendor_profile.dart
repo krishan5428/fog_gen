@@ -41,7 +41,6 @@ class _VendorProfilePageState extends ConsumerState<VendorProfilePage> {
     return Scaffold(
       backgroundColor: t.page,
       appBar: const CustomAppBar(
-        isDash: false,
         pageName: 'Vendor Profile',
         isFilter: false,
         isProfile: false,

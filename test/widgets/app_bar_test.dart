@@ -34,7 +34,6 @@ void main() {
             pageName: 'Logs',
             subtitle: 'Warehouse',
             isFilter: false,
-            isDash: false,
             onBack: () => backs++,
             extraActions: [
               TextButton(onPressed: () {}, child: const Text('X')),
@@ -59,19 +58,6 @@ void main() {
       await leave(tester);
     },
   );
-
-  testWidgets('dashboard pages show the menu instead of back', (tester) async {
-    await show(
-      tester,
-      const Scaffold(
-        appBar: CustomAppBar(pageName: 'Home', isFilter: false, isDash: true),
-        body: SizedBox(),
-      ),
-    );
-    expect(find.byTooltip('Menu'), findsOneWidget);
-    expect(find.byTooltip('Back'), findsNothing);
-    await leave(tester);
-  });
 
   testWidgets('pages sit on the grey page colour', (tester) async {
     for (final page in const [AboutUsPage(), ProfilePage()]) {

@@ -114,7 +114,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         pageName: 'Profile',
         isFilter: false,
         isProfile: true,
-        isDash: false,
         onMoreTaps: userId.isEmpty ? null : () => _showMoreOptions(userId),
       ),
       body: isLoading

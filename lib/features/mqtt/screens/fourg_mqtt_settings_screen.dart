@@ -108,7 +108,6 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
       appBar: CustomAppBar(
         pageName: 'Device Settings',
         isFilter: false,
-        isDash: false,
         onBack: () => Navigator.pop(context),
       ),
       body: Padding(

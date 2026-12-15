@@ -49,11 +49,7 @@ class MoreSettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.tokens.page,
-      appBar: CustomAppBar(
-        pageName: 'More Settings',
-        isFilter: false,
-        isDash: false,
-      ),
+      appBar: CustomAppBar(pageName: 'More Settings', isFilter: false),
       body: Padding(
         padding: const EdgeInsets.all(12.0),
         child: GridView.builder(

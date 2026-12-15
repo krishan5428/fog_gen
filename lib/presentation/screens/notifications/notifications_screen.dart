@@ -171,7 +171,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       appBar: CustomAppBar(
         pageName: 'Notifications',
         isFilter: false,
-        isDash: false,
         extraActions: [
           if (items != null && hasUnread)
             TextButton(

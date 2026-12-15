@@ -368,7 +368,6 @@ class _FourGMqttTelephoneSettingsScreenState
       appBar: CustomAppBar(
         pageName: 'Telephone Settings',
         isFilter: false,
-        isDash: false,
         onBack: () => Navigator.pop(context),
       ),
       body: _isLoading && _tempNumbers.isEmpty

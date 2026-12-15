@@ -206,7 +206,6 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
       appBar: CustomAppBar(
         pageName: 'Add Vendor',
         isFilter: false,
-        isDash: false,
         isProfile: false,
         onBack: () => _leave(context, added: false),
       ),

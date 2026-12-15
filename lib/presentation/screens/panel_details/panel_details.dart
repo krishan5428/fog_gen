@@ -215,7 +215,6 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
       appBar: CustomAppBar(
         pageName: 'Device Details',
         isFilter: false,
-        isDash: false,
         onBack: () => Navigator.pop(context),
       ),
       backgroundColor: context.tokens.page,

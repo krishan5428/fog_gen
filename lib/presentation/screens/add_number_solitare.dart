@@ -229,11 +229,7 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
     });
 
     return Scaffold(
-      appBar: const CustomAppBar(
-        pageName: 'Add Number',
-        isFilter: false,
-        isDash: false,
-      ),
+      appBar: const CustomAppBar(pageName: 'Add Number', isFilter: false),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(8),
         child: Column(

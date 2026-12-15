@@ -406,7 +406,6 @@ class _MqttPanelDetailsScreenState
       appBar: CustomAppBar(
         pageName: 'Device Details',
         isFilter: false,
-        isDash: false,
         onBack: () {
           Navigator.pop(context);
         },

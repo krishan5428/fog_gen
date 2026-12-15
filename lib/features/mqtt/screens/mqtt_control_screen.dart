@@ -1081,7 +1081,6 @@ class _MqttControlScreenState extends State<MqttControlScreen>
         appBar: CustomAppBar(
           pageName: "Dashboard",
           isFilter: false,
-          isDash: false,
           onBack: () {
             if (_isConnected) {
               _showExitConfirmationDialog();

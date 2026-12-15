@@ -31,7 +31,6 @@ import 'package:fog_gen_new/presentation/screens/profile.dart';
 import 'package:fog_gen_new/presentation/screens/settings/settings_screen.dart';
 import 'package:fog_gen_new/presentation/screens/signup.dart';
 import 'package:fog_gen_new/presentation/screens/vendor_profile.dart';
-import 'package:fog_gen_new/presentation/widgets/app_drawer.dart';
 import 'package:fog_gen_new/presentation/widgets/control/control_layout.dart';
 
 import '../helpers/app_harness.dart';
@@ -174,7 +173,6 @@ void main() {
     'Vendor profile': () => const VendorProfilePage(),
     'Add vendor': () => const AddVendorPage(),
     'About us': () => const AboutUsPage(),
-    'Drawer': () => const Scaffold(body: AppDrawer()),
     'SR1 dashboard': () => MainScreen(panelData: testPanel()),
     // The connected SR1 sections (status, inputs, outputs).
     'SR1 connected': () {

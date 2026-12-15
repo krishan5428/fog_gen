@@ -165,7 +165,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           appBar: CustomAppBar(
             pageName: 'Dashboard',
             isFilter: false,
-            isDash: false,
             isProfile: false,
             onBack: () => _leave(context),
           ),

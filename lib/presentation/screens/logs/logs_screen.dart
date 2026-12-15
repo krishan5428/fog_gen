@@ -27,7 +27,6 @@ class LogsScreen extends ConsumerWidget {
         pageName: 'Event Logs',
         subtitle: panelData.siteName,
         isFilter: false,
-        isDash: false,
         isProfile: false,
         onBack: () => Navigator.pop(context),
         extraActions: [

@@ -6,12 +6,12 @@ import 'package:fog_gen_new/core/responses/del_user_response.dart';
 import 'package:fog_gen_new/core/responses/update_user_response.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_user_passcode.dart';
 import 'package:fog_gen_new/presentation/screens/login.dart';
+import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
 import 'package:fog_gen_new/presentation/screens/profile.dart';
 import 'package:fog_gen_new/presentation/screens/settings/settings_screen.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 
 import '../helpers/app_harness.dart';
-import 'app_drawer_test.dart' show openDrawer;
 
 /// Records logout / delete calls; delete answers with [deleteOk].
 class _FakeUserRepo extends NoUserRepo {
@@ -266,11 +266,17 @@ void main() {
     });
   }
 
-  testWidgets('drawer: Settings under Account opens the Settings page', (
+  testWidgets('Account tab: App settings & alerts opens the Settings page', (
     tester,
   ) async {
-    await openDrawer(tester);
-    await tester.tap(find.text('Settings'));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(harness(const Scaffold(body: AccountHubScreen())));
+    await tester.pump(const Duration(milliseconds: 300));
+    final row = find.text('App settings & alerts');
+    await tester.scrollUntilVisible(row, 100);
+    await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
   });

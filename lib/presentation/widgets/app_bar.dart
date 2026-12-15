@@ -8,7 +8,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String pageName;
   final String? subtitle;
   final bool isFilter;
-  final bool isDash;
   final VoidCallback? onBack;
   final VoidCallback? onFilterTap;
   final VoidCallback? onMoreTaps;
@@ -22,7 +21,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.pageName,
     this.subtitle,
     required this.isFilter,
-    required this.isDash,
     this.onBack,
     this.onFilterTap,
     this.onMoreTaps,
@@ -58,12 +56,10 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       leadingWidth: 56,
       leading: Center(
         child: _HeaderIconButton(
-          icon: isDash ? Icons.menu_rounded : Icons.arrow_back_ios_new_rounded,
-          tooltip: isDash ? 'Menu' : 'Back',
-          iconSize: isDash ? 20 : 17,
-          onPressed: isDash
-              ? () => Scaffold.of(context).openDrawer()
-              : (onBack ?? () => Navigator.pop(context)),
+          icon: Icons.arrow_back_ios_new_rounded,
+          tooltip: 'Back',
+          iconSize: 17,
+          onPressed: onBack ?? () => Navigator.pop(context),
         ),
       ),
       title: Column(

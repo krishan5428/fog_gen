@@ -957,7 +957,6 @@ class _FourGMqttAudioSettingsScreenState
         child: CustomAppBar(
           pageName: "Audio List",
           isFilter: false,
-          isDash: false,
           onBack: () => Navigator.pop(context),
         ),
       ),
