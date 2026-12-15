@@ -305,26 +305,30 @@ void main() {
     expect(find.text('TRIGGER FOGGER'), findsNWidgets(2));
     expect(find.text('ALARM RESET'), findsNWidgets(2));
     expect(find.text('SOUNDER OFF'), findsNWidgets(2));
-    // Both cards: SOUNDER OFF | CONNECT (IP: control screen, G4: dashboard).
+    expect(find.text('LOGS'), findsNWidgets(2));
     expect(find.text('CONNECT'), findsNWidgets(2));
     expect(find.text('EXTENDED VIEW'), findsNothing);
     // FireNex fire-panel names are not used on FogShield cards.
     expect(find.text('EVACUATE'), findsNothing);
     expect(find.text('SILENCE'), findsNothing);
 
-    // Same order on both cards: ALARM RESET | TRIGGER FOGGER, then
-    // SOUNDER OFF | CONNECT.
+    // Same grouped hierarchy on both cards:
+    // Row 1: ALARM RESET | SOUNDER OFF
+    // Row 2: TRIGGER FOGGER
+    // Row 3: LOGS | CONNECT
     for (var card = 0; card < 2; card++) {
       Offset at(String text) => tester.getCenter(find.text(text).at(card));
       final reset = at('ALARM RESET');
-      final fog = at('TRIGGER FOGGER');
       final sounder = at('SOUNDER OFF');
+      final fog = at('TRIGGER FOGGER');
+      final logs = at('LOGS');
       final last = at('CONNECT');
-      expect(reset.dy, closeTo(fog.dy, 1), reason: 'card $card row 1');
-      expect(reset.dx, lessThan(fog.dx), reason: 'card $card: reset left');
-      expect(sounder.dy, closeTo(last.dy, 1), reason: 'card $card row 2');
-      expect(sounder.dx, lessThan(last.dx), reason: 'card $card: sounder left');
-      expect(sounder.dy, greaterThan(reset.dy), reason: 'card $card rows');
+      expect(reset.dy, closeTo(sounder.dy, 1), reason: 'card $card row 1');
+      expect(reset.dx, lessThan(sounder.dx), reason: 'card $card: reset left');
+      expect(fog.dy, greaterThan(reset.dy), reason: 'card $card row 2');
+      expect(logs.dy, closeTo(last.dy, 1), reason: 'card $card row 3');
+      expect(logs.dx, lessThan(last.dx), reason: 'card $card: logs left');
+      expect(logs.dy, greaterThan(fog.dy), reason: 'card $card rows 2 -> 3');
     }
   });
 }

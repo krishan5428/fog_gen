@@ -5,6 +5,7 @@ import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
 import 'package:fog_gen_new/features/mqtt/screens/mqtt_control_screen.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_commands.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_service.dart';
+import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/presentation/screens/mqtt_panel_details.dart';
 import 'package:toastification/toastification.dart';
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
@@ -138,7 +139,7 @@ class PanelCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             _buildButtons(context),
           ],
         ),
@@ -147,12 +148,16 @@ class PanelCard extends StatelessWidget {
   }
 
   // ---------------------------------------------------------------------------
-  // Same on every card: ALARM RESET | TRIGGER FOGGER, SOUNDER OFF | CONNECT.
-  // CONNECT opens the control screen (IP/SR1) or the G4 dashboard (MQTT).
+  // Grouped hierarchy:
+  //   1) Routine quick actions: ALARM RESET | SOUNDER OFF
+  //   2) Isolated emergency action: TRIGGER FOGGER
+  //   3) Footer navigation: LOGS | CONNECT
   // ---------------------------------------------------------------------------
 
   Widget _buildButtons(BuildContext context) {
+    final t = context.tokens;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
@@ -167,27 +172,44 @@ class PanelCard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _ActionButton(
-                text: 'TRIGGER FOGGER',
-                icon: Icons.warning_amber_rounded,
-                onPressed: () => onTriggerFogger(context),
-                tone: _Tone.fog,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _ActionButton(
                 text: 'SOUNDER OFF',
                 icon: Icons.volume_off_rounded,
                 onPressed: () => onSounderOff(context),
                 tone: _Tone.sounder,
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _ActionButton(
+          text: 'TRIGGER FOGGER',
+          icon: Icons.warning_amber_rounded,
+          onPressed: () => onTriggerFogger(context),
+          tone: _Tone.fog,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Divider(height: 1, color: t.border),
+        ),
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: _ActionButton(
+                key: const ValueKey('panel-logs-btn'),
+                text: 'LOGS',
+                icon: Icons.history_rounded,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => LogsScreen(panelData: panelData),
+                  ),
+                ),
+                tone: _Tone.logs,
+              ),
+            ),
             const SizedBox(width: 10),
             Expanded(
+              flex: 3,
               child: _ActionButton(
                 text: 'CONNECT',
                 icon: Icons.sensors_rounded,
@@ -678,13 +700,14 @@ class PanelCard extends StatelessWidget {
   }
 }
 
-enum _Tone { reset, fog, sounder, connect }
+enum _Tone { reset, fog, sounder, logs, connect }
 
 /// Card action: crisp icon + label with flagship hierarchy.
 /// TRIGGER FOGGER in brand crimson, CONNECT in primary ink, ALARM RESET in
-/// green tint and SOUNDER OFF in amber tint.
+/// green tint, SOUNDER OFF in amber tint, and LOGS in tonal neutral.
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
+    super.key,
     required this.text,
     required this.icon,
     required this.onPressed,
@@ -704,6 +727,7 @@ class _ActionButton extends StatelessWidget {
       _Tone.connect => (t.ink, t.onInk, null),
       _Tone.reset => (t.successTint, t.success, t.success),
       _Tone.sounder => (t.warningTint, t.warning, t.warning),
+      _Tone.logs => (t.surfaceMuted, t.ink, t.borderStrong),
     };
 
     return FilledButton(
@@ -716,7 +740,11 @@ class _ActionButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
           side: edge == null
               ? BorderSide.none
-              : BorderSide(color: edge.withValues(alpha: 0.35)),
+              : BorderSide(
+                  color: tone == _Tone.logs
+                      ? edge
+                      : edge.withValues(alpha: 0.35),
+                ),
         ),
         minimumSize: const Size.fromHeight(44),
         padding: const EdgeInsets.symmetric(horizontal: 8),
