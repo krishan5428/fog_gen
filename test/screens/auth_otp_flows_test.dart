@@ -192,6 +192,11 @@ void main() {
   testWidgets(
     'UI-3.3 SignUpScreen: email OTP verification auto-logs in to AddVendorPage',
     (tester) async {
+      // iPhone-sized screen (393 x 852 pt), where the old layout wrapped
+      // Cancel + Verify onto a second line on the LEFT.
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({'is_logged_in': false});
       final repo = _OtpFakeUserRepo(vendorAdded: false);
 
@@ -290,6 +295,11 @@ void main() {
         .text;
 
     Future<_OtpFakeUserRepo> openForgotStep2(WidgetTester tester) async {
+      // iPhone-sized screen (393 x 852 pt), where the old layout wrapped
+      // Cancel + Verify onto a second line on the LEFT.
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final repo = _OtpFakeUserRepo()..resetOk = false;
       await tester.pumpWidget(
         harness(
