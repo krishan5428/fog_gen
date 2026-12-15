@@ -5,7 +5,6 @@ import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:intl/intl.dart';
 
-import '../../dialog/confirmation_dialog.dart';
 import '../../widgets/app_bar.dart';
 import 'log_entry.dart';
 import 'logs_viewmodel.dart';
@@ -33,8 +32,9 @@ class LogsScreen extends ConsumerWidget {
           if (viewState.status == LogsState.success &&
               viewState.logs.isNotEmpty)
             TextButton.icon(
-              onPressed: () => _showExportDialog(context, notifier),
-              icon: Icon(Icons.picture_as_pdf_outlined, size: 18, color: t.ink),
+              onPressed: () => notifier.exportPdf(context),
+              key: const ValueKey('logs-export'),
+              icon: Icon(Icons.ios_share_rounded, size: 18, color: t.ink),
               label: Text(
                 'Export',
                 style: AppText.bodyStrong.copyWith(
@@ -64,24 +64,6 @@ class LogsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showExportDialog(
-    BuildContext context,
-    LogsNotifier notifier,
-  ) async {
-    final confirm = await showConfirmationDialog(
-      context: context,
-      title: 'Save PDF',
-      message:
-          "This will save the logs to 'fogshield/logs' in your phone storage.",
-      confirmText: 'Save',
-      cancelText: 'Cancel',
-    );
-
-    if (confirm == true && context.mounted) {
-      notifier.exportPdf(context);
-    }
-  }
-
   Widget _timelineList(
     BuildContext context,
     List<LogEntry> logs,
@@ -106,25 +88,6 @@ class LogsScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Logs of one calendar day, in the order they came.
-class LogDay {
-  LogDay(this.day, this.logs);
-  final DateTime day;
-  final List<LogEntry> logs;
-}
-
-/// Splits [logs] into days, keeping their order (a day seen again later
-/// joins its first group).
-List<LogDay> groupLogsByDay(List<LogEntry> logs) {
-  final byDay = <DateTime, LogDay>{};
-  for (final log in logs) {
-    final ts = log.timestamp;
-    final day = DateTime(ts.year, ts.month, ts.day);
-    byDay.putIfAbsent(day, () => LogDay(day, [])).logs.add(log);
-  }
-  return byDay.values.toList();
 }
 
 /// "Today", "Yesterday" or "12 Dec 2026".

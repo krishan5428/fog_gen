@@ -32,3 +32,22 @@ class LogEntry {
     };
   }
 }
+
+/// Logs of one calendar day, in the order they came.
+class LogDay {
+  LogDay(this.day, this.logs);
+  final DateTime day;
+  final List<LogEntry> logs;
+}
+
+/// Splits [logs] into days, keeping their order (a day seen again later
+/// joins its first group).
+List<LogDay> groupLogsByDay(List<LogEntry> logs) {
+  final byDay = <DateTime, LogDay>{};
+  for (final log in logs) {
+    final ts = log.timestamp;
+    final day = DateTime(ts.year, ts.month, ts.day);
+    byDay.putIfAbsent(day, () => LogDay(day, [])).logs.add(log);
+  }
+  return byDay.values.toList();
+}
