@@ -112,7 +112,12 @@ void showDestinationIPUpdateData(
                     child: DropdownButton<String>(
                       value: selectedLetter,
                       isExpanded: true,
-                      style: AppText.bodyStrong,
+                      // DropdownButton replaces the theme's text style,
+                      // so the colour must be given here.
+                      style: AppText.bodyStrong.copyWith(
+                        color: context.tokens.ink,
+                      ),
+                      dropdownColor: context.tokens.surface,
                       underline: const SizedBox(),
                       hint: Text('$title Server'),
                       items: ['DISABLE', 'IP', 'GPRS', 'IP+GPRS']

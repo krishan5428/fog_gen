@@ -7,6 +7,7 @@ import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/app/providers/theme_provider.dart';
 import 'package:fog_gen_new/features/mqtt/screens/mqtt_control_screen.dart';
+import 'package:fog_gen_new/presentation/bottom_sheet_dialog/update_destination_ip_data.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/panel_filter.dart';
 import 'package:fog_gen_new/presentation/dialog/panel_type.dart';
@@ -110,9 +111,19 @@ Color? _firstColor(InlineSpan span) {
 List<String> _lowContrast(WidgetTester tester) {
   final bad = <String>[];
   void check(Element e, String text, Color? fg) {
-    if (fg == null || fg.a < 0.3 || text.trim().isEmpty) return;
+    if (text.trim().isEmpty) return;
     final ro = e.renderObject;
     if (ro is! RenderBox || !ro.hasSize || ro.size.isEmpty) return;
+    // No colour at all: a widget replaced the theme's text style with one
+    // that has none (e.g. DropdownButton.style), so the text can vanish.
+    if (fg == null) {
+      bad.add(
+        '"${text.trim().split('\n').first}" '
+        '[${e.debugGetCreatorChain(4)}] has no colour',
+      );
+      return;
+    }
+    if (fg.a < 0.3) return;
     final bg = _background(e);
     final shown = Color.alphaBlend(fg, bg);
     final ratio = _contrast(shown, bg);
@@ -227,6 +238,14 @@ void main() {
     ),
     'Panel type dialog': () => opener(
       (c) => showDialog(context: c, builder: (_) => const PanelTypeDialog()),
+    ),
+    'Destination IP sheet': () => opener(
+      (c) => showDestinationIPUpdateData(
+        c,
+        'S*002#1#2#182.73.129.27#05600*E',
+        SocketRepository(),
+        'CMS 1',
+      ),
     ),
     'Panel filter dialog': () => opener(
       (c) => showDialog(context: c, builder: (_) => const PanelFilterDialog()),
