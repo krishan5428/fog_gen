@@ -7,6 +7,7 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/app/providers/notifications_provider.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
@@ -192,6 +193,17 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
           _listFinal = true;
           _openTappedPush();
         }
+      }
+    });
+
+    // Vendor deleted / added elsewhere (Account → Vendor): keep the reminder
+    // banner in step without reopening Home.
+    ref.listen<VendorViewState>(vendorProvider, (prev, next) {
+      if (!mounted || next.eventSeq == prev?.eventSeq) return;
+      if (next.event == VendorEvent.deleteSuccess && !_needsVendor) {
+        setState(() => _needsVendor = true);
+      } else if (next.event == VendorEvent.addSuccess && _needsVendor) {
+        setState(() => _needsVendor = false);
       }
     });
 

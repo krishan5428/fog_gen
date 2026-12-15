@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/app/providers/session_reset.dart';
 import 'package:fog_gen_new/app/providers/vendor_provider.dart';
-import 'package:fog_gen_new/app/router.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../utils/responsive.dart';
 import '../dialog/progress.dart';
@@ -150,14 +148,12 @@ class _DeleteVendorDialog extends ConsumerStatefulWidget {
 class _DeleteVendorDialogState extends ConsumerState<_DeleteVendorDialog> {
   String? _errorMessage;
 
-  Future<void> _handlingDelete() async {
-    final container = ProviderScope.containerOf(context, listen: false);
-    await Future.delayed(const Duration(seconds: 1));
-    await endUserSession(container);
-    await container.read(vendorProvider.notifier).clear();
+  /// The vendor is optional, so deleting it keeps the user logged in: close
+  /// the dialog and stay on Vendor Profile, which now offers "Add vendor".
+  void _handlingDelete() {
     if (!mounted) return;
     Navigator.pop(context);
-    context.go(AppRoutes.login);
+    ToastHelper.success(context, 'Vendor deleted');
   }
 
   @override
@@ -179,10 +175,7 @@ class _DeleteVendorDialogState extends ConsumerState<_DeleteVendorDialog> {
       if (!mounted) return;
 
       if (next.event == VendorEvent.deleteSuccess) {
-        setState(() {
-          _errorMessage = 'Deleted successfully!';
-        });
-        await _handlingDelete();
+        _handlingDelete();
       } else if (next.event == VendorEvent.deleteFailure) {
         setState(() => _errorMessage = next.message);
       }
