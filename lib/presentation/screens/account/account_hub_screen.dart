@@ -4,7 +4,6 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/providers/theme_provider.dart';
 import 'package:fog_gen_new/constants/urls.dart';
-import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_user_passcode.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/about_us.dart';
 import 'package:fog_gen_new/presentation/screens/profile.dart';
@@ -45,16 +44,6 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
-  void _openChangePassword(String userId) {
-    if (userId.isEmpty) return;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) =>
-          ChangeUserPasswordBottomSheet(userId: userId, formKey: 'password'),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -63,7 +52,6 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
     final name = user?.name ?? 'FogShield User';
     final mobile = user?.mobile ?? '';
     final email = user?.email ?? '';
-    final userId = user?.usrId.toString() ?? '';
     final version = AppInfo.instance.version;
     final buildNumber = AppInfo.instance.buildNumber;
 
@@ -253,14 +241,9 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
                       ),
                     ),
                     _HubRow(
-                      icon: Icons.lock_outline_rounded,
-                      title: 'Change password',
-                      onTap: () => _openChangePassword(userId),
-                    ),
-                    _HubRow(
                       icon: Icons.tune_rounded,
                       title: 'App settings & alerts',
-                      subtitle: 'Notifications, account management',
+                      subtitle: 'Password, notifications, delete account',
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const SettingsScreen(),
@@ -303,22 +286,6 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
                   icon: Icons.logout_rounded,
                   onPressed: () => confirmLogOut(context),
                 ),
-                if (mobile.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Center(
-                    child: TextButton(
-                      onPressed: () =>
-                          showDeleteAccountDialog(context, mobile: mobile),
-                      child: Text(
-                        'Delete account',
-                        style: AppText.small.copyWith(
-                          color: t.danger,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

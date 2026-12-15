@@ -95,6 +95,21 @@ void main() {
     }
   });
 
+  testWidgets('Account tab: no Change password or Delete account (only in '
+      'Settings)', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(harness(const Scaffold(body: AccountHubScreen())));
+    await tester.pump(const Duration(milliseconds: 300));
+    final list = find.byType(Scrollable).first;
+    await tester.drag(list, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(find.text('LOG OUT'), findsOneWidget, reason: 'scrolled to the end');
+    expect(find.text('Change password'), findsNothing);
+    expect(find.text('Delete account'), findsNothing);
+  });
+
   testWidgets('notifications off: red "Off" and a warning', (tester) async {
     await pumpSettings(tester, status: () async => false);
     final off = tester.widget<Text>(find.text('Off'));
