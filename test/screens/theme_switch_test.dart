@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/theme_provider.dart';
 import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
 import 'package:fog_gen_new/presentation/screens/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,6 +43,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(brightness(tester), Brightness.light);
     expect(prefs.getString('app_theme_mode'), 'light');
+    await leave(tester);
+  });
+
+  testWidgets('no saved choice: the app opens dark', (tester) async {
+    expect(ThemeModeNotifier.appDefault, ThemeMode.dark);
+    ThemeModeNotifier.defaultOverride = null;
+    addTearDown(() => ThemeModeNotifier.defaultOverride = ThemeMode.light);
+    phone(tester);
+    await tester.pumpWidget(harness(const Scaffold(body: AccountHubScreen())));
+    await tester.pumpAndSettle();
+    expect(brightness(tester), Brightness.dark);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('app_theme_mode'), isNull);
+    await leave(tester);
+  });
+
+  testWidgets('a saved Light choice stays light (dark is only the default)', (
+    tester,
+  ) async {
+    ThemeModeNotifier.defaultOverride = null;
+    addTearDown(() => ThemeModeNotifier.defaultOverride = ThemeMode.light);
+    phone(tester);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_theme_mode', 'light');
+    await tester.pumpWidget(harness(const Scaffold(body: AccountHubScreen())));
+    await tester.pumpAndSettle();
+    expect(brightness(tester), Brightness.light);
     await leave(tester);
   });
 

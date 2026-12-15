@@ -121,6 +121,9 @@ Future<void> setUpHarness() async {
   // toastification keeps one manager per alignment for the whole run; drop
   // the ones tied to the previous test's (now gone) overlay.
   toastification.managers.clear();
+  // Most screen tests check the light colours; the app itself opens dark
+  // (see theme_switch_test).
+  ThemeModeNotifier.defaultOverride = ThemeMode.light;
   SharedPreferences.setMockInitialValues({
     'is_logged_in': true,
     'login_backend': 'fogshield',

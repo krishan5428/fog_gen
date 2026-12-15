@@ -9,6 +9,7 @@ import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/mqtt/certificate_store.dart';
 
 import 'app/fogshield_app.dart';
+import 'app/providers/theme_provider.dart';
 import 'core/notifications/alert_inbox.dart';
 import 'core/notifications/notification_manager.dart';
 import 'utils/app_info.dart';
@@ -43,6 +44,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   await AppInfo.instance.init();
+  // Open straight in the saved theme (dark if none), no flash.
+  await ThemeModeNotifier.preload();
 
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
