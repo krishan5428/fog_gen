@@ -57,8 +57,9 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
       }
 
       if (next.eventSeq != prev?.eventSeq) {
-        if (next.event == PanelEvent.updateSuccess &&
-            next.updatedPanel != null) {
+        // Close on success even without an updated panel (not in the
+        // phone's cache): the server saved it and Home reloads the list.
+        if (next.event == PanelEvent.updateSuccess) {
           AppLogger.d('add number success');
           ToastHelper.show(context, 'Number added successfully!');
           Navigator.pop(context, next.updatedPanel);

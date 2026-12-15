@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
+import 'package:fog_gen_new/core/responses/update_panel_response.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/add_number.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_address.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_admin_mobile_number.dart';
@@ -135,4 +138,65 @@ void main() {
       expect(result, isNull);
     },
   );
+
+  testWidgets('AddNumberBottomSheet closes with a toast when the server saves '
+      'but the panel is not on the phone', (tester) async {
+    await tester.pumpWidget(
+      harness(
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showModalBottomSheet<PanelData>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => AddNumberBottomSheet(
+                  panel: testPanel(),
+                  index: 1,
+                  existingNumbers: const [],
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        panelRepo: _SavedNoDataRepo(),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddNumberBottomSheet), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AddNumberBottomSheet)),
+      listen: false,
+    );
+    // Panel 99 is in no cache: success comes with no updated panel.
+    await tester.runAsync(
+      () => container
+          .read(panelsProvider.notifier)
+          .updatePanelData(
+            userId: '3',
+            panelId: 99,
+            key: 'mobile_number1',
+            value: '9876543210',
+            flow: PanelActionFlow.addNumber,
+          ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(AddNumberBottomSheet), findsNothing);
+    expect(find.text('Number added successfully!'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+}
+
+class _SavedNoDataRepo extends OfflinePanelRepo {
+  _SavedNoDataRepo() : super(const []);
+
+  @override
+  Future<UpdatePanelResponse> updatePanelData(
+    String userId,
+    int panelId,
+    String key,
+    String value,
+  ) async => UpdatePanelResponse(status: true, msg: '', panelData: null);
 }
