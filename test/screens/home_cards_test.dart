@@ -87,7 +87,7 @@ void main() {
   });
 
   testWidgets('card: site name, then only the model; no alert line, no '
-      'type tag, no header bell', (tester) async {
+      'type tag; notifications bell in top-right header', (tester) async {
     // Even with an alert on this phone, the card shows no alert line yet.
     await _alert('1', '1001', 'Fogger triggered', DateTime.now());
     await _open(tester, [
@@ -110,7 +110,10 @@ void main() {
       );
     }
     expect(find.textContaining('Last alert'), findsNothing);
-    expect(find.byTooltip('Notifications'), findsNothing);
+    final header = find.byKey(const ValueKey('home-header'));
+    final bell = find.byKey(const ValueKey('notifications-btn'));
+    expect(find.descendant(of: header, matching: bell), findsOneWidget);
+    expect(tester.getCenter(bell).dx, greaterThan(180));
     for (final label in [
       'ALARM RESET',
       'TRIGGER FOGGER',
@@ -137,7 +140,23 @@ void main() {
     ]);
     expect(find.byType(PanelCard), findsNWidgets(2));
 
-    await tester.tap(find.byKey(const ValueKey('filter-btn')));
+    // Filter lives below the header (not inside home-header).
+    final filterBtn = find.byKey(const ValueKey('filter-btn'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('home-header')),
+        matching: filterBtn,
+      ),
+      findsNothing,
+    );
+    expect(
+      tester.getTopLeft(filterBtn).dy,
+      greaterThanOrEqualTo(
+        tester.getBottomLeft(find.byKey(const ValueKey('home-header'))).dy,
+      ),
+    );
+
+    await tester.tap(filterBtn);
     await tester.pumpAndSettle();
     expect(find.text('Filter panels'), findsOneWidget);
     // Only one panel type → no connection choice.
@@ -258,9 +277,8 @@ void main() {
     container.read(siteFilterProvider.notifier).setFilter('Bank');
     await tester.pump();
 
-    await tester.tap(find.text('Alerts'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey('notifications-btn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Fogger triggered'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));

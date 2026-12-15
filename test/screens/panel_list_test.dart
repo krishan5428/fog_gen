@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
 import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
+import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
 import 'package:fog_gen_new/presentation/screens/notifications/notifications_screen.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/presentation/widgets/panel_item.dart';
@@ -76,36 +77,33 @@ void main() {
     },
   );
 
-  testWidgets('bottom NavigationBar has Panels, Alerts, and Account tabs', (
-    tester,
-  ) async {
-    await openList(tester);
-    final nav = find.byType(NavigationBar);
-    expect(nav, findsOneWidget);
-    expect(
-      find.descendant(of: nav, matching: find.text('Panels')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: nav, matching: find.text('Alerts')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: nav, matching: find.text('Account')),
-      findsOneWidget,
-    );
+  testWidgets(
+    'no bottom NavigationBar; top-right Account avatar opens AccountHubScreen',
+    (tester) async {
+      await openList(tester);
+      expect(find.byType(NavigationBar), findsNothing);
 
-    await tester.tap(find.descendant(of: nav, matching: find.text('Account')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(AccountHubScreen), findsOneWidget);
-    expect(find.text('Theme Mode'), findsOneWidget);
+      final header = find.byKey(const ValueKey('home-header'));
+      final bell = find.byKey(const ValueKey('notifications-btn'));
+      final account = find.byKey(const ValueKey('account-btn'));
+      expect(find.descendant(of: header, matching: account), findsOneWidget);
+      expect(
+        tester.getCenter(account).dx,
+        greaterThan(tester.getCenter(bell).dx),
+      );
 
-    await tester.tap(find.descendant(of: nav, matching: find.text('Panels')));
-    await tester.pump();
-    expect(find.byType(PanelCard), findsNWidgets(2));
-    await leave(tester);
-  });
+      await tester.tap(account);
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountHubScreen), findsOneWidget);
+      expect(find.text('Theme Mode'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountHubScreen), findsNothing);
+      expect(find.byType(PanelCard), findsNWidgets(2));
+      await leave(tester);
+    },
+  );
 
   testWidgets('no panels → "No panels yet" and Add new panel CTA', (
     tester,
@@ -141,8 +139,8 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('Alerts tab badge: unread count, Mark read clears it; no '
-      'second bell in the header', (tester) async {
+  testWidgets('Notification bell sits top-right in header with unread badge; '
+      'opening clears it', (tester) async {
     for (final (id, body) in [('a', 'Fogger triggered'), ('b', 'Panic')]) {
       await AlertInbox.save(
         AlertItem(
@@ -156,54 +154,57 @@ void main() {
       );
     }
     await openList(tester);
-    expect(find.byTooltip('Notifications'), findsNothing);
-    final nav = find.byType(NavigationBar);
-    expect(find.descendant(of: nav, matching: find.text('2')), findsOneWidget);
+    final header = find.byKey(const ValueKey('home-header'));
+    final bell = find.byKey(const ValueKey('notifications-btn'));
+    final account = find.byKey(const ValueKey('account-btn'));
+    expect(find.descendant(of: header, matching: bell), findsOneWidget);
+    expect(tester.getCenter(bell).dx, greaterThan(240));
+    expect(
+      tester.getCenter(account).dx,
+      greaterThan(tester.getCenter(bell).dx),
+    );
+    expect(
+      find.descendant(of: header, matching: find.text('2')),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.descendant(of: nav, matching: find.text('Alerts')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(bell);
+    await tester.pumpAndSettle();
     expect(find.byType(NotificationsScreen), findsOneWidget);
     expect(find.text('Fogger triggered'), findsOneWidget);
     expect(find.text('Panic'), findsOneWidget);
 
-    await tester.tap(find.text('Mark read'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Panels'),
-      ),
-    );
-    await tester.pump();
-    expect(find.descendant(of: nav, matching: find.text('2')), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: header, matching: find.text('2')), findsNothing);
     await leave(tester);
   });
 
-  testWidgets('Account tab theme selector switches light and dark mode', (
+  testWidgets('Account screen theme selector switches light and dark mode', (
     tester,
   ) async {
     await openList(tester);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Account'),
-      ),
+    await tester.tap(find.byKey(const ValueKey('account-btn')));
+    await tester.pumpAndSettle();
+
+    final accountScaffold = find.descendant(
+      of: find.byType(AccountHubScreen),
+      matching: find.byType(Scaffold),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
 
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
-    final darkScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(darkScaffold.backgroundColor, AppDarkPalette.page);
+    expect(
+      tester.widget<Scaffold>(accountScaffold).backgroundColor,
+      AppDarkPalette.page,
+    );
 
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
-    final lightScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(lightScaffold.backgroundColor, AppPalette.page);
+    expect(
+      tester.widget<Scaffold>(accountScaffold).backgroundColor,
+      AppPalette.page,
+    );
 
     await leave(tester);
   });
@@ -226,6 +227,90 @@ void main() {
     expect(bg('CONNECT'), AppPalette.ink);
     expect(bg('ALARM RESET'), AppPalette.successTint);
     expect(bg('SOUNDER OFF'), AppPalette.warningTint);
+    expect(bg('LOGS'), AppPalette.surfaceMuted);
+    await leave(tester);
+  });
+
+  testWidgets('card LOGS shortcut opens LogsScreen', (tester) async {
+    await openList(tester);
+    await tester.tap(find.byKey(const ValueKey('panel-logs-btn')).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(LogsScreen), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets(
+    'search bar appears with 4+ panels, filters by query, and clears',
+    (tester) async {
+      await openList(tester, panels: 2);
+      expect(find.byKey(const ValueKey('panel-search-field')), findsNothing);
+      await leave(tester);
+
+      await tester.pumpWidget(
+        harness(
+          const PanelListPage(),
+          panels: [
+            testPanel(site: 'Alpha Bank', accNo: '1'),
+            testPanel(site: 'Beta Office', accNo: '2', id: 2),
+            testPanel(site: 'Gamma Store', accNo: '3', id: 3),
+            testPanel(
+              site: 'Delta Vault',
+              accNo: '4',
+              id: 4,
+              name: 'FogShield Pro 4590 cu ft (MG4)',
+              type: '4GCOM',
+              imei: '861919084418721',
+            ),
+          ],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final searchField = find.byKey(const ValueKey('panel-search-field'));
+      expect(searchField, findsOneWidget);
+
+      await tester.enterText(searchField, 'Delta');
+      await tester.pump();
+      expect(find.byType(PanelCard), findsOneWidget);
+      expect(find.text('DELTA VAULT'), findsOneWidget);
+
+      await tester.enterText(searchField, 'Nonexistent');
+      await tester.pump();
+      expect(find.text('No panels here'), findsOneWidget);
+
+      await tester.tap(find.text('SHOW ALL'));
+      await tester.pump();
+      expect(find.text('ALPHA BANK'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(searchField).controller!.text,
+        isEmpty,
+      );
+      await tester.scrollUntilVisible(
+        find.text('DELTA VAULT'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('DELTA VAULT'), findsOneWidget);
+      await leave(tester);
+    },
+  );
+
+  testWidgets('header floats off screen on scroll down and snaps back up', (
+    tester,
+  ) async {
+    await openList(tester, panels: 6);
+    final header = find.byKey(const ValueKey('home-header'));
+    expect(header, findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(header, findsNothing);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 120));
+    await tester.pumpAndSettle();
+    expect(header, findsOneWidget);
     await leave(tester);
   });
 }

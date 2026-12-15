@@ -178,7 +178,7 @@ void main() {
     'Sign up': () => const SignUpScreen(),
     'Panel list': () => const PanelListPage(),
     'Notifications': () => const NotificationsScreen(panels: []),
-    'Account': () => const Scaffold(body: AccountHubScreen()),
+    'Account': () => const AccountHubScreen(standalone: true),
     'Settings': () => const SettingsScreen(),
     'Profile': () => const ProfilePage(),
     'Vendor profile': () => const VendorProfilePage(),

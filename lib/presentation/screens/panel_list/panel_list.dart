@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/app/providers/notifications_provider.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/app/providers/vendor_provider.dart';
+import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
@@ -41,10 +43,11 @@ class PanelListUI extends ConsumerStatefulWidget {
 
 class _PanelListUIState extends ConsumerState<PanelListUI>
     with WidgetsBindingObserver {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   Completer<void>? _refreshCompleter;
   bool _isSwipeRefreshing = false;
   int? _userId;
-  int _tabIndex = 0;
 
   /// Some list is shown (maybe only the copy saved on the phone).
   bool _listReady = false;
@@ -65,6 +68,9 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     unawaited(_checkVendor());
     Future.microtask(() {
       if (!mounted) return;
+      if (ref.read(authProvider).user == null) {
+        unawaited(ref.read(authProvider.notifier).loadCachedUser());
+      }
       unawaited(ref.read(notificationsProvider.notifier).loadInbox());
       unawaited(_initialLoad());
     });
@@ -72,6 +78,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
 
   @override
   void dispose() {
+    _searchController.dispose();
     PushTap.changes.removeListener(_openTappedPush);
     WidgetsBinding.instance.removeObserver(this);
     AlertInbox.changes.removeListener(_loadLocalAlerts);
@@ -139,6 +146,34 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     if (added == true && mounted) setState(() => _needsVendor = false);
   }
 
+  Future<void> _openNotifications(List<PanelData> panels) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => NotificationsScreen(panels: panels)),
+    );
+    if (mounted) {
+      unawaited(ref.read(notificationsProvider.notifier).refreshFromLocal());
+    }
+  }
+
+  void _openAccount() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => const AccountHubScreen(standalone: true),
+      ),
+    );
+  }
+
+  String _initials(String? name) {
+    final parts = (name ?? '')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return '';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   void _openTappedPush() {
     if (!mounted || !_listReady) return;
     final panelId = PushTap.pending;
@@ -171,6 +206,14 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     }
     _refreshCompleter = null;
     _isSwipeRefreshing = false;
+  }
+
+  void _clearSearchAndFilters() {
+    if (_searchQuery.isNotEmpty || _searchController.text.isNotEmpty) {
+      _searchController.clear();
+      setState(() => _searchQuery = '');
+    }
+    _applyFilter(const PanelFilterChoice());
   }
 
   @override
@@ -212,6 +255,24 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     final typeFilter = ref.watch(panelTypeFilterProvider);
     final notificationsState = ref.watch(notificationsProvider);
     final unreadCount = notificationsState.unreadCount;
+    final userName = ref.watch(authProvider.select((s) => s.user?.name));
+    final initials = _initials(userName);
+
+    final sites = panelsState.siteNames;
+    final site = (siteFilter != null && sites.contains(siteFilter))
+        ? siteFilter
+        : null;
+    final hasFourG = panelsState.panels.any(
+      (p) => p.panelImei.trim().isNotEmpty,
+    );
+    final hasSr1 = panelsState.panels.any((p) => p.panelImei.trim().isEmpty);
+    final showType = hasFourG && hasSr1;
+    final canFilter = sites.length > 1 || showType;
+    final showSearch =
+        panelsState.panels.length >= 4 || _searchQuery.isNotEmpty;
+    final current = PanelFilterChoice(site: site, type: typeFilter);
+    final activeFilters =
+        (site != null ? 1 : 0) + (current.type != 'ALL' ? 1 : 0);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
@@ -221,9 +282,9 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
       ),
       child: Scaffold(
         backgroundColor: t.page,
-        // Add device: bottom-right on the Panels tab, in thumb reach. Hidden
-        // while the list is empty (the empty state has its own button).
-        floatingActionButton: _tabIndex == 0 && panelsState.panels.isNotEmpty
+        // Add device: bottom-right on Home, in thumb reach. Hidden while the
+        // list is empty (the empty state has its own button).
+        floatingActionButton: panelsState.panels.isNotEmpty
             ? FloatingActionButton.extended(
                 key: const ValueKey('add-panel-btn'),
                 onPressed: () => _showPanelTypeDialog(context),
@@ -237,120 +298,92 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                 ),
               )
             : null,
-        body: IndexedStack(
-          index: _tabIndex,
-          children: [
-            _buildPanelsTab(
-              context,
-              t: t,
-              panelsState: panelsState,
-              siteFilter: siteFilter,
-              typeFilter: typeFilter,
+        body: SafeArea(
+          top: false,
+          child: RefreshIndicator(
+            onRefresh: _onRefresh,
+            color: t.ink,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverAppBar(
+                  primary: true,
+                  pinned: false,
+                  floating: true,
+                  snap: true,
+                  automaticallyImplyLeading: false,
+                  backgroundColor: t.surface,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  toolbarHeight: 70,
+                  titleSpacing: 0,
+                  title: _HomeHeader(
+                    panelCount: panelsState.panels.length,
+                    unreadCount: unreadCount,
+                    initials: initials,
+                    onNotifications: () =>
+                        _openNotifications(panelsState.panels),
+                    onAccount: _openAccount,
+                  ),
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(1),
+                    child: Container(height: 1, color: t.border),
+                  ),
+                ),
+                if (panelsState.isLoading &&
+                    panelsState.panels.isNotEmpty &&
+                    !_isSwipeRefreshing)
+                  SliverToBoxAdapter(
+                    child: LinearProgressIndicator(
+                      minHeight: 2,
+                      color: t.brand,
+                      backgroundColor: t.surfaceMuted,
+                    ),
+                  ),
+                if (_needsVendor)
+                  SliverToBoxAdapter(
+                    child: _VendorBanner(onTap: _openAddVendor),
+                  ),
+                if (showSearch)
+                  SliverToBoxAdapter(
+                    child: _SearchBar(
+                      controller: _searchController,
+                      query: _searchQuery,
+                      onChanged: (v) => setState(() => _searchQuery = v.trim()),
+                      onClear: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    ),
+                  ),
+                if (canFilter || current.isActive)
+                  SliverToBoxAdapter(
+                    child: _FilterBar(
+                      siteCount: sites.length,
+                      showType: showType,
+                      choice: current,
+                      activeFilters: activeFilters,
+                      onOpenFilter: () => _openFilter(
+                        context,
+                        sites: sites,
+                        showType: showType,
+                        current: current,
+                      ),
+                      onClear: () => _applyFilter(const PanelFilterChoice()),
+                    ),
+                  ),
+                ..._buildContentSlivers(
+                  context,
+                  t: t,
+                  panelsState: panelsState,
+                  current: current,
+                ),
+              ],
             ),
-            NotificationsScreen(panels: panelsState.panels, embedded: true),
-            const AccountHubScreen(),
-          ],
-        ),
-        bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: t.surface,
-            border: Border(top: BorderSide(color: t.border)),
-          ),
-          child: NavigationBar(
-            selectedIndex: _tabIndex,
-            onDestinationSelected: (idx) {
-              setState(() => _tabIndex = idx);
-              if (idx == 1) {
-                unawaited(ref.read(notificationsProvider.notifier).loadInbox());
-              }
-            },
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.shield_outlined),
-                selectedIcon: Icon(Icons.shield_rounded),
-                label: 'Panels',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: unreadCount > 0,
-                  backgroundColor: t.brand,
-                  textColor: Colors.white,
-                  label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
-                  child: const Icon(Icons.notifications_none_rounded),
-                ),
-                selectedIcon: Badge(
-                  isLabelVisible: unreadCount > 0,
-                  backgroundColor: t.brand,
-                  textColor: Colors.white,
-                  label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
-                  child: const Icon(Icons.notifications_rounded),
-                ),
-                label: 'Alerts',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: 'Account',
-              ),
-            ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildPanelsTab(
-    BuildContext context, {
-    required AppTokens t,
-    required PanelsState panelsState,
-    required String? siteFilter,
-    required String typeFilter,
-  }) {
-    final sites = panelsState.siteNames;
-    final site = (siteFilter != null && sites.contains(siteFilter))
-        ? siteFilter
-        : null;
-    final hasFourG = panelsState.panels.any(
-      (p) => p.panelImei.trim().isNotEmpty,
-    );
-    final hasSr1 = panelsState.panels.any((p) => p.panelImei.trim().isEmpty);
-    final showType = hasFourG && hasSr1;
-    final canFilter = sites.length > 1 || showType;
-    final current = PanelFilterChoice(site: site, type: typeFilter);
-
-    return Column(
-      children: [
-        _HomeHeader(
-          panelCount: panelsState.panels.length,
-          activeFilters:
-              (site != null ? 1 : 0) + (current.type != 'ALL' ? 1 : 0),
-          onFilter: canFilter
-              ? () => _openFilter(
-                  context,
-                  sites: sites,
-                  showType: showType,
-                  current: current,
-                )
-              : null,
-        ),
-        if (panelsState.isLoading &&
-            panelsState.panels.isNotEmpty &&
-            !_isSwipeRefreshing)
-          LinearProgressIndicator(
-            minHeight: 2,
-            color: t.brand,
-            backgroundColor: t.surfaceMuted,
-          ),
-        if (_needsVendor) _VendorBanner(onTap: _openAddVendor),
-        Expanded(
-          child: _buildContent(
-            context,
-            t: t,
-            panelsState: panelsState,
-            current: current,
-          ),
-        ),
-      ],
     );
   }
 
@@ -375,80 +408,96 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     ref.read(panelTypeFilterProvider.notifier).setFilter(choice.type);
   }
 
-  Widget _buildContent(
+  List<Widget> _buildContentSlivers(
     BuildContext context, {
     required AppTokens t,
     required PanelsState panelsState,
     required PanelFilterChoice current,
   }) {
     if (panelsState.isLoading && panelsState.panels.isEmpty) {
-      return const StateView.loading(message: 'Syncing your panels…');
+      return const [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateView.loading(message: 'Syncing your panels…'),
+        ),
+      ];
     }
 
     if (panelsState.loadFailed && panelsState.panels.isEmpty) {
-      return StateView.error(
-        title: 'Could not load panels',
-        onRetry: _fetchPanels,
-        onRefresh: _onRefresh,
-      );
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateView.error(
+            title: 'Could not load panels',
+            onRetry: _fetchPanels,
+          ),
+        ),
+      ];
     }
 
     if (panelsState.panels.isEmpty) {
-      return StateView.empty(
-        icon: Icons.shield_outlined,
-        title: 'No panels yet',
-        message:
-            'Add your first FogShield security device to monitor alerts and control it remotely.',
-        actionLabel: 'Add new panel',
-        onAction: () => _showPanelTypeDialog(context),
-        onRefresh: _onRefresh,
-      );
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateView.empty(
+            icon: Icons.shield_outlined,
+            title: 'No panels yet',
+            message:
+                'Add your first FogShield security device to monitor alerts and control it remotely.',
+            actionLabel: 'Add new panel',
+            onAction: () => _showPanelTypeDialog(context),
+          ),
+        ),
+      ];
     }
 
-    final filteredPanelList = panelsState.filtered(
+    var filteredPanelList = panelsState.filtered(
       current.site,
       typeFilter: current.type,
     );
+    if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
+      filteredPanelList = filteredPanelList.where((p) {
+        return p.siteName.toLowerCase().contains(q) ||
+            p.panelName.toLowerCase().contains(q) ||
+            p.pnlAccNo.toLowerCase().contains(q);
+      }).toList();
+    }
 
-    return Column(
-      children: [
-        if (current.isActive)
-          _ActiveFilterBar(
-            choice: current,
-            onClear: () => _applyFilter(const PanelFilterChoice()),
+    if (filteredPanelList.isEmpty) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateView.empty(
+            icon: Icons.filter_list_off_rounded,
+            title: 'No panels here',
+            message: _searchQuery.isNotEmpty
+                ? 'No panel matches "$_searchQuery".'
+                : 'No panel matches this filter.',
+            actionLabel: 'Show all',
+            onAction: _clearSearchAndFilters,
           ),
-        Expanded(
-          child: filteredPanelList.isEmpty
-              ? StateView.empty(
-                  icon: Icons.filter_list_off_rounded,
-                  title: 'No panels here',
-                  message: 'No panel matches this filter.',
-                  actionLabel: 'Show all',
-                  onAction: () => _applyFilter(const PanelFilterChoice()),
-                  onRefresh: _onRefresh,
-                )
-              : RefreshIndicator(
-                  onRefresh: _onRefresh,
-                  color: t.ink,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.md,
-                      AppSpacing.lg,
-                      // Room so the Add device button never hides the last
-                      // card's buttons.
-                      96,
-                    ),
-                    children: [
-                      for (final panel in filteredPanelList)
-                        PanelCard(panelData: panel),
-                    ],
-                  ),
-                ),
         ),
-      ],
-    );
+      ];
+    }
+
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.lg,
+          // Room so the Add device button never hides the last
+          // card's buttons.
+          96,
+        ),
+        sliver: SliverList.builder(
+          itemCount: filteredPanelList.length,
+          itemBuilder: (context, index) =>
+              PanelCard(panelData: filteredPanelList[index]),
+        ),
+      ),
+    ];
   }
 
   void _showPanelTypeDialog(BuildContext context) {
@@ -459,33 +508,28 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.panelCount,
-    required this.activeFilters,
-    required this.onFilter,
+    required this.unreadCount,
+    required this.initials,
+    required this.onNotifications,
+    required this.onAccount,
   });
 
   final int panelCount;
-
-  /// How many filters are on (0, 1 or 2): shown as a badge on the button.
-  final int activeFilters;
-
-  /// Null when there is nothing to filter (one site, one panel type).
-  final VoidCallback? onFilter;
+  final int unreadCount;
+  final String initials;
+  final VoidCallback onNotifications;
+  final VoidCallback onAccount;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Container(
       key: const ValueKey('home-header'),
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        MediaQuery.paddingOf(context).top + AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.md,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
       ),
-      decoration: BoxDecoration(
-        color: t.surface,
-        border: Border(bottom: BorderSide(color: t.border)),
-      ),
+      color: t.surface,
       child: Row(
         children: [
           Container(
@@ -502,6 +546,7 @@ class _HomeHeader extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   'FogShield',
@@ -524,40 +569,154 @@ class _HomeHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (onFilter != null) ...[
-            Badge(
-              key: const ValueKey('filter-badge'),
-              isLabelVisible: activeFilters > 0,
-              backgroundColor: t.brand,
-              textColor: Colors.white,
-              label: Text('$activeFilters'),
-              child: IconButton(
-                key: const ValueKey('filter-btn'),
-                tooltip: 'Filter',
-                onPressed: onFilter,
-                style: IconButton.styleFrom(
-                  backgroundColor: t.surfaceMuted,
-                  fixedSize: const Size(38, 38),
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
+          Badge(
+            key: const ValueKey('notifications-badge'),
+            isLabelVisible: unreadCount > 0,
+            backgroundColor: t.brand,
+            textColor: Colors.white,
+            label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+            child: IconButton(
+              key: const ValueKey('notifications-btn'),
+              tooltip: 'Notifications',
+              onPressed: onNotifications,
+              style: IconButton.styleFrom(
+                backgroundColor: t.surfaceMuted,
+                fixedSize: const Size(38, 38),
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                icon: Icon(Icons.tune_rounded, size: 20, color: t.ink),
+              ),
+              icon: Icon(
+                unreadCount > 0
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_none_rounded,
+                size: 20,
+                color: t.ink,
               ),
             ),
-          ],
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Tooltip(
+            message: 'Account',
+            child: Material(
+              color: t.ink,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const ValueKey('account-btn'),
+                onTap: onAccount,
+                child: SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Center(
+                    child: initials.isEmpty
+                        ? Icon(
+                            Icons.person_outline_rounded,
+                            size: 20,
+                            color: t.onInk,
+                          )
+                        : Text(
+                            initials,
+                            style: AppText.small.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: t.onInk,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// One line under the header while a filter is on: what is shown + Clear.
-class _ActiveFilterBar extends StatelessWidget {
-  const _ActiveFilterBar({required this.choice, required this.onClear});
+/// Compact inline search field shown when 4+ panels exist.
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({
+    required this.controller,
+    required this.query,
+    required this.onChanged,
+    required this.onClear,
+  });
 
+  final TextEditingController controller;
+  final String query;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final edge = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderSide: BorderSide(color: t.borderStrong),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        0,
+      ),
+      child: TextField(
+        key: const ValueKey('panel-search-field'),
+        controller: controller,
+        onChanged: onChanged,
+        style: AppText.body.copyWith(color: t.ink, fontSize: 13.5),
+        decoration: InputDecoration(
+          hintText: 'Search site or panel…',
+          hintStyle: AppText.small.copyWith(color: t.muted),
+          filled: true,
+          fillColor: t.surface,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+          prefixIcon: Icon(Icons.search_rounded, size: 19, color: t.muted),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 38,
+            minHeight: 38,
+          ),
+          suffixIcon: query.isEmpty
+              ? null
+              : IconButton(
+                  key: const ValueKey('panel-search-clear'),
+                  tooltip: 'Clear search',
+                  onPressed: onClear,
+                  icon: Icon(Icons.close_rounded, size: 18, color: t.muted),
+                ),
+          border: edge,
+          enabledBorder: edge,
+          focusedBorder: edge.copyWith(
+            borderSide: BorderSide(color: t.ink, width: 1.4),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Inline filter toolbar positioned above the panel cards list.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.siteCount,
+    required this.showType,
+    required this.choice,
+    required this.activeFilters,
+    required this.onOpenFilter,
+    required this.onClear,
+  });
+
+  final int siteCount;
+  final bool showType;
   final PanelFilterChoice choice;
+  final int activeFilters;
+  final VoidCallback onOpenFilter;
   final VoidCallback onClear;
 
   @override
@@ -568,34 +727,124 @@ class _ActiveFilterBar extends StatelessWidget {
       if (choice.type == 'SR1') 'IP / GSM',
       if (choice.type == '4GCOM') '4G',
     ];
+    final summary = siteCount > 1 && showType
+        ? '$siteCount sites · All types'
+        : (siteCount > 1 ? '$siteCount sites' : 'All connections');
+
     return Padding(
-      key: const ValueKey('active-filter'),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         AppSpacing.md,
-        AppSpacing.sm,
+        AppSpacing.lg,
         0,
       ),
       child: Row(
         children: [
-          Icon(Icons.filter_list_rounded, size: 16, color: t.muted),
-          const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              'Showing: ${parts.join(' · ')}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.small.copyWith(
-                color: t.inkSoft,
-                fontWeight: FontWeight.w600,
+            child: choice.isActive
+                ? Row(
+                    key: const ValueKey('active-filter'),
+                    children: [
+                      Icon(Icons.filter_list_rounded, size: 16, color: t.brand),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Showing: ${parts.join(' · ')}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.small.copyWith(
+                            color: t.inkSoft,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      TextButton(
+                        key: const ValueKey('filter-clear'),
+                        onPressed: onClear,
+                        style: TextButton.styleFrom(
+                          foregroundColor: t.brand,
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                        ),
+                        child: Text(
+                          'Clear',
+                          style: AppText.small.copyWith(
+                            color: t.brand,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Icon(Icons.devices_outlined, size: 15, color: t.muted),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          summary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.small.copyWith(
+                            color: t.muted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Badge(
+            key: const ValueKey('filter-badge'),
+            isLabelVisible: activeFilters > 0,
+            backgroundColor: t.brand,
+            textColor: Colors.white,
+            label: Text('$activeFilters'),
+            child: Material(
+              color: activeFilters > 0 ? t.ink : t.surface,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: InkWell(
+                key: const ValueKey('filter-btn'),
+                onTap: onOpenFilter,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: Border.all(
+                      color: activeFilters > 0 ? t.ink : t.borderStrong,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.tune_rounded,
+                        size: 16,
+                        color: activeFilters > 0 ? t.onInk : t.ink,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Filter',
+                        style: AppText.small.copyWith(
+                          color: activeFilters > 0 ? t.onInk : t.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-          TextButton(
-            key: const ValueKey('filter-clear'),
-            onPressed: onClear,
-            style: TextButton.styleFrom(foregroundColor: t.brand),
-            child: const Text('Clear'),
           ),
         ],
       ),

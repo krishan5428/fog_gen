@@ -10,12 +10,16 @@ import 'package:fog_gen_new/presentation/screens/profile.dart';
 import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
 import 'package:fog_gen_new/presentation/screens/settings/settings_screen.dart';
 import 'package:fog_gen_new/presentation/screens/vendor_profile.dart';
+import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:fog_gen_new/utils/app_info.dart';
 
-/// Flagship Account & Settings hub (Tab 2 of the Home shell).
+/// Flagship Account & Settings hub (opened from the Home top-right avatar).
 class AccountHubScreen extends ConsumerStatefulWidget {
-  const AccountHubScreen({super.key});
+  const AccountHubScreen({super.key, this.standalone = false});
+
+  /// When true, wraps the hub in a [Scaffold] with a [CustomAppBar] back bar.
+  final bool standalone;
 
   @override
   ConsumerState<AccountHubScreen> createState() => _AccountHubScreenState();
@@ -55,240 +59,255 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
     final version = AppInfo.instance.version;
     final buildNumber = AppInfo.instance.buildNumber;
 
+    final versionLabel = buildNumber.isEmpty
+        ? 'v$version'
+        : 'v$version ($buildNumber)';
+
+    final content = ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.xxl,
+      ),
+      children: [
+        // ── User Hero Card ──
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [t.heroStart, t.heroEnd],
+            ),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            boxShadow: t.isDark
+                ? null
+                : const [
+                    BoxShadow(
+                      color: AppPalette.shadowStrong,
+                      blurRadius: 18,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.25),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _initials(name),
+                  style: AppText.heading.copyWith(
+                    color: Colors.white,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.title.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (mobile.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        mobile,
+                        style: AppText.small.copyWith(
+                          color: AppPalette.onInkMuted,
+                        ),
+                      ),
+                    ],
+                    if (email.isNotEmpty) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          color: AppPalette.onInkMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              TextButton(
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const ProfilePage())),
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  'Profile',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // ── Appearance ──
+        const SectionHeader('Appearance'),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _IconBadge(
+                    icon: t.isDark
+                        ? Icons.dark_mode_rounded
+                        : Icons.light_mode_rounded,
+                    color: t.info,
+                    bg: t.infoTint,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      'Theme Mode',
+                      style: AppText.bodyStrong.copyWith(color: t.ink),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _ThemeSegmentedControl(
+                selected: themeMode,
+                onChanged: (mode) =>
+                    ref.read(themeModeProvider.notifier).setMode(mode),
+              ),
+            ],
+          ),
+        ),
+
+        // ── Account & Security ──
+        const SectionHeader('Account & Security'),
+        _HubGroup(
+          children: [
+            _HubRow(
+              icon: Icons.person_outline_rounded,
+              title: 'Profile details',
+              subtitle: 'Name, mobile & email',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const ProfilePage())),
+            ),
+            _HubRow(
+              icon: Icons.storefront_outlined,
+              title: 'Vendor details',
+              subtitle: 'Installer & service partner',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const VendorProfilePage()),
+              ),
+            ),
+            _HubRow(
+              icon: Icons.tune_rounded,
+              title: 'App settings & alerts',
+              subtitle: 'Password, notifications, delete account',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+            ),
+          ],
+        ),
+
+        // ── Support & Company ──
+        const SectionHeader('Support & Info'),
+        _HubGroup(
+          children: [
+            _HubRow(
+              icon: Icons.support_agent_rounded,
+              title: 'Technical support',
+              subtitle: 'Regional helplines & email',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const AboutUsPage())),
+            ),
+            _HubRow(
+              icon: Icons.phone_in_talk_outlined,
+              title: 'Contact & enquiry',
+              onTap: () => showUrlDialog(context, contactUsUrl, 'Contact Us'),
+            ),
+            _HubRow(
+              icon: Icons.info_outline_rounded,
+              title: 'About Securico',
+              onTap: () => showUrlDialog(context, aboutUsUrl, 'About Us'),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: AppSpacing.xl),
+        AppButton.secondary(
+          label: 'Log out',
+          icon: Icons.logout_rounded,
+          onPressed: () => confirmLogOut(context),
+        ),
+      ],
+    );
+
+    if (widget.standalone) {
+      return Scaffold(
+        backgroundColor: t.page,
+        appBar: CustomAppBar(
+          pageName: 'Account',
+          isFilter: false,
+          extraActions: [
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.md),
+              child: Center(
+                child: StatusPill(
+                  label: versionLabel,
+                  foreground: t.muted,
+                  background: t.surfaceMuted,
+                  uppercase: false,
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(top: false, child: content),
+      );
+    }
+
     return ColoredBox(
       color: t.page,
       child: Column(
         children: [
-          _HubHeader(
-            title: 'Account',
-            versionLabel: buildNumber.isEmpty
-                ? 'v$version'
-                : 'v$version ($buildNumber)',
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.xxl,
-              ),
-              children: [
-                // ── User Hero Card ──
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [t.heroStart, t.heroEnd],
-                    ),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    boxShadow: t.isDark
-                        ? null
-                        : const [
-                            BoxShadow(
-                              color: AppPalette.shadowStrong,
-                              blurRadius: 18,
-                              offset: Offset(0, 6),
-                            ),
-                          ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          _initials(name),
-                          style: AppText.heading.copyWith(
-                            color: Colors.white,
-                            fontSize: 18,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.title.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (mobile.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                mobile,
-                                style: AppText.small.copyWith(
-                                  color: AppPalette.onInkMuted,
-                                ),
-                              ),
-                            ],
-                            if (email.isNotEmpty) ...[
-                              const SizedBox(height: 1),
-                              Text(
-                                email,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.caption.copyWith(
-                                  color: AppPalette.onInkMuted,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ProfilePage(),
-                          ),
-                        ),
-                        style: TextButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.14),
-                          foregroundColor: Colors.white,
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text(
-                          'Profile',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ── Appearance ──
-                const SectionHeader('Appearance'),
-                AppCard(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          _IconBadge(
-                            icon: t.isDark
-                                ? Icons.dark_mode_rounded
-                                : Icons.light_mode_rounded,
-                            color: t.info,
-                            bg: t.infoTint,
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Text(
-                              'Theme Mode',
-                              style: AppText.bodyStrong.copyWith(color: t.ink),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      _ThemeSegmentedControl(
-                        selected: themeMode,
-                        onChanged: (mode) =>
-                            ref.read(themeModeProvider.notifier).setMode(mode),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ── Account & Security ──
-                const SectionHeader('Account & Security'),
-                _HubGroup(
-                  children: [
-                    _HubRow(
-                      icon: Icons.person_outline_rounded,
-                      title: 'Profile details',
-                      subtitle: 'Name, mobile & email',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const ProfilePage()),
-                      ),
-                    ),
-                    _HubRow(
-                      icon: Icons.storefront_outlined,
-                      title: 'Vendor details',
-                      subtitle: 'Installer & service partner',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const VendorProfilePage(),
-                        ),
-                      ),
-                    ),
-                    _HubRow(
-                      icon: Icons.tune_rounded,
-                      title: 'App settings & alerts',
-                      subtitle: 'Password, notifications, delete account',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const SettingsScreen(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                // ── Support & Company ──
-                const SectionHeader('Support & Info'),
-                _HubGroup(
-                  children: [
-                    _HubRow(
-                      icon: Icons.support_agent_rounded,
-                      title: 'Technical support',
-                      subtitle: 'Regional helplines & email',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const AboutUsPage()),
-                      ),
-                    ),
-                    _HubRow(
-                      icon: Icons.phone_in_talk_outlined,
-                      title: 'Contact & enquiry',
-                      onTap: () =>
-                          showUrlDialog(context, contactUsUrl, 'Contact Us'),
-                    ),
-                    _HubRow(
-                      icon: Icons.info_outline_rounded,
-                      title: 'About Securico',
-                      onTap: () =>
-                          showUrlDialog(context, aboutUsUrl, 'About Us'),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: AppSpacing.xl),
-                AppButton.secondary(
-                  label: 'Log out',
-                  icon: Icons.logout_rounded,
-                  onPressed: () => confirmLogOut(context),
-                ),
-              ],
-            ),
-          ),
+          _HubHeader(title: 'Account', versionLabel: versionLabel),
+          Expanded(child: content),
         ],
       ),
     );
