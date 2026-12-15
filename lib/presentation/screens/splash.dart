@@ -21,10 +21,10 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-/// The longest the splash stays up. It moves on earlier if the video ends.
-/// A timer, not the video position, decides: if the video can't load, the
-/// app still starts.
-const Duration maxSplashDuration = Duration(seconds: 2);
+/// The splash plays the whole logo video (8 s) and moves on when it ends.
+/// This timer is only a safety net for a video that stalls, so the app
+/// always starts. A video that can't load at all moves on straight away.
+const Duration maxSplashDuration = Duration(seconds: 9);
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   late VideoPlayerController _controller;
@@ -59,8 +59,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             _controller.play();
           })
           .catchError((Object e) {
-            // No video: the black splash stays until the timer moves on.
+            // No video: don't keep a black screen up, move on now.
             AppLogger.w('Splash video failed to load: $e');
+            if (mounted) _goNext();
           });
 
     _controller.addListener(_videoListener);

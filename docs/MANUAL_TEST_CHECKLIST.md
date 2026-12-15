@@ -10,7 +10,7 @@ Tester: ____  Date: ____  App version: ____  Android device: ____  iPhone: ____
 |---|---|---|---|---|
 | 1.1 | Sign up with a new mobile number + email | 6-digit email OTP prompt → enter OTP → auto-logged in to Home (or Add Vendor with "Skip for now") | | |
 | 1.1b | Sign up with an already registered mobile number | Rejected before/on submit with clear conflict error (no account takeover) | | |
-| 1.2 | Log in (with cold start ≤ 2 s) | Splash ≤ 2 s → Panel list opens; push permission prompt on first run | | |
+| 1.2 | Log in, then cold start | Splash plays the whole logo video (~8 s) → Panel list opens; push permission prompt on first run | | |
 | 1.3 | Log in with a wrong password (then 5 times) | Uniform error message ("Invalid mobile or password"); 5th failure locks with 429 cooldown | | |
 | 1.4 | Forgot password → enter mobile/email → 6-digit OTP → new password | OTP emailed → reset succeeds → login works with new password | | |
 | 1.5 | Drawer → Settings → change password / name / email / mobile (enter current password) | Saved; password/mobile change logs out / revokes old session; wrong current password rejected | | |

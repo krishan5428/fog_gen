@@ -24,6 +24,7 @@ Tester: ____  Date: ____  App version: ____  Android: ____  iPhone: ____
 | 1.1 | Log in with the right password | Panel list opens. No "Server configuration error" | | |
 | 1.2 | Log in with a wrong password | "Invalid mobile or password" | | |
 | 1.3 | Kill the app and open it again | Goes straight to the panel list, no login screen | | |
+| 1.4 | Watch the splash | The whole logo video plays (~8 s), then the app moves on | | |
 
 ## 2. Forgot password (OTP)
 

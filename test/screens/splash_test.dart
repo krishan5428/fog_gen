@@ -9,7 +9,8 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 import '../helpers/app_harness.dart';
 import '../helpers/fake_video_player.dart';
 
-/// UI-1.3: the splash moves on within 2 s, even if the video never plays.
+/// The splash plays the whole 8 s video; a 9 s timer is the safety net for a
+/// stalled video, and a video that can't load moves on at once.
 
 /// A video platform whose player can't be created (missing codec, etc.).
 class BrokenVideoPlayerPlatform extends FakeVideoPlayerPlatform {
@@ -42,15 +43,14 @@ void main() {
     VideoPlayerPlatform.instance = FakeVideoPlayerPlatform();
   });
 
-  test('the splash lasts at most 2 s', () {
-    expect(maxSplashDuration, const Duration(seconds: 2));
+  test('safety net is just longer than the 8 s video', () {
+    expect(maxSplashDuration, const Duration(seconds: 9));
   });
 
-  testWidgets('logged in: still on splash just before 2 s, Home after', (
-    tester,
-  ) async {
+  testWidgets('logged in: video still playing at 8.9 s keeps the splash; '
+      'Home after the 9 s safety net', (tester) async {
     await openSplash(tester);
-    await tester.pump(const Duration(milliseconds: 1900));
+    await tester.pump(const Duration(milliseconds: 8900));
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.byType(PanelListPage), findsNothing);
 
@@ -61,24 +61,24 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('logged out: Login after 2 s', (tester) async {
+  testWidgets('logged out: Login after the 9 s safety net', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('is_logged_in', false);
 
     await openSplash(tester);
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(SplashScreen), findsNothing);
     expect(find.byType(LoginScreen), findsOneWidget);
     await leave(tester);
   });
 
-  testWidgets('video can\'t load: the app still moves on (no crash)', (
+  testWidgets('video can\'t load: moves on at once, no 9 s black screen', (
     tester,
   ) async {
     VideoPlayerPlatform.instance = BrokenVideoPlayerPlatform();
     await openSplash(tester);
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
     expect(find.byType(SplashScreen), findsNothing);
