@@ -92,7 +92,7 @@ if (!$created) {
 $subject = "Securico FogShield Password Reset Code";
 $body = "Your password reset code for the Securico FogShield app is:\n\n"
     . $created['code']
-    . "\n\nThis code expires in " . FOGSHIELD_OTP_TTL_MINUTES . " minutes. If you did not request this, ignore this email.";
+    . "\n\nThis code expires in " . fogshield_duration_text(FOGSHIELD_OTP_TTL_SECONDS) . ". If you did not request this, ignore this email.";
 
 if (fogshield_send_mail($email, $subject, $body)) {
     fogshield_audit($con, $usrId > 0 ? $usrId : null, null, 'forgot_password_otp', 'ok');

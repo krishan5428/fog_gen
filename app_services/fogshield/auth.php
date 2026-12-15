@@ -9,7 +9,8 @@ require_once __DIR__ . '/log_helper.php';
 define('FOGSHIELD_TOKEN_DAYS', 30);
 define('FOGSHIELD_MAX_FAILED_LOGINS', 5);
 define('FOGSHIELD_IP_MAX_FAILED_LOGINS', 4);
-define('FOGSHIELD_LOCK_MINUTES', 15);
+// Live 15; a test server can shorten it (config 'login_lock_minutes').
+define('FOGSHIELD_LOCK_MINUTES', fogshield_config_int('login_lock_minutes', 15, 1, 60));
 
 function fogshield_b64url_encode(string $data): string {
     return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');

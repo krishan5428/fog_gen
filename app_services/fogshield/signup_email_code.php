@@ -71,7 +71,7 @@ if (!$created) {
 $subject = "Securico FogShield Verification Code";
 $body = "Your Securico FogShield verification code is:\n\n"
     . $created['code']
-    . "\n\nThis code expires in " . FOGSHIELD_OTP_TTL_MINUTES . " minutes.";
+    . "\n\nThis code expires in " . fogshield_duration_text(FOGSHIELD_OTP_TTL_SECONDS) . ".";
 
 if (!fogshield_send_mail($email, $subject, $body)) {
     fogshield_consume_email_code($con, $created['id']);

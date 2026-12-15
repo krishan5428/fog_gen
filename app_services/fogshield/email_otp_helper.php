@@ -7,13 +7,17 @@ require_once __DIR__ . '/config_loader.php';
 require_once __DIR__ . '/log_helper.php';
 require_once __DIR__ . '/auth.php';
 
-define('FOGSHIELD_OTP_TTL_MINUTES', 10);
+// Timings and limits. The defaults are the live values; a TEST server can
+// shorten them in its config.php (see config.example.php), e.g. a 60 s
+// expiry to check "code expired" without waiting 10 minutes.
+define('FOGSHIELD_OTP_TTL_SECONDS', fogshield_config_int('otp_ttl_seconds', 600, 30, 3600));
 define('FOGSHIELD_OTP_MAX_ATTEMPTS', 5);
 // Sending limits: each new code resets the 5 tries, so codes themselves
 // must be limited or the tries mean nothing (and the inbox gets flooded).
-define('FOGSHIELD_OTP_RESEND_WAIT_SECONDS', 60);
-define('FOGSHIELD_OTP_MAX_PER_EMAIL_HOUR', 5);
-define('FOGSHIELD_OTP_MAX_PER_IP_HOUR', 20);
+define('FOGSHIELD_OTP_RESEND_WAIT_SECONDS', fogshield_config_int('otp_resend_wait_seconds', 60, 0, 600));
+define('FOGSHIELD_OTP_LIMIT_WINDOW_SECONDS', fogshield_config_int('otp_limit_window_seconds', 3600, 60, 86400));
+define('FOGSHIELD_OTP_MAX_PER_EMAIL_HOUR', fogshield_config_int('otp_max_per_email', 5, 1, 100));
+define('FOGSHIELD_OTP_MAX_PER_IP_HOUR', fogshield_config_int('otp_max_per_ip', 20, 1, 1000));
 define('FOGSHIELD_PASSWORD_MIN_LENGTH', 6);
 
 function fogshield_ts($value): ?int {
@@ -31,7 +35,9 @@ function fogshield_ts($value): ?int {
  */
 function fogshield_email_code_throttle($con, string $purpose, string $email, ?string $ip = null): ?array {
     $emailNorm = strtolower(trim($email));
-    $hourAgo = date('Y-m-d H:i:s', time() - 3600);
+    $hourAgo = date('Y-m-d H:i:s', time() - FOGSHIELD_OTP_LIMIT_WINDOW_SECONDS);
+    $tryLater = 'Too many codes requested. Please try again in '
+        . fogshield_duration_text(FOGSHIELD_OTP_LIMIT_WINDOW_SECONDS) . '.';
 
     $stmt = sqlsrv_query(
         $con,
@@ -44,10 +50,12 @@ function fogshield_email_code_throttle($con, string $purpose, string $email, ?st
     if ($row) {
         $lastTs = fogshield_ts($row['last_sent'] ?? null);
         if ($lastTs !== null && time() - $lastTs < FOGSHIELD_OTP_RESEND_WAIT_SECONDS) {
-            return ['code' => 429, 'msg' => 'Please wait a minute before asking for another code.'];
+            return ['code' => 429, 'msg' => 'Please wait '
+                . (FOGSHIELD_OTP_RESEND_WAIT_SECONDS === 60 ? 'a minute' : fogshield_duration_text(FOGSHIELD_OTP_RESEND_WAIT_SECONDS))
+                . ' before asking for another code.'];
         }
         if ((int)($row['sent_count'] ?? 0) >= FOGSHIELD_OTP_MAX_PER_EMAIL_HOUR) {
-            return ['code' => 429, 'msg' => 'Too many codes requested. Please try again in an hour.'];
+            return ['code' => 429, 'msg' => $tryLater];
         }
     }
 
@@ -61,7 +69,7 @@ function fogshield_email_code_throttle($con, string $purpose, string $email, ?st
         );
         $row = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : null;
         if ($row && (int)($row['ip_count'] ?? 0) >= FOGSHIELD_OTP_MAX_PER_IP_HOUR) {
-            return ['code' => 429, 'msg' => 'Too many codes requested. Please try again in an hour.'];
+            return ['code' => 429, 'msg' => $tryLater];
         }
     }
     return null;
@@ -126,7 +134,7 @@ function fogshield_create_email_code(
     $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     $hash = hash('sha256', $code);
     $now = date('Y-m-d H:i:s');
-    $expiresAt = date('Y-m-d H:i:s', time() + FOGSHIELD_OTP_TTL_MINUTES * 60);
+    $expiresAt = date('Y-m-d H:i:s', time() + FOGSHIELD_OTP_TTL_SECONDS);
 
     sqlsrv_query(
         $con,

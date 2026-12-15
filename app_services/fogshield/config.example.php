@@ -20,6 +20,15 @@
 //               (FOGSHIELD_JWT_SECRET)
 //   Optional keys also read by app_config.php: min_version, latest_version,
 //   android_url, ios_url (overridden by FOGSHIELD_MIN_VERSION etc.).
+//
+//   Optional timings — TEST SERVER ONLY. Leave them out on the live server;
+//   the defaults below are the live values.
+//     'otp_ttl_seconds'          => '60',  // code expiry (default 600 = 10 min, 30..3600)
+//     'otp_resend_wait_seconds'  => '10',  // wait between codes (default 60, 0..600)
+//     'otp_limit_window_seconds' => '300', // window for the code limits (default 3600, 60..86400)
+//     'otp_max_per_email'        => '5',   // codes per email per window (default 5)
+//     'otp_max_per_ip'           => '20',  // codes per IP per window (default 20)
+//     'login_lock_minutes'       => '1',   // lock after 5 wrong passwords (default 15, 1..60)
 return [
     'ams_url'    => '',
     'ams_auth'   => '',

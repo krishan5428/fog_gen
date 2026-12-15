@@ -805,6 +805,67 @@ check('Signup OTP: second code within 60 s → 429, no new code',
     && find_query($q, 'INSERT INTO tbl_fogshield_email_codes') === null
     && $cnt && $cnt['params'][0] === 'signup' && $cnt['params'][1] === 'a@x.in');
 
+// Test-server timings (config keys, here via FOGSHIELD_<KEY> env).
+$near = fn($ts, $want) => abs($ts - $want) <= 5;
+$otpRun = function (array $env, array $rules = []) use ($resetUserRule) {
+    $mailLog = tempnam(sys_get_temp_dir(), 'fsm');
+    [$r, $q] = run_endpoint('forgot_password.php', ['mobile' => '9000000001'], array_merge([
+        $resetUserRule,
+    ], $rules, [
+        ['match' => 'INSERT INTO tbl_fogshield_email_codes', 'rows' => [['id' => 30]]],
+    ]), array_merge(['FS_MAIL_LOG' => $mailLog], $env));
+    $mail = json_decode(trim((string)file_get_contents($mailLog)), true);
+    unlink($mailLog);
+    $ins = find_query($q, 'INSERT INTO tbl_fogshield_email_codes');
+    return [$r, $q, $mail, $ins ? strtotime($ins['params'][4]) : null];
+};
+
+[$r, , $mail, $exp] = $otpRun([]);
+check('OTP timing: live default = 10 min expiry, mail says "10 minutes"',
+    $r['status'] === true && $near($exp, time() + 600) && str_contains($mail['body'] ?? '', 'expires in 10 minutes'));
+
+[$r, , $mail, $exp] = $otpRun(['FOGSHIELD_OTP_TTL_SECONDS' => '60']);
+check('OTP timing: otp_ttl_seconds=60 → expires in 1 minute (mail says so)',
+    $r['status'] === true && $near($exp, time() + 60) && str_contains($mail['body'] ?? '', 'expires in 1 minute.'));
+
+[, , , $exp] = $otpRun(['FOGSHIELD_OTP_TTL_SECONDS' => '5']);
+check('OTP timing: expiry below 30 s is raised to 30 s', $near($exp, time() + 30));
+
+[, , , $exp] = $otpRun(['FOGSHIELD_OTP_TTL_SECONDS' => 'abc']);
+check('OTP timing: a bad value falls back to the live 10 min', $near($exp, time() + 600));
+
+$recent = [['match' => 'COUNT\\(\\*\\) AS sent_count', 'rows' => [['sent_count' => 1, 'last_sent' => date('Y-m-d H:i:s', time() - 20)]]]];
+[$r] = $otpRun(['FOGSHIELD_OTP_RESEND_WAIT_SECONDS' => '10'], $recent);
+check('OTP timing: otp_resend_wait_seconds=10 → a new code 20 s later is allowed', $r['status'] === true);
+[$r] = $otpRun(['FOGSHIELD_OTP_RESEND_WAIT_SECONDS' => '30'], $recent);
+check('OTP timing: resend wait 30 s → 20 s later is refused with "30 seconds"',
+    $r['status'] === false && ($r['code'] ?? null) === 429 && str_contains($r['msg'], 'wait 30 seconds'));
+
+[$r, $q] = $otpRun(['FOGSHIELD_OTP_LIMIT_WINDOW_SECONDS' => '300'],
+    [['match' => 'COUNT\\(\\*\\) AS sent_count', 'rows' => [['sent_count' => 5, 'last_sent' => date('Y-m-d H:i:s', time() - 120)]]]]);
+$cnt = find_query($q, 'COUNT\\(\\*\\) AS sent_count');
+check('OTP timing: otp_limit_window_seconds=300 → counts the last 5 min, says "try again in 5 minutes"',
+    $r['status'] === false && ($r['code'] ?? null) === 429 && str_contains($r['msg'], '5 minutes')
+    && $cnt && $near(strtotime($cnt['params'][2]), time() - 300));
+
+[$r] = $otpRun(['FOGSHIELD_OTP_MAX_PER_EMAIL' => '2'],
+    [['match' => 'COUNT\\(\\*\\) AS sent_count', 'rows' => [['sent_count' => 2, 'last_sent' => date('Y-m-d H:i:s', time() - 120)]]]]);
+check('OTP timing: otp_max_per_email=2 → 3rd code refused', $r['status'] === false && ($r['code'] ?? null) === 429);
+
+[$r, $q] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'bad'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [array_merge($hashedUser, ['failed_logins' => 4])]],
+], ['FOGSHIELD_LOGIN_LOCK_MINUTES' => '1']);
+$lf = find_query($q, 'SET failed_logins = \\?, locked_until = \\?');
+check('Login timing: login_lock_minutes=1 → 5th wrong password locks for 1 minute',
+    $lf && $lf['params'][0] === 5 && $near(strtotime($lf['params'][1]), time() + 60));
+
+[$r, $q] = run_endpoint('login.php', ['mobile' => '9000000001', 'pass' => 'bad'], [
+    ['match' => 'FROM tbl_fogshield_users', 'rows' => [array_merge($hashedUser, ['failed_logins' => 4])]],
+]);
+$lf = find_query($q, 'SET failed_logins = \\?, locked_until = \\?');
+check('Login timing: live default lock stays 15 minutes',
+    $lf && $near(strtotime($lf['params'][1]), time() + 900));
+
 echo "vendors: add_vendor / get_vendors / del_vendor\n";
 
 [$r, $q] = run_endpoint('add_vendor.php', ['usr_id' => '999', 'vendor_name' => 'V', 'vendor_email' => 'v@x.in', 'vendor_mobile' => '9111111111', 'vendor_address' => 'Addr'], array_merge($validSessionRules, [

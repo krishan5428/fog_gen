@@ -9,6 +9,34 @@
 // FOGSHIELD_CONFIG, when set, points to another file (tests use
 // fogshield_tests/fx/config.test.php).
 
+if (!function_exists('fogshield_config_int')) {
+    /**
+     * A whole-number setting from config.php / FOGSHIELD_<KEY>, kept between
+     * $min and $max. Missing or not a number → $default. Used for timings a
+     * test server can shorten (OTP expiry, resend wait, lockout).
+     */
+    function fogshield_config_int(string $key, int $default, int $min, int $max): int {
+        $raw = trim(fogshield_config($key));
+        if ($raw === '' || !preg_match('/^\d+$/', $raw)) return $default;
+        return max($min, min($max, (int)$raw));
+    }
+}
+
+if (!function_exists('fogshield_duration_text')) {
+    /** 600 → "10 minutes", 60 → "1 minute", 90 → "90 seconds". */
+    function fogshield_duration_text(int $seconds): string {
+        if ($seconds >= 60 && $seconds % 60 === 0) {
+            $m = intdiv($seconds, 60);
+            if ($m % 60 === 0) {
+                $h = intdiv($m, 60);
+                return $h === 1 ? '1 hour' : "$h hours";
+            }
+            return $m === 1 ? '1 minute' : "$m minutes";
+        }
+        return $seconds === 1 ? '1 second' : "$seconds seconds";
+    }
+}
+
 if (!function_exists('fogshield_config')) {
     function fogshield_config($key = null) {
         static $cfg = null;
