@@ -90,6 +90,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   void _openBottomSheet(Widget bottomSheet) {
     Navigator.pop(context);
+    _showEditSheet(bottomSheet);
+  }
+
+  void _showEditSheet(Widget bottomSheet) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -130,23 +134,50 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       children: [
                         buildContactItem(
                           context,
+                          itemKey: const ValueKey('profile-name-row'),
                           icon: Icons.person_outline_rounded,
                           label: 'Full Name',
                           text: name,
+                          onTap: userId.isEmpty
+                              ? null
+                              : () => _showEditSheet(
+                                  ChangeUserName(
+                                    userId: userId,
+                                    formKey: 'name',
+                                  ),
+                                ),
                         ),
                         Divider(height: 1, indent: 64, color: t.border),
                         buildContactItem(
                           context,
+                          itemKey: const ValueKey('profile-mobile-row'),
                           icon: Icons.phone_outlined,
                           label: 'Mobile Number',
                           text: phone,
+                          onTap: userId.isEmpty
+                              ? null
+                              : () => _showEditSheet(
+                                  ChangeUserMobileBottomSheet(
+                                    userId: userId,
+                                    formKey: 'mobile',
+                                  ),
+                                ),
                         ),
                         Divider(height: 1, indent: 64, color: t.border),
                         buildContactItem(
                           context,
+                          itemKey: const ValueKey('profile-email-row'),
                           icon: Icons.email_outlined,
                           label: 'Email Address',
                           text: email,
+                          onTap: userId.isEmpty
+                              ? null
+                              : () => _showEditSheet(
+                                  ChangeEmailAddressBottomSheet(
+                                    userId: userId,
+                                    formKey: 'email',
+                                  ),
+                                ),
                         ),
                       ],
                     ),

@@ -6,9 +6,12 @@ Widget buildContactItem(
   required IconData icon,
   required String text,
   String? label,
+  VoidCallback? onTap,
+  IconData trailingIcon = Icons.edit_outlined,
+  Key? itemKey,
 }) {
   final t = context.tokens;
-  return Padding(
+  final content = Padding(
     padding: const EdgeInsets.symmetric(
       horizontal: AppSpacing.lg,
       vertical: 14,
@@ -44,7 +47,13 @@ Widget buildContactItem(
             ],
           ),
         ),
+        if (onTap != null) ...[
+          const SizedBox(width: AppSpacing.sm),
+          Icon(trailingIcon, size: 17, color: t.muted),
+        ],
       ],
     ),
   );
+  if (onTap == null) return content;
+  return InkWell(key: itemKey, onTap: onTap, child: content);
 }

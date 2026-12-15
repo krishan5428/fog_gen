@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/providers/theme_provider.dart';
+import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/constants/urls.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/about_us.dart';
@@ -34,6 +35,9 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
       if (ref.read(authProvider).user == null) {
         ref.read(authProvider.notifier).loadCachedUser();
       }
+      if (!ref.read(vendorProvider).hasLoaded) {
+        ref.read(vendorProvider.notifier).loadCached();
+      }
     });
   }
 
@@ -52,16 +56,25 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final user = ref.watch(authProvider.select((s) => s.user));
+    final vendorState = ref.watch(vendorProvider);
     final themeMode = ref.watch(themeModeProvider);
     final name = user?.name ?? 'FogShield User';
     final mobile = user?.mobile ?? '';
     final email = user?.email ?? '';
+    final vendorName = vendorState.vendor?.vendor_name.trim() ?? '';
+    final vendorSubtitle = !vendorState.hasLoaded
+        ? 'Installer & service partner'
+        : (vendorName.isNotEmpty ? vendorName : 'Not added yet');
     final version = AppInfo.instance.version;
     final buildNumber = AppInfo.instance.buildNumber;
 
     final versionLabel = buildNumber.isEmpty
         ? 'v$version'
         : 'v$version ($buildNumber)';
+
+    void openProfile() => Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const ProfilePage()));
 
     final content = ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -72,8 +85,7 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
       ),
       children: [
         // ── User Hero Card ──
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -91,7 +103,15 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
                     ),
                   ],
           ),
-          child: Row(
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: openProfile,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Row(
             children: [
               Container(
                 width: 52,
@@ -151,9 +171,7 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
               ),
               const SizedBox(width: AppSpacing.sm),
               TextButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const ProfilePage())),
+                onPressed: openProfile,
                 style: TextButton.styleFrom(
                   backgroundColor: Colors.white.withValues(alpha: 0.14),
                   foregroundColor: Colors.white,
@@ -175,6 +193,9 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
                 ),
               ),
             ],
+          ),
+              ),
+            ),
           ),
         ),
 
@@ -218,17 +239,9 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
         _HubGroup(
           children: [
             _HubRow(
-              icon: Icons.person_outline_rounded,
-              title: 'Profile details',
-              subtitle: 'Name, mobile & email',
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const ProfilePage())),
-            ),
-            _HubRow(
               icon: Icons.storefront_outlined,
               title: 'Vendor details',
-              subtitle: 'Installer & service partner',
+              subtitle: vendorSubtitle,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const VendorProfilePage()),
               ),

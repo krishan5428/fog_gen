@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/core/data/pojo/vendor_data.dart';
 import 'package:fog_gen_new/core/repo/user_repo.dart';
 import 'package:fog_gen_new/core/responses/del_user_response.dart';
 import 'package:fog_gen_new/core/responses/update_user_response.dart';
+import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_user_name.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_user_passcode.dart';
 import 'package:fog_gen_new/presentation/screens/login.dart';
 import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
@@ -339,5 +341,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Update Username'), findsOneWidget);
     expect(find.text('Update Password'), findsNothing);
+  });
+
+  testWidgets('Profile row tap opens edit sheet directly', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(harness(const ProfilePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-name-row')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChangeUserName), findsOneWidget);
+  });
+
+  testWidgets(
+    'Account hub omits duplicate Profile row and shows vendor status',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(harness(const Scaffold(body: AccountHubScreen())));
+      await tester.pumpAndSettle();
+      expect(find.text('Profile details'), findsNothing);
+      expect(find.text('Not added yet'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Account hub shows cached vendor name when vendor exists', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await SharedPreferenceHelper.saveVendorData(
+      VendorData(
+        user_id: '3',
+        vendor_name: 'Securico Partner',
+        vendor_mobile: '9876543210',
+        vendor_email: 'partner@securico.com',
+        vendor_address: 'Delhi',
+      ),
+    );
+    await tester.pumpWidget(harness(const Scaffold(body: AccountHubScreen())));
+    await tester.pumpAndSettle();
+    expect(find.text('Securico Partner'), findsOneWidget);
   });
 }
