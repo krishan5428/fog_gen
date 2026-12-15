@@ -1,6 +1,5 @@
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
 import '../dialog/confirmation_dialog.dart';
@@ -8,6 +7,7 @@ import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 void showLocalIpSettings(
   BuildContext context,
@@ -219,12 +219,12 @@ void showLocalIpSettings(
                             ProgressDialog.dismiss(context);
                             Navigator.pop(context);
                             if (response.contains('#0*E')) {
-                              SnackBarHelper.showSnackBar(
+                              ToastHelper.show(
                                 context,
                                 'Submitted successfully',
                               );
                             } else {
-                              SnackBarHelper.showSnackBar(context, 'Error');
+                              ToastHelper.show(context, 'Error');
                             }
                           }
                         },

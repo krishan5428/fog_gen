@@ -10,11 +10,11 @@ import 'package:intl/intl.dart';
 
 import '../../utils/auth_helper.dart';
 import '../../utils/responsive.dart';
-import '../../utils/snackbar_helper.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class AddVendorPage extends StatelessWidget {
   const AddVendorPage({super.key});
@@ -89,12 +89,12 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
     final value = controller.text.trim();
 
     if (value.isEmpty) {
-      SnackBarHelper.showSnackBar(context, 'Please fill is $label');
+      ToastHelper.show(context, 'Please fill is $label');
       return;
     }
 
     if (label == 'Vendor Mobile Number' && value.length != 10) {
-      SnackBarHelper.showSnackBar(
+      ToastHelper.show(
         context,
         'Vendor Mobile Number must be exactly 10 digits',
       );
@@ -136,7 +136,7 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
     if (!mounted) return;
 
     if (userId == null) {
-      SnackBarHelper.showSnackBar(context, 'User ID not found');
+      ToastHelper.show(context, 'User ID not found');
       return;
     }
     await ref.read(vendorProvider.notifier).addVendor(
@@ -190,10 +190,10 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
       if (!context.mounted) return;
 
       if (next.event == VendorEvent.addSuccess) {
-        SnackBarHelper.showSnackBar(context, next.message);
+        ToastHelper.show(context, next.message);
         _leave(context, added: true);
       } else if (next.event == VendorEvent.addFailure) {
-        SnackBarHelper.showSnackBar(context, 'Error while adding Vendor');
+        ToastHelper.show(context, 'Error while adding Vendor');
       }
     });
 

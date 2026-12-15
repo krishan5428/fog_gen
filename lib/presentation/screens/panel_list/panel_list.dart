@@ -14,7 +14,6 @@ import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/notifications/alert_inbox.dart';
 import '../../../core/notifications/push_tap.dart';
 import '../../../utils/auth_helper.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../dialog/panel_type.dart';
 import '../../dialog/progress.dart';
 import '../../widgets/app_bar.dart';
@@ -23,6 +22,7 @@ import '../../widgets/panel_item.dart';
 import '../add_vendor.dart';
 import '../logs/logs_screen.dart';
 import '../notifications/notifications_screen.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class PanelListPage extends StatelessWidget {
   const PanelListPage({super.key});
@@ -197,7 +197,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
           _openTappedPush();
         } else if (next.event == PanelEvent.loadFailure) {
           _completeRefresh();
-          SnackBarHelper.showSnackBar(
+          ToastHelper.show(
             context,
             'Something went wrong! Please try again.',
           );

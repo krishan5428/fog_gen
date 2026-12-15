@@ -9,7 +9,6 @@ import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/signup.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
 import '../../constants/urls.dart';
 import '../../utils/get_device_type.dart';
@@ -18,6 +17,7 @@ import '../dialog/progress.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -68,7 +68,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             );
       }
     } else {
-      SnackBarHelper.showSnackBar(context, 'Please enter credentials');
+      ToastHelper.show(context, 'Please enter credentials');
     }
   }
 
@@ -120,7 +120,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // Show the server's reason ("User not registered", "Invalid
         // mobile or password", …) instead of a generic error.
         final reason = next.message.trim();
-        SnackBarHelper.showSnackBar(
+        ToastHelper.show(
           context,
           reason.isNotEmpty ? reason : 'Something went wrong!',
         );

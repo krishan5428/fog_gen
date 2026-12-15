@@ -10,7 +10,7 @@ import 'package:fog_gen_new/presentation/bottom_sheet_dialog/panel_id.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/update_destination_ip_data.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class MoreSettingsNotifier extends Notifier<PanelData> {
   MoreSettingsNotifier(this.panelData);
@@ -62,7 +62,7 @@ class MoreSettingsNotifier extends Notifier<PanelData> {
       // Check mounted in catch block too
       if (!context.mounted) return;
       ProgressDialog.dismiss(context);
-      SnackBarHelper.showSnackBar(context, 'Failed to send packet: $e');
+      ToastHelper.show(context, 'Failed to send packet: $e');
     }
   }
 
@@ -82,12 +82,12 @@ class MoreSettingsNotifier extends Notifier<PanelData> {
       if (response.contains('002')) {
         showLocalIpSettings(context, response, _socketRepository);
       } else {
-        SnackBarHelper.showSnackBar(context, 'Unexpected response: $response');
+        ToastHelper.show(context, 'Unexpected response: $response');
       }
     } catch (e) {
       if (!context.mounted) return;
       ProgressDialog.dismiss(context);
-      SnackBarHelper.showSnackBar(context, 'Failed to send packet: $e');
+      ToastHelper.show(context, 'Failed to send packet: $e');
     }
   }
 
@@ -121,13 +121,13 @@ class MoreSettingsNotifier extends Notifier<PanelData> {
         );
       } else {
         Navigator.pop(context);
-        SnackBarHelper.showSnackBar(context, 'Unexpected response: $response');
+        ToastHelper.show(context, 'Unexpected response: $response');
       }
     } catch (e) {
       if (!context.mounted) return;
       ProgressDialog.dismiss(context);
       Navigator.pop(context);
-      SnackBarHelper.showSnackBar(context, 'Failed to send packet: $e');
+      ToastHelper.show(context, 'Failed to send packet: $e');
     }
   }
 

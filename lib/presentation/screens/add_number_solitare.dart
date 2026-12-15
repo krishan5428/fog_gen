@@ -6,13 +6,13 @@ import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:fog_gen_new/utils/common_classes.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/data/pojo/panel_data.dart';
 import '../bottom_sheet_dialog/add_number.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class AddNumberSolitarePage extends ConsumerStatefulWidget {
   final PanelData panelData;
@@ -199,12 +199,12 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
           value: "0000000000",
           flow: PanelActionFlow.addNumber,
         );
-        SnackBarHelper.showSnackBar(context, 'Number deleted successfully!');
+        ToastHelper.show(context, 'Number deleted successfully!');
       } else {
-        SnackBarHelper.showSnackBar(context, 'Cancelled');
+        ToastHelper.show(context, 'Cancelled');
       }
     } else {
-      SnackBarHelper.showSnackBar(context, 'Failed to delete number.');
+      ToastHelper.show(context, 'Failed to delete number.');
     }
   }
 
@@ -222,7 +222,7 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
         });
       } else if (next.event == PanelEvent.updateFailure) {
         AppLogger.w('delete number failure');
-        SnackBarHelper.showSnackBar(context, next.eventMessage);
+        ToastHelper.show(context, next.eventMessage);
       }
     });
 

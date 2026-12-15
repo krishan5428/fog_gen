@@ -4,8 +4,8 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/core/update/app_update_checker.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:fog_gen_new/utils/app_info.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 /// Blocking screen shown when the server's `min_version` is higher than the
 /// installed app version (UI-3.4). Cannot be dismissed with the back button.
@@ -54,7 +54,7 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
     final uri = Uri.tryParse(_storeUrl());
     if (uri == null) {
       if (mounted) {
-        SnackBarHelper.showSnackBar(context, 'Store link is unavailable.');
+        ToastHelper.show(context, 'Store link is unavailable.');
       }
       return;
     }
@@ -64,14 +64,14 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
           ? await launcher(uri)
           : await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && mounted) {
-        SnackBarHelper.showSnackBar(
+        ToastHelper.show(
           context,
           'Could not open app store. Please update FogSHIELD manually.',
         );
       }
     } catch (_) {
       if (mounted) {
-        SnackBarHelper.showSnackBar(
+        ToastHelper.show(
           context,
           'Could not open app store. Please update FogSHIELD manually.',
         );
@@ -87,7 +87,7 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
           ? await widget.recheckOverride!()
           : await AppUpdateChecker.instance.check();
       if (mounted && stillRequired) {
-        SnackBarHelper.showSnackBar(
+        ToastHelper.show(
           context,
           'Update is still required before continuing.',
         );

@@ -1,6 +1,6 @@
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class VendorUpdateBottomSheetDialog extends StatefulWidget {
   final int userId;
@@ -53,16 +53,14 @@ class _VendorUpdateBottomSheetDialogState
 
       if (mounted) {
         Navigator.pop(context, true);
-        SnackBarHelper.showSnackBar(
+        ToastHelper.show(
           context,
           '${widget.formKey.toUpperCase()} updated successfully',
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to update ${widget.formKey}")),
-        );
+        ToastHelper.error(context, "Failed to update ${widget.formKey}");
       }
     } finally {
       if (mounted) setState(() => _loading = false);

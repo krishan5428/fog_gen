@@ -30,7 +30,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
                     onPressed: () {
                       // Clipboard.setData(ClipboardData(text: url));
                       Navigator.pop(dialogContext);
-                      // SnackBarHelper.showSnackBar(
+                      // ToastHelper.show(
                       //   pContext,
                       //   'Link copied to clipboard',
                       // );

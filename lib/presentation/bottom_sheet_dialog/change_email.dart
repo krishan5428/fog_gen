@@ -8,9 +8,9 @@ import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../utils/responsive.dart';
-import '../../utils/snackbar_helper.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class ChangeEmailAddressBottomSheet extends ConsumerStatefulWidget {
   final String userId;
@@ -63,11 +63,11 @@ class _ChangeEmailAddressBottomSheetState
 
           if (!context.mounted) return;
           if (confirmed == true) {
-            SnackBarHelper.showSnackBar(context, 'Updated Successfully');
+            ToastHelper.show(context, 'Updated Successfully');
             closeSheetAndLogInAgain(context);
           }
         } else if (next.event == AuthEvent.updateFailure) {
-          SnackBarHelper.showSnackBar(context, 'Error while updating email');
+          ToastHelper.show(context, 'Error while updating email');
         }
       }
     });

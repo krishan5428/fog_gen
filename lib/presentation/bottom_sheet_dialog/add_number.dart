@@ -9,11 +9,11 @@ import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/data/pojo/panel_data.dart';
 import '../dialog/progress_with_message.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class AddNumberBottomSheet extends ConsumerStatefulWidget {
   final PanelData panel;
@@ -62,7 +62,7 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
           Navigator.pop(context, next.updatedPanel);
         } else if (next.event == PanelEvent.updateFailure) {
           AppLogger.w('add number failure');
-          SnackBarHelper.showSnackBar(context, next.eventMessage);
+          ToastHelper.show(context, next.eventMessage);
         }
       }
     });
@@ -215,9 +215,9 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
           flow: PanelActionFlow.addNumber,
         ),
       );
-      SnackBarHelper.showSnackBar(context, 'Number added successfully!');
+      ToastHelper.show(context, 'Number added successfully!');
     } else {
-      SnackBarHelper.showSnackBar(context, 'Cancelled');
+      ToastHelper.show(context, 'Cancelled');
       Navigator.pop(context, false);
     }
   }

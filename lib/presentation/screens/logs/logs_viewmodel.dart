@@ -17,6 +17,7 @@ import 'package:printing/printing.dart';
 
 import 'auto_open_dialog.dart';
 import 'log_entry.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 enum LogsState { loading, success, empty, error }
 
@@ -245,9 +246,7 @@ class LogsNotifier extends Notifier<LogsViewState> {
   }
 
   void _showToast(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
-    );
+    ToastHelper.show(context, message);
   }
 }
 

@@ -6,7 +6,6 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/data/pojo/panel_data.dart';
@@ -15,6 +14,7 @@ import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../dialog/progress_with_message.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
   BuildContext context,
@@ -73,7 +73,7 @@ class _ChangeAdminMobileSheetState
             next.updatedPanel != null) {
           Navigator.pop(context, next.updatedPanel);
         } else if (next.event == PanelEvent.updateFailure) {
-          SnackBarHelper.showSnackBar(context, next.eventMessage);
+          ToastHelper.show(context, next.eventMessage);
         }
       }
     });
@@ -251,7 +251,7 @@ class _ChangeAdminMobileSheetState
           ),
         );
       } else {
-        SnackBarHelper.showSnackBar(context, 'Cancelled');
+        ToastHelper.show(context, 'Cancelled');
       }
     }
   }

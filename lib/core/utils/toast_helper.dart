@@ -6,11 +6,9 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 
 /// Single place for showing user feedback toasts across the app.
 ///
-/// Every screen should call this (or [SnackBarHelper], which now delegates
-/// here) instead of ScaffoldMessenger/SnackBar or a local toastification
-/// helper, so styling, alignment, and stacking behavior stay consistent
-/// app-wide. The max-3-stacked-toasts limit is enforced globally via the
-/// `ToastificationConfigProvider` wrapping the app in fire_nex_app.dart.
+/// Every screen calls this instead of a SnackBar or a local toastification
+/// call, so the look matches Securico X everywhere. Without a type, the type
+/// (success / error / info) is read from the message wording.
 class ToastHelper {
   ToastHelper._();
 
@@ -26,31 +24,38 @@ class ToastHelper {
         ? _forType(type, title)
         : _infer(message, title);
 
+    // Same look as Securico X: one toast at a time (a new one replaces the
+    // old), filled colour, bottom centre, 3 s, no progress bar.
+    toastification.dismissAll(delayForAnimation: false);
     toastification.show(
       context: context,
       type: resolved.type,
       style: ToastificationStyle.fillColored,
       alignment: Alignment.bottomCenter,
       title: Text(
-        resolved.title,
+        title ?? message,
         style: TextStyle(
           fontFamily: 'Montserrat',
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           fontSize: 14.sp,
           color: Colors.white,
         ),
       ),
-      description: Text(
-        message,
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w500,
-          fontSize: 12.sp,
-          color: Colors.white,
-        ),
-      ),
+      description: title == null
+          ? null
+          : Text(
+              message,
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontWeight: FontWeight.w500,
+                fontSize: 12.sp,
+                color: Colors.white,
+              ),
+            ),
       autoCloseDuration: const Duration(seconds: 3),
       showProgressBar: false,
+      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      borderRadius: BorderRadius.circular(12),
       primaryColor: resolved.color,
       foregroundColor: Colors.white,
       icon: Icon(resolved.icon, color: Colors.white),
@@ -104,7 +109,7 @@ class ToastHelper {
 
   /// Mirrors the message-sniffing convention already established in
   /// mqtt_control_screen.dart's `_showFeedback`, generalized so callers that
-  /// never carried a severity (e.g. every old `SnackBarHelper.showSnackBar`
+  /// never carried a severity (e.g. every old snackbar
   /// call site) still get a sensible type without touching each one.
   static _Resolved _infer(String message, String? title) {
     final m = message.toLowerCase();

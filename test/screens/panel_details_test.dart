@@ -156,7 +156,10 @@ void main() {
     await tester.ensureVisible(find.text('UPDATE DEVICE'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('UPDATE DEVICE'));
-    await tester.pump(const Duration(milliseconds: 300));
+    // The toast is added after a frame, then slides in.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
     expect(repo.updates, isEmpty);
     expect(find.text('Site Name cannot be empty'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4)); // let the message close

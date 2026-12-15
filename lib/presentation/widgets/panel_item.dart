@@ -15,7 +15,6 @@ import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/dialog/progress_with_message.dart';
 import 'package:fog_gen_new/presentation/screens/main/main_screen.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
 import '../../core/data/pojo/panel_data.dart';
 import '../../core/utils/application_class.dart';
@@ -25,6 +24,7 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
 import 'package:fog_gen_new/core/utils/time_ago.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class PanelCard extends StatelessWidget {
   final PanelData panelData;
@@ -473,7 +473,7 @@ class PanelCard extends StatelessWidget {
 
     if (!context.mounted) return;
     if (confirm != true) {
-      SnackBarHelper.showSnackBar(context, 'Cancelled!');
+      ToastHelper.show(context, 'Cancelled!');
       return;
     }
 
@@ -505,7 +505,7 @@ class PanelCard extends StatelessWidget {
         if (!context.mounted) return;
 
         if (response == "S*007#0*E") {
-          SnackBarHelper.showSnackBar(context, 'Successful');
+          ToastHelper.show(context, 'Successful');
         } else {
           await _handleFailedIPCommand(context, outputNumber);
         }
@@ -540,7 +540,7 @@ class PanelCard extends StatelessWidget {
             );
           }
         } else {
-          SnackBarHelper.showSnackBar(context, 'Unexpected error: $e');
+          ToastHelper.show(context, 'Unexpected error: $e');
         }
       }
     } else {
@@ -588,9 +588,9 @@ class PanelCard extends StatelessWidget {
 
     if (!context.mounted) return;
     if (isSend == true) {
-      SnackBarHelper.showSnackBar(context, 'Done');
+      ToastHelper.show(context, 'Done');
     } else {
-      SnackBarHelper.showSnackBar(context, 'Cancelled!');
+      ToastHelper.show(context, 'Cancelled!');
     }
   }
 
@@ -611,9 +611,9 @@ class PanelCard extends StatelessWidget {
 
     if (!context.mounted) return;
     if (isSend == true) {
-      SnackBarHelper.showSnackBar(context, 'Send!');
+      ToastHelper.show(context, 'Send!');
     } else {
-      SnackBarHelper.showSnackBar(context, 'Cancelled');
+      ToastHelper.show(context, 'Cancelled');
     }
   }
 
@@ -634,9 +634,9 @@ class PanelCard extends StatelessWidget {
 
     if (!context.mounted) return;
     if (isSend == true) {
-      SnackBarHelper.showSnackBar(context, 'Send!');
+      ToastHelper.show(context, 'Send!');
     } else {
-      SnackBarHelper.showSnackBar(context, 'Cancelled');
+      ToastHelper.show(context, 'Cancelled');
     }
   }
 
@@ -657,9 +657,9 @@ class PanelCard extends StatelessWidget {
 
     if (!context.mounted) return;
     if (isSend == true) {
-      SnackBarHelper.showSnackBar(context, 'Send!');
+      ToastHelper.show(context, 'Send!');
     } else {
-      SnackBarHelper.showSnackBar(context, 'Cancelled');
+      ToastHelper.show(context, 'Cancelled');
     }
   }
 
@@ -676,9 +676,9 @@ class PanelCard extends StatelessWidget {
 
     if (!context.mounted) return;
     if (isSend == true) {
-      SnackBarHelper.showSnackBar(context, 'Send!');
+      ToastHelper.show(context, 'Send!');
     } else {
-      SnackBarHelper.showSnackBar(context, 'Cancelled');
+      ToastHelper.show(context, 'Cancelled');
     }
   }
 
@@ -695,9 +695,9 @@ class PanelCard extends StatelessWidget {
 
     if (!context.mounted) return;
     if (isSend == true) {
-      SnackBarHelper.showSnackBar(context, 'Send!');
+      ToastHelper.show(context, 'Send!');
     } else {
-      SnackBarHelper.showSnackBar(context, 'Cancelled');
+      ToastHelper.show(context, 'Cancelled');
     }
   }
 }

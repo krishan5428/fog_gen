@@ -9,7 +9,6 @@ import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:fog_gen_new/utils/get_device_type.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../constants/urls.dart';
@@ -17,6 +16,7 @@ import '../dialog/progress.dart';
 import '../dialog/url_dialog.dart';
 import 'login.dart';
 import 'package:fog_gen_new/presentation/dialog/otp_code.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -52,23 +52,23 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final confirmPassword = _rePasswordController.text.trim();
 
     if (name.isEmpty || mobile.isEmpty || email.isEmpty || password.isEmpty) {
-      SnackBarHelper.showSnackBar(context, 'Please fill in all fields.');
+      ToastHelper.show(context, 'Please fill in all fields.');
       return;
     }
 
     final digits = mobile.replaceAll(RegExp(r'\D+'), '');
     if (digits.length < 10 || digits.length > 15) {
-      SnackBarHelper.showSnackBar(context, 'Enter a valid mobile number.');
+      ToastHelper.show(context, 'Enter a valid mobile number.');
       return;
     }
 
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      SnackBarHelper.showSnackBar(context, 'Enter a valid email address.');
+      ToastHelper.show(context, 'Enter a valid email address.');
       return;
     }
 
     if (password.length < 6) {
-      SnackBarHelper.showSnackBar(
+      ToastHelper.show(
         context,
         'Password must be at least 6 characters.',
       );
@@ -76,7 +76,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     }
 
     if (password != confirmPassword) {
-      SnackBarHelper.showSnackBar(context, 'Passwords do not match.');
+      ToastHelper.show(context, 'Passwords do not match.');
       return;
     }
 
@@ -148,13 +148,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
     if (state.user != null && state.token.isNotEmpty) {
       if (!mounted) return;
-      SnackBarHelper.showSnackBar(context, state.message);
+      ToastHelper.show(context, state.message);
       context.go(state.vendorAdded ? AppRoutes.home : AppRoutes.addVendor);
       return;
     }
 
     if (!mounted) return;
-    SnackBarHelper.showSnackBar(context, state.message);
+    ToastHelper.show(context, state.message);
     final nav = Navigator.of(context);
     if (nav.canPop()) {
       nav.pop();
@@ -189,14 +189,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       if (!context.mounted) return;
 
       if (next.event == AuthEvent.signupOtpSent) {
-        SnackBarHelper.showSnackBar(context, next.message);
+        ToastHelper.show(context, next.message);
         _showOtpDialog();
       } else if (next.event == AuthEvent.signupOtpFailure) {
-        SnackBarHelper.showSnackBar(context, next.message);
+        ToastHelper.show(context, next.message);
       } else if (next.event == AuthEvent.signupSuccess) {
         await _handleSignupSuccess(next);
       } else if (next.event == AuthEvent.signupFailure) {
-        SnackBarHelper.showSnackBar(context, next.message);
+        ToastHelper.show(context, next.message);
       }
     });
 

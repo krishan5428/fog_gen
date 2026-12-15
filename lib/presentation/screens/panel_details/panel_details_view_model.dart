@@ -9,10 +9,10 @@ import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/utils/application_class.dart';
 import '../../../core/utils/packets.dart';
 import '../../../utils/auth_helper.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../dialog/confirmation_dialog.dart';
 import '../../dialog/progress.dart';
 import '../../dialog/progress_with_message.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 @immutable
 class PanelDetailsState {
@@ -115,7 +115,7 @@ class PanelDetailsNotifier extends Notifier<PanelDetailsState> {
 
         if (response == "S*012#0*E") {
           if (context.mounted) {
-            SnackBarHelper.showSnackBar(context, 'Panel removed through IP');
+            ToastHelper.show(context, 'Panel removed through IP');
           }
           ipSuccess = true;
         } else {
@@ -158,7 +158,7 @@ class PanelDetailsNotifier extends Notifier<PanelDetailsState> {
           }
         } else {
           if (context.mounted) {
-            SnackBarHelper.showSnackBar(context, 'Unexpected error: $e');
+            ToastHelper.show(context, 'Unexpected error: $e');
           }
         }
       }
@@ -202,7 +202,7 @@ class PanelDetailsNotifier extends Notifier<PanelDetailsState> {
 
     if (messages == null) {
       if (context.mounted) {
-        SnackBarHelper.showSnackBar(
+        ToastHelper.show(
           context,
           "SMS Configuration not found for panel type: ${panel.panelName}",
         );

@@ -117,6 +117,9 @@ Future<void> _loadFonts() async {
 }
 
 Future<void> setUpHarness() async {
+  // toastification keeps one manager per alignment for the whole run; drop
+  // the ones tied to the previous test's (now gone) overlay.
+  toastification.managers.clear();
   SharedPreferences.setMockInitialValues({
     'is_logged_in': true,
     'login_backend': 'fogshield',

@@ -1,6 +1,5 @@
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
 import '../dialog/confirmation_dialog.dart';
@@ -8,6 +7,7 @@ import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 void showPanelIdDialog(
   BuildContext context,
@@ -163,17 +163,17 @@ void showPanelIdDialog(
                             ProgressDialog.dismiss(context);
                             if (response == 'S*001#0*E') {
                               Navigator.pop(context);
-                              SnackBarHelper.showSnackBar(
+                              ToastHelper.show(
                                 context,
                                 'Submitted successfully',
                               );
                             } else {
                               Navigator.pop(context);
-                              SnackBarHelper.showSnackBar(context, 'Error');
+                              ToastHelper.show(context, 'Error');
                             }
                           } else {
                             Navigator.pop(context);
-                            SnackBarHelper.showSnackBar(
+                            ToastHelper.show(
                               context,
                               'Operation Cancelled',
                             );

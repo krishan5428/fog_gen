@@ -5,8 +5,8 @@ import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-import '../../utils/snackbar_helper.dart';
 import 'otp_code.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 void forgotPasswordDialog(BuildContext context) {
   showDialog<void>(
@@ -92,14 +92,14 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
 
       if (next.event == AuthEvent.forgotOtpFailure ||
           next.event == AuthEvent.passwordResetFailure) {
-        SnackBarHelper.showSnackBar(context, next.message);
+        ToastHelper.show(context, next.message);
         // Expired / too many tries: the typed code is dead, clear it.
         if (next.event == AuthEvent.passwordResetFailure &&
             otpNeedsNewCode(next.message)) {
           _otpController.clear();
         }
       } else if (next.event == AuthEvent.forgotOtpSent) {
-        SnackBarHelper.showSnackBar(context, next.message);
+        ToastHelper.show(context, next.message);
         // A new code was sent: the old one no longer works.
         if (_otpSent) _otpController.clear();
         setState(() {
@@ -107,7 +107,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
           _maskedEmail = next.maskedEmail;
         });
       } else if (next.event == AuthEvent.passwordResetSuccess) {
-        SnackBarHelper.showSnackBar(context, next.message);
+        ToastHelper.show(context, next.message);
         Navigator.of(context).pop();
       }
     });

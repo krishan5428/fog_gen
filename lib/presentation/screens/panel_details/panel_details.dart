@@ -6,13 +6,13 @@ import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../../core/data/pojo/panel_data.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../bottom_sheet_dialog/change_address.dart';
 import '../../bottom_sheet_dialog/change_admin_mobile_number.dart';
 import '../../dialog/ok_dialog.dart';
 import '../../widgets/app_bar.dart';
 import '../more_settings/more_settings.dart';
 import 'panel_details_view_model.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 /// IP panel (MG4I, older FogShield) details, laid out like the G4 details
 /// page (mqtt_panel_details.dart). Site name, SIM and IP fields are edited
@@ -116,7 +116,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
       }
     }
     if (error != null) {
-      SnackBarHelper.showSnackBar(context, error);
+      ToastHelper.show(context, error);
       return false;
     }
     return true;
@@ -190,7 +190,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
         // Back to Home, which reloads the list itself.
         if (mounted) Navigator.of(context).pop(true);
       } else if (next.event == PanelEvent.deleteFailure) {
-        SnackBarHelper.showSnackBar(
+        ToastHelper.show(
           context,
           'Delete Device failed: ${next.eventMessage}',
         );
@@ -199,9 +199,9 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
           next.updatedPanel!.pnlId == panel.pnlId) {
         detailsNotifier.updatePanelData(next.updatedPanel!);
         _fill(next.updatedPanel!);
-        SnackBarHelper.showSnackBar(context, 'Device updated successfully');
+        ToastHelper.show(context, 'Device updated successfully');
       } else if (next.event == PanelEvent.updateFailure) {
-        SnackBarHelper.showSnackBar(
+        ToastHelper.show(
           context,
           'Failed to update device: ${next.eventMessage}',
         );

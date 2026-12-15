@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
-import 'package:fog_gen_new/utils/snackbar_helper.dart';
 
 import '../../core/data/pojo/panel_data.dart';
 import '../../core/responses/socket_repository.dart';
@@ -16,6 +15,7 @@ import '../dialog/ok_dialog.dart';
 import '../dialog/progress.dart';
 import '../dialog/progress_with_message.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 Future<PanelData?> showChangeAddressBottomSheet(
   BuildContext context,
@@ -69,7 +69,7 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
             next.updatedPanel != null) {
           Navigator.pop(context, next.updatedPanel);
         } else if (next.event == PanelEvent.updateFailure) {
-          SnackBarHelper.showSnackBar(context, next.eventMessage);
+          ToastHelper.show(context, next.eventMessage);
         }
       }
     });
@@ -170,7 +170,7 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
     if (!mounted) return;
 
     if (confirm != true) {
-      SnackBarHelper.showSnackBar(context, 'Cancelled');
+      ToastHelper.show(context, 'Cancelled');
       return;
     }
 
@@ -243,7 +243,7 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
     final simNumber = panelData.panelSimNumber.trim();
 
     if (message.isEmpty || simNumber.isEmpty) {
-      SnackBarHelper.showSnackBar(
+      ToastHelper.show(
         context,
         'Invalid address message or SIM number.',
       );

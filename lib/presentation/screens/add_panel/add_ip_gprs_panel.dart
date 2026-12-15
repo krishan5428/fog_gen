@@ -11,9 +11,9 @@ import 'package:fog_gen_new/presentation/dialog/progress_with_message.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../../utils/responsive.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../widgets/app_bar.dart';
 import 'add_panel_view_model.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class AddPanelFormScreen extends ConsumerStatefulWidget {
   const AddPanelFormScreen({
@@ -51,11 +51,11 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
 
       if (next.event == PanelEvent.addSuccess) {
         ProgressDialog.dismiss(context);
-        SnackBarHelper.showSnackBar(context, 'Panel added successfully');
+        ToastHelper.show(context, 'Panel added successfully');
         Navigator.of(context).pop(true);
       } else if (next.event == PanelEvent.addFailure) {
         ProgressDialog.dismiss(context);
-        SnackBarHelper.showSnackBar(context, 'Error: while adding panel');
+        ToastHelper.show(context, 'Error: while adding panel');
       }
     });
 
@@ -117,7 +117,7 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
     );
 
     if (validationError != null) {
-      SnackBarHelper.showSnackBar(context, validationError);
+      ToastHelper.show(context, validationError);
       return;
     }
 
