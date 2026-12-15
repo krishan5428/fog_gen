@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../utils/responsive.dart';
 import '../../dialog/progress.dart';
+import '../../dialog/confirmation_dialog.dart';
 
 /// Account actions shared by the drawer and the Settings page (UI-3.1).
 
@@ -31,8 +32,22 @@ void closeSheetAndLogInAgain(BuildContext sheetContext) {
   }());
 }
 
+/// What the Log out buttons (drawer, Settings) call: asks first, so a
+/// stray tap doesn't end the session.
+Future<void> confirmLogOut(BuildContext context) async {
+  final ok = await showConfirmationDialog(
+    context: context,
+    title: 'Log out?',
+    message: 'You will need to log in again to see your panels and alerts.',
+    confirmText: 'Log out',
+    cancelText: 'Cancel',
+  );
+  if (ok != true || !context.mounted) return;
+  await logOut(context);
+}
+
 /// Logs out on the server (drops this phone's push token), clears the
-/// session and goes to Login.
+/// session and goes to Login. Callers with a button use [confirmLogOut].
 Future<void> logOut(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   ProgressDialog.show(context, message: 'Logging you out!');

@@ -171,7 +171,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             AppButton.secondary(
               key: const ValueKey('settings-logout'),
               label: 'Log out',
-              onPressed: () => logOut(context),
+              onPressed: () => confirmLogOut(context),
             ),
             const SizedBox(height: AppSpacing.sm),
             TextButton(

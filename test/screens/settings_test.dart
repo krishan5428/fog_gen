@@ -183,9 +183,28 @@ void main() {
     await pumpSettings(tester, repo: repo);
     await tester.tap(find.byKey(const ValueKey('settings-logout')));
     await tester.pumpAndSettle();
+    expect(find.text('Log out?'), findsOneWidget);
+    expect(repo.logouts, 0); // nothing happens before the user confirms
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Log out'));
+    await tester.pumpAndSettle();
     expect(repo.logouts, 1);
     expect(await SharedPreferenceHelper.getLoginState(), isFalse);
     expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('Log out → Cancel: still logged in, still on Settings', (
+    tester,
+  ) async {
+    final repo = _FakeUserRepo();
+    await pumpSettings(tester, repo: repo);
+    await tester.tap(find.byKey(const ValueKey('settings-logout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Log out?'), findsNothing);
+    expect(repo.logouts, 0);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
   });
 
   testWidgets('Delete account: Proceed → password → Delete; server error '

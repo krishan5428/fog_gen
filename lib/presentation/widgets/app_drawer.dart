@@ -191,7 +191,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
               child: Row(
                 children: [
                   TextButton(
-                    onPressed: () => logOut(context),
+                    onPressed: () => confirmLogOut(context),
                     style: TextButton.styleFrom(
                       foregroundColor: AppPalette.brand,
                       padding: const EdgeInsets.symmetric(

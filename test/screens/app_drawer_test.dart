@@ -99,6 +99,28 @@ void main() {
     expect(name.style!.color, Colors.white);
   });
 
+  testWidgets('Log out asks first; Cancel keeps the user in, drawer open', (
+    tester,
+  ) async {
+    await openDrawer(tester);
+    final logOut = find.descendant(
+      of: find.byType(Drawer),
+      matching: find.widgetWithText(TextButton, 'Log out'),
+    );
+    await tester.ensureVisible(logOut);
+    await tester.tap(logOut);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Log out?'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Log out'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Log out?'), findsNothing);
+    expect(find.byType(Drawer), findsOneWidget);
+  });
+
   testWidgets('Home closes the drawer', (tester) async {
     await openDrawer(tester);
     await tester.tap(find.text('Home'));
