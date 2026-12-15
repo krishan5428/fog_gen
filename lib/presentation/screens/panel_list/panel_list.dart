@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -58,6 +59,20 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
 
   /// The server says this user has no vendor yet (they skipped that step).
   bool _needsVendor = false;
+
+  /// The bottom "Add new device" card: hidden while scrolling down the list,
+  /// back as soon as the user scrolls up, so it doesn't eat screen space.
+  bool _showAddCard = true;
+
+  bool _onUserScroll(UserScrollNotification n) {
+    final show = switch (n.direction) {
+      ScrollDirection.reverse => false,
+      ScrollDirection.forward => true,
+      ScrollDirection.idle => _showAddCard,
+    };
+    if (show != _showAddCard) setState(() => _showAddCard = show);
+    return false;
+  }
 
   @override
   void initState() {
@@ -129,6 +144,11 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
       final r = await repo.getVendor(userId.toString());
       if (r.vendorData.isNotEmpty) {
         await SharedPreferenceHelper.saveVendorData(r.vendorData.last);
+        // Account already open (or opened later) shows the vendor's name,
+        // not "Not added yet".
+        if (mounted) {
+          unawaited(ref.read(vendorProvider.notifier).loadCached());
+        }
       }
       missing = r.vendorData.isEmpty;
     } catch (_) {
@@ -268,8 +288,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     final hasSr1 = panelsState.panels.any((p) => p.panelImei.trim().isEmpty);
     final showType = hasFourG && hasSr1;
     final canFilter = sites.length > 1 || showType;
-    final showSearch =
-        panelsState.panels.isNotEmpty || _searchQuery.isNotEmpty;
+    final showSearch = panelsState.panels.isNotEmpty || _searchQuery.isNotEmpty;
     final current = PanelFilterChoice(site: site, type: typeFilter);
     final activeFilters =
         (site != null ? 1 : 0) + (current.type != 'ALL' ? 1 : 0);
@@ -295,64 +314,69 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                   panelCount: panelsState.panels.length,
                   unreadCount: unreadCount,
                   initials: initials,
-                  onNotifications: () =>
-                      _openNotifications(panelsState.panels),
+                  onNotifications: () => _openNotifications(panelsState.panels),
                   onAccount: _openAccount,
                 ),
               ),
             ),
             Expanded(
-              child: RefreshIndicator(
-                onRefresh: _onRefresh,
-                color: t.ink,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    if (panelsState.isLoading &&
-                        panelsState.panels.isNotEmpty &&
-                        !_isSwipeRefreshing)
-                      SliverToBoxAdapter(
-                        child: LinearProgressIndicator(
-                          minHeight: 2,
-                          color: t.brand,
-                          backgroundColor: t.surfaceMuted,
-                        ),
-                      ),
-                    if (_needsVendor)
-                      SliverToBoxAdapter(
-                        child: _VendorBanner(onTap: _openAddVendor),
-                      ),
-                    if (showSearch || canFilter || current.isActive)
-                      SliverToBoxAdapter(
-                        child: _SearchAndFilterBar(
-                          controller: _searchController,
-                          query: _searchQuery,
-                          onChanged: (v) =>
-                              setState(() => _searchQuery = v.trim()),
-                          onClearSearch: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                          showFilter: canFilter || current.isActive,
-                          choice: current,
-                          activeFilters: activeFilters,
-                          onOpenFilter: () => _openFilter(
-                            context,
-                            sites: sites,
-                            showType: showType,
-                            current: current,
+              child: NotificationListener<UserScrollNotification>(
+                onNotification: _onUserScroll,
+                child: RefreshIndicator(
+                  onRefresh: _onRefresh,
+                  color: t.ink,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    // Scrolling the list closes the search keyboard.
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      if (panelsState.isLoading &&
+                          panelsState.panels.isNotEmpty &&
+                          !_isSwipeRefreshing)
+                        SliverToBoxAdapter(
+                          child: LinearProgressIndicator(
+                            minHeight: 2,
+                            color: t.brand,
+                            backgroundColor: t.surfaceMuted,
                           ),
-                          onClearFilter: () =>
-                              _applyFilter(const PanelFilterChoice()),
                         ),
+                      if (_needsVendor)
+                        SliverToBoxAdapter(
+                          child: _VendorBanner(onTap: _openAddVendor),
+                        ),
+                      if (showSearch || canFilter || current.isActive)
+                        SliverToBoxAdapter(
+                          child: _SearchAndFilterBar(
+                            controller: _searchController,
+                            query: _searchQuery,
+                            onChanged: (v) =>
+                                setState(() => _searchQuery = v.trim()),
+                            onClearSearch: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            showFilter: canFilter || current.isActive,
+                            choice: current,
+                            activeFilters: activeFilters,
+                            onOpenFilter: () => _openFilter(
+                              context,
+                              sites: sites,
+                              showType: showType,
+                              current: current,
+                            ),
+                            onClearFilter: () =>
+                                _applyFilter(const PanelFilterChoice()),
+                          ),
+                        ),
+                      ..._buildContentSlivers(
+                        context,
+                        t: t,
+                        panelsState: panelsState,
+                        current: current,
                       ),
-                    ..._buildContentSlivers(
-                      context,
-                      t: t,
-                      panelsState: panelsState,
-                      current: current,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -360,23 +384,30 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
         ),
         bottomNavigationBar: panelsState.panels.isEmpty
             ? null
-            : Container(
-                decoration: BoxDecoration(
-                  color: t.page,
-                  border: Border(top: BorderSide(color: t.border)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                  ),
-                  child: _AddDeviceCard(
-                    onTap: () => _showPanelTypeDialog(context),
-                  ),
-                ),
+            : AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: !_showAddCard
+                    ? const SizedBox(width: double.infinity)
+                    : Container(
+                        decoration: BoxDecoration(
+                          color: t.page,
+                          border: Border(top: BorderSide(color: t.border)),
+                        ),
+                        child: SafeArea(
+                          top: false,
+                          minimum: const EdgeInsets.fromLTRB(
+                            AppSpacing.lg,
+                            AppSpacing.sm,
+                            AppSpacing.lg,
+                            AppSpacing.md,
+                          ),
+                          child: _AddDeviceCard(
+                            onTap: () => _showPanelTypeDialog(context),
+                          ),
+                        ),
+                      ),
               ),
       ),
     );
@@ -746,8 +777,7 @@ class _SearchAndFilterBar extends StatelessWidget {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(AppRadius.md),
                             border: Border.all(
-                              color:
-                                  activeFilters > 0 ? t.ink : t.borderStrong,
+                              color: activeFilters > 0 ? t.ink : t.borderStrong,
                             ),
                           ),
                           child: Icon(

@@ -6,6 +6,7 @@ import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/core/data/pojo/vendor_data.dart';
 import 'package:fog_gen_new/core/repo/vendor_repo.dart';
 import 'package:fog_gen_new/core/responses/del_vendor_response.dart';
+import 'package:fog_gen_new/core/responses/get_vendor_response.dart';
 import 'package:fog_gen_new/presentation/screens/login.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/presentation/screens/vendor_profile.dart';
@@ -125,4 +126,47 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });
+
+  testWidgets('a vendor found by Home reaches the vendor state (Account '
+      'shows its name)', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await SharedPreferenceHelper.setLoginState(true, 3, 'android');
+    // Nothing saved on the phone; the server has a vendor.
+    await tester.pumpWidget(
+      harness(
+        const PanelListPage(),
+        panels: [testPanel()],
+        vendorRepo: _ServerHasVendorRepo(),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PanelListUI)),
+      listen: false,
+    );
+    expect(container.read(vendorProvider).vendor?.vendor_name, 'Acme');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 30));
+  });
+}
+
+class _ServerHasVendorRepo extends Fake implements VendorRepo {
+  @override
+  Future<GetVendorResponse> getVendor(String userId) async => GetVendorResponse(
+    status: true,
+    vendorData: [
+      VendorData(
+        user_id: '3',
+        vendor_name: 'Acme',
+        vendor_email: 'a@acme.in',
+        vendor_mobile: '9000000000',
+        vendor_address: 'Delhi',
+      ),
+    ],
+  );
 }

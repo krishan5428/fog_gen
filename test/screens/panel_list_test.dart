@@ -303,7 +303,8 @@ void main() {
   );
 
   testWidgets(
-    'header and Add new device card stay static while list scrolls',
+    'header stays put; Add new device hides while scrolling down and comes '
+    'back on scroll up',
     (tester) async {
       await openList(tester, panels: 6);
       final header = find.byKey(const ValueKey('home-header'));
@@ -313,11 +314,24 @@ void main() {
 
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
-      expect(header, findsOneWidget);
-      expect(add, findsOneWidget);
       expect(tester.getRect(header), beforeHeader);
+      expect(add, findsNothing);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 100));
+      await tester.pumpAndSettle();
+      expect(add, findsOneWidget);
       expect(tester.getRect(add), beforeAdd);
       await leave(tester);
     },
   );
+
+  testWidgets('scrolling the list closes the search keyboard', (tester) async {
+    await openList(tester, panels: 2);
+    final list = tester.widget<CustomScrollView>(find.byType(CustomScrollView));
+    expect(
+      list.keyboardDismissBehavior,
+      ScrollViewKeyboardDismissBehavior.onDrag,
+    );
+    await leave(tester);
+  });
 }
