@@ -152,24 +152,34 @@ void showPanelIdDialog(
                               context,
                               message: 'Updating Panel ID data...',
                             );
-                            final response = await socketRepository
-                                .sendPacketSR1(
-                                  Packets.getPacket(
-                                    isReadPacket: false,
-                                    args: ["001", rValue, lValue, panelId],
-                                  ),
-                                );
-                            if (!context.mounted) return;
-                            ProgressDialog.dismiss(context);
-                            if (response == 'S*001#0*E') {
+                            try {
+                              final response = await socketRepository
+                                  .sendPacketSR1(
+                                    Packets.getPacket(
+                                      isReadPacket: false,
+                                      args: ["001", rValue, lValue, panelId],
+                                    ),
+                                  );
+                              if (!context.mounted) return;
+                              await ProgressDialog.dismiss(context);
+                              if (!context.mounted) return;
                               Navigator.pop(context);
+                              if (response == 'S*001#0*E') {
+                                ToastHelper.show(
+                                  context,
+                                  'Submitted successfully',
+                                );
+                              } else {
+                                ToastHelper.show(context, 'Error');
+                              }
+                            } catch (_) {
+                              if (!context.mounted) return;
+                              await ProgressDialog.dismiss(context);
+                              if (!context.mounted) return;
                               ToastHelper.show(
                                 context,
-                                'Submitted successfully',
+                                'Unable to reach panel. Please try again.',
                               );
-                            } else {
-                              Navigator.pop(context);
-                              ToastHelper.show(context, 'Error');
                             }
                           } else {
                             Navigator.pop(context);

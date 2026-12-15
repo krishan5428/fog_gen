@@ -39,9 +39,7 @@ void main() {
             },
           ),
         ),
-        overrides: [
-          socketRepoProvider.overrideWithValue(repo),
-        ],
+        overrides: [socketRepoProvider.overrideWithValue(repo)],
       ),
     );
 

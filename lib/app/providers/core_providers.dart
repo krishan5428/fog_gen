@@ -37,7 +37,8 @@ final socketRepoProvider = Provider.autoDispose<SocketRepository>(
 /// [SocketRepository] on every `connect()` (since `stopAllActivity()` marks a
 /// repository instance permanently stopped).
 final socketRepoFactoryProvider = Provider<SocketRepository Function()>(
-  (ref) => () => SocketRepository(),
+  (ref) =>
+      () => SocketRepository(),
 );
 
 /// Scoped SR1 [SocketRepository] passed from [MainScreen] to its child

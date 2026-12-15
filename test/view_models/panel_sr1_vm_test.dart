@@ -64,10 +64,12 @@ void main() {
     ]);
     expect(state.adminStatus, 'ARMED');
     expect(state.userStatus, 'DISARMED');
-    expect(
-      state.inputStatuses.take(4),
-      ['NORMAL', 'NORMAL', 'NORMAL', 'NORMAL'],
-    );
+    expect(state.inputStatuses.take(4), [
+      'NORMAL',
+      'NORMAL',
+      'NORMAL',
+      'NORMAL',
+    ]);
     expect(state.outputSounderStatus, 'ON');
     expect(state.outputAuto1Status, 'OFF');
     expect(state.outputAuto2Status, 'OFF');
@@ -94,10 +96,12 @@ void main() {
       'user status (reply contains "009")', () async {
     final state = await load(FakeSr1(panel(users: '10', inputs: '000009')));
     expect(state.isMainsOk, isTrue, reason: '008 reply was not parsed');
-    expect(
-      state.inputStatuses.take(4),
-      ['NORMAL', 'NORMAL', 'NORMAL', 'NORMAL'],
-    );
+    expect(state.inputStatuses.take(4), [
+      'NORMAL',
+      'NORMAL',
+      'NORMAL',
+      'NORMAL',
+    ]);
     expect(
       state.adminStatus,
       'DISARMED',

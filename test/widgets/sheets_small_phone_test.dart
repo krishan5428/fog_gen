@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/add_number.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_address.dart';
 import 'package:fog_gen_new/presentation/bottom_sheet_dialog/change_admin_mobile_number.dart';
@@ -99,4 +100,39 @@ void main() {
       );
     });
   }
+
+  testWidgets(
+    'AddNumberBottomSheet cancel in <PanelData> route pops null without TypeError',
+    (tester) async {
+      PanelData? result = testPanel();
+      await tester.pumpWidget(
+        harness(
+          Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  result = await showModalBottomSheet<PanelData>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => AddNumberBottomSheet(
+                      panel: testPanel(),
+                      index: 1,
+                      existingNumbers: const [],
+                    ),
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(result, isNull);
+    },
+  );
 }

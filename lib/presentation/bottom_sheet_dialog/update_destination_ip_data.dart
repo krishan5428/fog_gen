@@ -219,31 +219,42 @@ void showDestinationIPUpdateData(
                                 context,
                                 message: 'Updating $title settings...',
                               );
-                              final result = await socketRepository
-                                  .sendPacketSR1(
-                                    Packets.getPacket(
-                                      isReadPacket: false,
-                                      args: [
-                                        "003",
-                                        type,
-                                        selectedNumber,
-                                        ip1Controller.text.trim(),
-                                        port1Controller.text.trim(),
-                                      ],
-                                    ),
+                              try {
+                                final result = await socketRepository
+                                    .sendPacketSR1(
+                                      Packets.getPacket(
+                                        isReadPacket: false,
+                                        args: [
+                                          "003",
+                                          type,
+                                          selectedNumber,
+                                          ip1Controller.text.trim(),
+                                          port1Controller.text.trim(),
+                                        ],
+                                      ),
+                                    );
+                                if (!context.mounted) return;
+                                await ProgressDialog.dismiss(context);
+                                if (!context.mounted) return;
+
+                                Navigator.pop(context);
+
+                                if (result.contains('#0*E')) {
+                                  ToastHelper.show(
+                                    context,
+                                    'Submitted successfully',
                                   );
-                              if (!context.mounted) return;
-                              ProgressDialog.dismiss(context);
-
-                              Navigator.pop(context);
-
-                              if (result.contains('#0*E')) {
+                                } else {
+                                  ToastHelper.show(context, 'Error');
+                                }
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                await ProgressDialog.dismiss(context);
+                                if (!context.mounted) return;
                                 ToastHelper.show(
                                   context,
-                                  'Submitted successfully',
+                                  'Unable to reach panel. Please try again.',
                                 );
-                              } else {
-                                ToastHelper.show(context, 'Error');
                               }
                             } else {
                               ToastHelper.show(

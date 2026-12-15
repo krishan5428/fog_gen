@@ -61,8 +61,18 @@ bool _isFogshieldRequest(RequestOptions options) {
 
 /// Whether an answer from [path] means the session is over (code 401 from
 /// any endpoint except those checking a typed password or explicit logout).
-bool sessionEnded(String path, Object? body) =>
-    body is Map && body['code'] == 401 && !_passwordPaths.contains(path);
+bool sessionEnded(String path, Object? body) {
+  if (body is! Map || body['code'] != 401 || _passwordPaths.contains(path)) {
+    return false;
+  }
+  if (path == WebUrlConstants.updateUser) {
+    final msg = (body['msg'] ?? body['message'] ?? '').toString().toLowerCase();
+    if (msg.contains('current password')) {
+      return false;
+    }
+  }
+  return true;
+}
 
 class _AuthInterceptor extends Interceptor {
   @override

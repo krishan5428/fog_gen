@@ -486,11 +486,23 @@ class AuthNotifier extends Notifier<AuthState> {
         key,
         currentPassword: currentPassword,
       );
+      if (response.status) {
+        final next = state.copyWith(
+          isLoading: false,
+          flow: AuthFlow.profile,
+          event: AuthEvent.updateSuccess,
+          message: response.msg,
+          eventSeq: state.eventSeq + 1,
+        );
+        _setState(next);
+        return next;
+      }
+
       final next = state.copyWith(
         isLoading: false,
         flow: AuthFlow.profile,
-        event: AuthEvent.updateSuccess,
-        message: response.msg,
+        event: AuthEvent.updateFailure,
+        message: response.msg.isNotEmpty ? response.msg : 'Update failed',
         eventSeq: state.eventSeq + 1,
       );
       _setState(next);

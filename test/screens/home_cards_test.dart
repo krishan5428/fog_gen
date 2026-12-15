@@ -187,6 +187,16 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('filter-btn')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('IP / GSM'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('filter-apply')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelCard), findsOneWidget);
+    expect(find.text('Showing: IP / GSM'), findsOneWidget);
+    expect(find.text('FogShield Pro'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('filter-btn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('filter-reset')));
     await tester.pumpAndSettle();
     expect(find.byType(PanelCard), findsNWidgets(2));

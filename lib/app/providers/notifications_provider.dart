@@ -85,7 +85,9 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
     return future;
   }
 
-  Future<NotificationsState> _performLoadInbox({bool reloadLocal = false}) async {
+  Future<NotificationsState> _performLoadInbox({
+    bool reloadLocal = false,
+  }) async {
     _setState(state.copyWith(isLoading: true, clearError: true));
     final res = await _repo.fetchNotifications();
     if (res.ok) {

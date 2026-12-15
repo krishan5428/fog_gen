@@ -23,6 +23,7 @@ enum PanelActionFlow {
   addMqtt,
   deletePanel,
   addNumber,
+  deleteNumber,
   changeAddress,
   changeAdminNumber,
   updateDetails,
@@ -100,7 +101,19 @@ class PanelsState {
         : trimmedSite;
     final type = typeFilter.trim().toUpperCase();
     return panels.where((panel) {
-      final typeOk = type == 'ALL' || panel.panelType.toUpperCase() == type;
+      final isFourG =
+          panel.panelImei.trim().isNotEmpty ||
+          panel.panelType.toUpperCase() == '4GCOM';
+      final bool typeOk;
+      if (type == 'ALL') {
+        typeOk = true;
+      } else if (type == '4GCOM') {
+        typeOk = isFourG;
+      } else if (type == 'SR1') {
+        typeOk = !isFourG;
+      } else {
+        typeOk = panel.panelType.toUpperCase() == type;
+      }
       final siteOk =
           effectiveSite == null || panel.siteName.trim() == effectiveSite;
       return typeOk && siteOk;
@@ -283,11 +296,7 @@ class PanelsNotifier extends Notifier<PanelsState> {
     if (!_isAlive) return;
     if (!hasCachedData) {
       _updateState(
-        (s) => s.copyWith(
-          isLoading: true,
-          loadFailed: false,
-          clearError: true,
-        ),
+        (s) => s.copyWith(isLoading: true, loadFailed: false, clearError: true),
       );
     }
 
@@ -409,8 +418,7 @@ class PanelsNotifier extends Notifier<PanelsState> {
     final isFourG =
         panelType == fourGComPanelType || fourGComPanels.contains(panelName);
     final resolvedFlow =
-        flow ??
-        (isFourG ? PanelActionFlow.addMqtt : PanelActionFlow.addIpGprs);
+        flow ?? (isFourG ? PanelActionFlow.addMqtt : PanelActionFlow.addIpGprs);
 
     if (isFourG) {
       await _addFourGPanel(
@@ -869,9 +877,7 @@ class PanelsNotifier extends Notifier<PanelsState> {
         await _removeFromPendingList(PENDING_ADDS_KEY, panelId);
       } else {
         await _removeFromCache(panelId);
-        await _addPendingAction(PENDING_DELETES_KEY, {
-          'id': panelId,
-        });
+        await _addPendingAction(PENDING_DELETES_KEY, {'id': panelId});
       }
       _setState(
         state.copyWith(
@@ -904,12 +910,7 @@ class PanelsNotifier extends Notifier<PanelsState> {
     );
 
     try {
-      final response = await _repo.updatePanelData(
-        userId,
-        panelId,
-        key,
-        value,
-      );
+      final response = await _repo.updatePanelData(userId, panelId, key, value);
       if (response.status && response.panelData != null) {
         _setState(
           state.copyWith(
@@ -922,7 +923,22 @@ class PanelsNotifier extends Notifier<PanelsState> {
           ),
         );
         unawaited(getPanels(userId: userId));
-      } else if (!response.status) {
+      } else if (response.status) {
+        final updated = await _updateLocalPanel(panelId, {key: value});
+        _setState(
+          state.copyWith(
+            isMutating: false,
+            actionFlow: flow,
+            event: PanelEvent.updateSuccess,
+            eventMessage: response.msg.isNotEmpty
+                ? response.msg
+                : 'Updated Successfully',
+            updatedPanel: updated,
+            eventSeq: state.eventSeq + 1,
+          ),
+        );
+        unawaited(getPanels(userId: userId));
+      } else {
         _setState(
           state.copyWith(
             isMutating: false,
@@ -1016,6 +1032,25 @@ class PanelsNotifier extends Notifier<PanelsState> {
             event: PanelEvent.updateSuccess,
             eventMessage: response.msg,
             updatedPanel: response.panelData!,
+            eventSeq: state.eventSeq + 1,
+          ),
+        );
+        unawaited(getPanels(userId: userId));
+      } else if (response.status) {
+        final changes = <String, dynamic>{};
+        for (var i = 0; i < keys.length; i++) {
+          changes[keys[i]] = values[i];
+        }
+        final updated = await _updateLocalPanel(panelId, changes);
+        _setState(
+          state.copyWith(
+            isMutating: false,
+            actionFlow: flow,
+            event: PanelEvent.updateSuccess,
+            eventMessage: response.msg.isNotEmpty
+                ? response.msg
+                : 'Updated Successfully',
+            updatedPanel: updated,
             eventSeq: state.eventSeq + 1,
           ),
         );
@@ -1174,12 +1209,7 @@ class PanelsNotifier extends Notifier<PanelsState> {
           if (u['endpoint'] == 'updateAdminCode') {
             await _repo.updateAdminCode(userId, u['id'], u['adminCode']);
           } else {
-            await _repo.updatePanelData(
-              userId,
-              u['id'],
-              u['key'],
-              u['value'],
-            );
+            await _repo.updatePanelData(userId, u['id'], u['key'], u['value']);
           }
         } catch (_) {
           remUpds.add(u);
@@ -1199,9 +1229,7 @@ class PanelsNotifier extends Notifier<PanelsState> {
       return pending[idx];
     }
 
-    final str = await SharedPreferenceHelper.getString(
-      CACHED_PANELS_KEY,
-    );
+    final str = await SharedPreferenceHelper.getString(CACHED_PANELS_KEY);
     if (str != null) {
       final List<dynamic> list = json.decode(str);
       final panels = list.map((e) => PanelData.fromJson(e)).toList();
@@ -1221,9 +1249,7 @@ class PanelsNotifier extends Notifier<PanelsState> {
   }
 
   Future<void> _removeFromCache(int panelId) async {
-    final str = await SharedPreferenceHelper.getString(
-      CACHED_PANELS_KEY,
-    );
+    final str = await SharedPreferenceHelper.getString(CACHED_PANELS_KEY);
     if (str != null) {
       final List<dynamic> list = json.decode(str);
       list.removeWhere((i) => i['pnl_id'] == panelId);

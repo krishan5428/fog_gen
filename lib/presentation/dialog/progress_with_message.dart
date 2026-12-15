@@ -150,7 +150,7 @@ class ProgressDialogWithMessage {
                                   rootNavigator: true,
                                 ).pop(false);
                               },
-                              child: const Text("Cancels", style: AppText.body),
+                              child: const Text("Cancel", style: AppText.body),
                             ),
                             const SizedBox(width: 8),
                             ElevatedButton(

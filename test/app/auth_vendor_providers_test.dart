@@ -27,6 +27,7 @@ class FakeUserRepo extends Fake implements UserRepo {
   String? lastFcm;
   String? lastCurrentPassword;
   String? lastOtp;
+  UpdateUserResponse updateUser_ = UpdateUserResponse(msg: 'updated');
 
   Never _boom() => throw Exception('network down');
 
@@ -82,7 +83,7 @@ class FakeUserRepo extends Fake implements UserRepo {
   }) async {
     if (fail) _boom();
     lastCurrentPassword = currentPassword;
-    return UpdateUserResponse(msg: 'updated');
+    return updateUser_;
   }
 
   @override
@@ -153,20 +154,23 @@ void main() {
 
     AuthNotifier auth() => container.read(authProvider.notifier);
 
-    test('login success carries the user; empty FCM token sent as ""', () async {
-      repo.login_ = LoginResponse(
-        status: true,
-        token: 't',
-        msg: 'ok',
-        data: user(),
-      );
-      final s = await auth().login(mobile: '9', password: 'p');
-      expect(recorded.first.isLoading, isTrue);
-      expect(s.event, AuthEvent.loginSuccess);
-      expect(s.user?.usrId, 5);
-      expect(s.vendorAdded, isFalse);
-      expect(repo.lastFcm, '');
-    });
+    test(
+      'login success carries the user; empty FCM token sent as ""',
+      () async {
+        repo.login_ = LoginResponse(
+          status: true,
+          token: 't',
+          msg: 'ok',
+          data: user(),
+        );
+        final s = await auth().login(mobile: '9', password: 'p');
+        expect(recorded.first.isLoading, isTrue);
+        expect(s.event, AuthEvent.loginSuccess);
+        expect(s.user?.usrId, 5);
+        expect(s.vendorAdded, isFalse);
+        expect(repo.lastFcm, '');
+      },
+    );
 
     test('login passes vendor_added on to the screen', () async {
       repo.login_ = LoginResponse(
@@ -239,44 +243,50 @@ void main() {
       expect(s.message, 'Signup failed');
     });
 
-    test('forgot password empty mobile → error without calling server', () async {
-      repo.fail = true;
-      final s = await auth().forgotPassword(mobile: '');
-      expect(s.event, AuthEvent.forgotOtpFailure);
-      expect(s.message, 'Mobile cannot be empty');
-    });
+    test(
+      'forgot password empty mobile → error without calling server',
+      () async {
+        repo.fail = true;
+        final s = await auth().forgotPassword(mobile: '');
+        expect(s.event, AuthEvent.forgotOtpFailure);
+        expect(s.message, 'Mobile cannot be empty');
+      },
+    );
 
-    test('forgot password and reset password success, rejection & error', () async {
-      var s = await auth().forgotPassword(mobile: '1');
-      expect(s.event, AuthEvent.forgotOtpSent);
-      expect(s.message, 'm1');
-      expect(s.maskedEmail, 'a***@e.com');
+    test(
+      'forgot password and reset password success, rejection & error',
+      () async {
+        var s = await auth().forgotPassword(mobile: '1');
+        expect(s.event, AuthEvent.forgotOtpSent);
+        expect(s.message, 'm1');
+        expect(s.maskedEmail, 'a***@e.com');
 
-      s = await auth().resetPassword(
-        identifier: '1',
-        otp: '123456',
-        newPassword: 'newpass',
-      );
-      expect(s.event, AuthEvent.passwordResetSuccess);
-      expect(s.message, 'reset-123456');
+        s = await auth().resetPassword(
+          identifier: '1',
+          otp: '123456',
+          newPassword: 'newpass',
+        );
+        expect(s.event, AuthEvent.passwordResetSuccess);
+        expect(s.message, 'reset-123456');
 
-      s = await auth().resetPassword(
-        identifier: '1',
-        otp: '000000',
-        newPassword: 'newpass',
-      );
-      expect(s.event, AuthEvent.passwordResetFailure);
-      expect(s.message, 'reset-000000');
+        s = await auth().resetPassword(
+          identifier: '1',
+          otp: '000000',
+          newPassword: 'newpass',
+        );
+        expect(s.event, AuthEvent.passwordResetFailure);
+        expect(s.message, 'reset-000000');
 
-      s = await auth().forgotPassword(mobile: '2');
-      expect(s.event, AuthEvent.forgotOtpFailure);
-      expect(s.message, 'm2');
+        s = await auth().forgotPassword(mobile: '2');
+        expect(s.event, AuthEvent.forgotOtpFailure);
+        expect(s.message, 'm2');
 
-      repo.fail = true;
-      s = await auth().forgotPassword(mobile: '1');
-      expect(s.event, AuthEvent.forgotOtpFailure);
-      expect(s.message, 'Something went wrong. Please try again.');
-    });
+        repo.fail = true;
+        s = await auth().forgotPassword(mobile: '1');
+        expect(s.event, AuthEvent.forgotOtpFailure);
+        expect(s.message, 'Something went wrong. Please try again.');
+      },
+    );
 
     test('sendSignupEmailCode and signUp pass otp', () async {
       var s = await auth().sendSignupEmailCode(
@@ -286,10 +296,7 @@ void main() {
       expect(s.event, AuthEvent.signupOtpSent);
       expect(s.message, 'sent-a@b.com');
 
-      s = await auth().sendSignupEmailCode(
-        email: 'bad',
-        mobile: '9999999999',
-      );
+      s = await auth().sendSignupEmailCode(email: 'bad', mobile: '9999999999');
       expect(s.event, AuthEvent.signupOtpFailure);
 
       s = await auth().signUp(
@@ -320,6 +327,19 @@ void main() {
       s = await auth().deleteUser(mobile: '9', password: 'p');
       expect(s.event, AuthEvent.deleteSuccess);
       expect(s.message, 'deleted');
+
+      repo.updateUser_ = UpdateUserResponse(
+        status: false,
+        msg: 'Current password is incorrect',
+      );
+      s = await auth().updateUser(
+        userId: '5',
+        value: 'v',
+        key: 'password',
+        currentPassword: 'wrong',
+      );
+      expect(s.event, AuthEvent.updateFailure);
+      expect(s.message, 'Current password is incorrect');
 
       repo.fail = true;
       s = await auth().updateUser(userId: '5', value: 'v', key: 'k');

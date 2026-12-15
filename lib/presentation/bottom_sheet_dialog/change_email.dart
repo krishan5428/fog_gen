@@ -67,7 +67,11 @@ class _ChangeEmailAddressBottomSheetState
             closeSheetAndLogInAgain(context);
           }
         } else if (next.event == AuthEvent.updateFailure) {
-          ToastHelper.show(context, 'Error while updating email');
+          final msg = next.message.replaceFirst('Exception: ', '').trim();
+          ToastHelper.show(
+            context,
+            msg.isNotEmpty ? msg : 'Error while updating email',
+          );
         }
       }
     });

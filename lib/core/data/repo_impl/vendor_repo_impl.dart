@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:fog_gen_new/core/api/api_error_handler.dart';
 
 import '../../../utils/auth_helper.dart';
 import '../../api/api_client.dart';
@@ -10,6 +11,7 @@ import '../../responses/get_vendor_response.dart';
 
 class VendorRepoImpl implements VendorRepo {
   final Dio _dio = ApiClient.dio;
+
   @override
   Future<AddVendorResponse> addVendor(
     String userId,
@@ -19,17 +21,40 @@ class VendorRepoImpl implements VendorRepo {
     String vendorAddress,
     String createdAt,
   ) async {
-    final response = await _dio.post(
-      WebUrlConstants.addVendor,
-      data: FormData.fromMap({
-        'usr_id': userId,
-        'vendor_name': vendorName,
-        'vendor_email': vendorEmail,
-        'vendor_mob_no': vendorMobile,
-        'vendor_address': vendorAddress,
-      }),
-    );
-    return AddVendorResponse.fromJson(response.data);
+    try {
+      final response = await _dio.post(
+        WebUrlConstants.addVendor,
+        data: FormData.fromMap({
+          'usr_id': userId,
+          'vendor_name': vendorName,
+          'vendor_email': vendorEmail,
+          'vendor_mob_no': vendorMobile,
+          'vendor_address': vendorAddress,
+        }),
+      );
+      final data = response.data;
+      if (data is! Map) {
+        return AddVendorResponse(
+          status: false,
+          msg: 'Invalid server response format',
+          vendorId: 0,
+        );
+      }
+      return AddVendorResponse.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (e) {
+      logDioError('addVendor', e);
+      return AddVendorResponse(
+        status: false,
+        msg: extractErrorMessage(e, WebUrlConstants.networkError),
+        vendorId: 0,
+      );
+    } catch (_) {
+      return AddVendorResponse(
+        status: false,
+        msg: 'Unexpected error while saving vendor.',
+        vendorId: 0,
+      );
+    }
   }
 
   @override
@@ -39,11 +64,21 @@ class VendorRepoImpl implements VendorRepo {
         WebUrlConstants.getVendor,
         data: FormData.fromMap({'usr_id': userId}),
       );
-      return GetVendorResponse.fromJson(response.data);
-    } on DioException {
-      throw Exception("Failed to fetch vendor list. Please try again.");
-    } catch (e) {
-      throw Exception("Unexpected error while fetching vendors.");
+      final data = response.data;
+      if (data is! Map) {
+        throw Exception('Invalid server response format');
+      }
+      return GetVendorResponse.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (e) {
+      logDioError('getVendor', e);
+      throw Exception(
+        extractErrorMessage(
+          e,
+          'Failed to fetch vendor list. Please try again.',
+        ),
+      );
+    } catch (_) {
+      throw Exception('Unexpected error while fetching vendors.');
     }
   }
 
@@ -56,11 +91,28 @@ class VendorRepoImpl implements VendorRepo {
         WebUrlConstants.delVendor,
         data: FormData.fromMap({'usr_id': userId?.toString() ?? ''}),
       );
-      return DeleteVendorResponse.fromJson(response.data);
-    } on DioException {
-      throw Exception("Failed to fetch vendor list. Please try again.");
-    } catch (e) {
-      throw Exception("Unexpected error while fetching vendors.");
+      final data = response.data;
+      if (data is! Map) {
+        return DeleteVendorResponse(
+          status: false,
+          msg: 'Invalid server response format',
+        );
+      }
+      return DeleteVendorResponse.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (e) {
+      logDioError('deleteVendor', e);
+      return DeleteVendorResponse(
+        status: false,
+        msg: extractErrorMessage(
+          e,
+          'Failed to delete vendor. Please try again.',
+        ),
+      );
+    } catch (_) {
+      return DeleteVendorResponse(
+        status: false,
+        msg: 'Unexpected error while deleting vendor.',
+      );
     }
   }
 }

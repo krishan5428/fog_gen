@@ -14,6 +14,12 @@ import 'package:fog_gen_new/core/logging/app_logger.dart';
 class PanelRepositoryImpl implements PanelRepo {
   final Dio _dio = ApiClient.dio;
 
+  Map<String, dynamic> _requireJsonMap(dynamic data, String endpoint) {
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    throw FormatException('Unexpected $endpoint response format');
+  }
+
   @override
   Future<AddPanelResponse> addPanel({
     required String userId,
@@ -93,7 +99,9 @@ class PanelRepositoryImpl implements PanelRepo {
         data: formData,
       );
 
-      return AddPanelResponse.fromJson(response.data);
+      return AddPanelResponse.fromJson(
+        _requireJsonMap(response.data, 'addPanel'),
+      );
     } catch (e) {
       if (kDebugMode) {
         AppLogger.w('❌ Error in addPanel: $e');
@@ -115,7 +123,9 @@ class PanelRepositoryImpl implements PanelRepo {
         data: formData,
       );
 
-      return PanelResponse.fromJson(response.data);
+      return PanelResponse.fromJson(
+        _requireJsonMap(response.data, 'getPanels'),
+      );
     } catch (e) {
       if (kDebugMode) {
         AppLogger.w('❌ Error in getPanels: $e');
@@ -142,7 +152,9 @@ class PanelRepositoryImpl implements PanelRepo {
         data: formData,
       );
 
-      return DeletePanelResponse.fromJson(response.data);
+      return DeletePanelResponse.fromJson(
+        _requireJsonMap(response.data, 'deletePanel'),
+      );
     } catch (e) {
       if (kDebugMode) {
         AppLogger.w('❌ Error in deletePanel: $e');
@@ -171,17 +183,16 @@ class PanelRepositoryImpl implements PanelRepo {
       );
 
       // --- FIX: Handle API returning null data despite success ---
-      if (response.data != null && response.data is Map) {
-        final map = response.data as Map<String, dynamic>;
-        // If status is true but panelData is null/missing
-        if (map['status'] == true && map['panelData'] == null) {
-          // Throw specific error to be handled by Cubit as "Success"
-          throw const FormatException("SERVER_UPDATED_BUT_NO_DATA");
-        }
+      final map = _requireJsonMap(response.data, 'updatePanelData');
+      if (map['status'] == true &&
+          map['panelData'] == null &&
+          map['data'] == null) {
+        // Throw specific error to be handled by Notifier as "Success"
+        throw const FormatException("SERVER_UPDATED_BUT_NO_DATA");
       }
       // -----------------------------------------------------------
 
-      return UpdatePanelResponse.fromJson(response.data);
+      return UpdatePanelResponse.fromJson(map);
     } catch (e) {
       if (kDebugMode) {
         AppLogger.w('❌ Error in updatePanelData: $e');
@@ -212,15 +223,15 @@ class PanelRepositoryImpl implements PanelRepo {
       );
 
       // --- FIX: Handle API returning null data despite success ---
-      if (response.data != null && response.data is Map) {
-        final map = response.data as Map<String, dynamic>;
-        if (map['status'] == true && map['panelData'] == null) {
-          throw const FormatException("SERVER_UPDATED_BUT_NO_DATA");
-        }
+      final map = _requireJsonMap(response.data, 'updatePanelDataInList');
+      if (map['status'] == true &&
+          map['panelData'] == null &&
+          map['data'] == null) {
+        throw const FormatException("SERVER_UPDATED_BUT_NO_DATA");
       }
       // -----------------------------------------------------------
 
-      return UpdatePanelResponse.fromJson(response.data);
+      return UpdatePanelResponse.fromJson(map);
     } catch (e) {
       if (kDebugMode) {
         AppLogger.w('❌ Error in updatePanelDataInList: $e');

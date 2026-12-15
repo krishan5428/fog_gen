@@ -297,6 +297,10 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
 
     final userId = await SharedPreferenceHelper.getUserId();
     if (!mounted) return;
+    if (userId == null) {
+      _showToast('User session not found. Please log in again.');
+      return;
+    }
 
     ProgressDialog.show(context, message: 'Saving device details...');
 

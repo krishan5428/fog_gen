@@ -418,6 +418,17 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                       _showFeedback(ctx, "Please enter valid IP addresses.");
                       return;
                     }
+                    final portNum = int.tryParse(port);
+                    final port2Num = int.tryParse(port2);
+                    if (portNum == null ||
+                        portNum < 1 ||
+                        portNum > 65535 ||
+                        port2Num == null ||
+                        port2Num < 0 ||
+                        port2Num > 65535) {
+                      _showFeedback(ctx, "Please enter valid port numbers.");
+                      return;
+                    }
 
                     Navigator.pop(ctx); // Close sheet
 

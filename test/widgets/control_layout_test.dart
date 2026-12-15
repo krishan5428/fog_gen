@@ -193,9 +193,7 @@ void main() {
           harness(
             Scaffold(
               body: ProviderScope(
-                overrides: [
-                  currentSr1SocketProvider.overrideWithValue(repo),
-                ],
+                overrides: [currentSr1SocketProvider.overrideWithValue(repo)],
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: const [
@@ -235,9 +233,7 @@ void main() {
         harness(
           Scaffold(
             body: ProviderScope(
-              overrides: [
-                currentSr1SocketProvider.overrideWithValue(repo),
-              ],
+              overrides: [currentSr1SocketProvider.overrideWithValue(repo)],
               child: const InputControlsWidget(),
             ),
           ),

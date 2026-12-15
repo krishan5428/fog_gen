@@ -16,18 +16,12 @@ import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 @immutable
 class PanelDetailsState {
-  const PanelDetailsState({
-    required this.panelData,
-    this.deviceType,
-  });
+  const PanelDetailsState({required this.panelData, this.deviceType});
 
   final PanelData panelData;
   final String? deviceType;
 
-  PanelDetailsState copyWith({
-    PanelData? panelData,
-    String? deviceType,
-  }) {
+  PanelDetailsState copyWith({PanelData? panelData, String? deviceType}) {
     return PanelDetailsState(
       panelData: panelData ?? this.panelData,
       deviceType: deviceType ?? this.deviceType,
@@ -185,20 +179,19 @@ class PanelDetailsNotifier extends Notifier<PanelDetailsState> {
     }
 
     if (shouldDeleteFromApp && context.mounted) {
-      await ref.read(panelsProvider.notifier).deletePanel(
-        userId: panel.usrId,
-        panelId: panel.pnlId,
-        flow: PanelActionFlow.deletePanel,
-      );
+      await ref
+          .read(panelsProvider.notifier)
+          .deletePanel(
+            userId: panel.usrId,
+            panelId: panel.pnlId,
+            flow: PanelActionFlow.deletePanel,
+          );
     }
   }
 
   Future<bool?> _performDeleteActionWithDialog(BuildContext context) async {
     final panel = state.panelData;
-    final messages = _buildDeletionMessages(
-      panel.panelName,
-      panel.adminCode,
-    );
+    final messages = _buildDeletionMessages(panel.panelName, panel.adminCode);
 
     if (messages == null) {
       if (context.mounted) {

@@ -215,7 +215,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
           message: "The device has been removed.",
         );
         // Back to Home, which reloads the list itself.
-        if (mounted) Navigator.of(context).pop(true);
+        if (context.mounted) Navigator.of(context).pop(true);
       } else if (next.event == PanelEvent.deleteFailure) {
         ToastHelper.show(context, 'Delete Device failed: ${next.eventMessage}');
       } else if (next.event == PanelEvent.updateSuccess &&

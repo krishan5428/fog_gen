@@ -207,4 +207,34 @@ void main() {
 
     expect(p.received, ['S*1234#W#013*E']);
   });
+
+  test(
+    'static IP closes without reply → immediately falls back to local IP',
+    () async {
+      final dropServer = await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        0,
+      );
+      addTearDown(dropServer.close);
+      dropServer.listen((c) {
+        c.listen((_) {
+          c.destroy();
+        }, onError: (_) {});
+      });
+
+      final local = await panel(reply: 'LOCAL');
+      app
+        ..mStaticIPAddress = '127.0.0.1'
+        ..mStaticPortNumber = dropServer.port
+        ..mIPAddress = '127.0.0.1'
+        ..mPortNumber = local.port;
+
+      final sw = Stopwatch()..start();
+      final res = await SocketRepository().sendPacketSR1('S*1234#R#000#1*E');
+      sw.stop();
+
+      expect(res, 'LOCAL');
+      expect(sw.elapsedMilliseconds, lessThan(2000));
+    },
+  );
 }

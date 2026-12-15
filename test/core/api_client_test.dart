@@ -150,6 +150,35 @@ void main() {
         expect(unauthorizedCount, 0);
       },
     );
+
+    test(
+      'update_user: wrong current password 401 does not trigger onUnauthorized, '
+      'while expired session 401 does',
+      () async {
+        var unauthorizedCount = 0;
+        ApiClient.onUnauthorized = () => unauthorizedCount++;
+
+        ApiClient.dio.httpClientAdapter = _RecordingAdapter(
+          handler: (_) => _jsonResponse({
+            'status': false,
+            'code': 401,
+            'msg': 'Current password is incorrect',
+          }),
+        );
+        await ApiClient.dio.post(WebUrlConstants.updateUser);
+        expect(unauthorizedCount, 0);
+
+        ApiClient.dio.httpClientAdapter = _RecordingAdapter(
+          handler: (_) => _jsonResponse({
+            'status': false,
+            'code': 401,
+            'msg': 'Session expired. Please log in again.',
+          }),
+        );
+        await ApiClient.dio.post(WebUrlConstants.updateUser);
+        expect(unauthorizedCount, 1);
+      },
+    );
   });
 
   group('api_error_handler', () {

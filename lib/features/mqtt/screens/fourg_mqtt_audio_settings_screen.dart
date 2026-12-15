@@ -139,7 +139,9 @@ class _FourGMqttAudioSettingsScreenState
     } catch (e) {
       _logger.e("Error initializing audio data: $e");
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -227,7 +229,7 @@ class _FourGMqttAudioSettingsScreenState
 
     for (int i = 0; i < _audioItems.length && i < 30; i++) {
       final current = _audioItems[i];
-      final newStatus = int.parse(hexData[i]);
+      final newStatus = int.tryParse(hexData[i]) ?? 0;
       final updated = current.copyWith(isActive: newStatus);
 
       if (current.id != null) {

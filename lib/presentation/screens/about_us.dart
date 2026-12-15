@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -121,7 +122,7 @@ class SupportItem extends StatelessWidget {
 
   const SupportItem({required this.icon, required this.text, super.key});
 
-  void _handleTap() async {
+  Future<void> _handleTap(BuildContext context) async {
     String url;
     if (text.contains('@')) {
       url = 'mailto:$text';
@@ -131,8 +132,15 @@ class SupportItem extends StatelessWidget {
     }
 
     final uri = Uri.parse(url);
-    if (!await launchUrl(uri)) {
-      throw Exception('Could not launch $url');
+    try {
+      final launched = await launchUrl(uri);
+      if (!launched && context.mounted) {
+        ToastHelper.show(context, 'Could not open $text');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ToastHelper.show(context, 'Could not open $text');
+      }
     }
   }
 
@@ -140,7 +148,7 @@ class SupportItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return InkWell(
-      onTap: _handleTap,
+      onTap: () => _handleTap(context),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,

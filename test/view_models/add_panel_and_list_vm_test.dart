@@ -144,30 +144,33 @@ void main() {
       'panel_sim_number': sim,
     });
 
-    test('loads panels, filters by type/site, and derives sorted unique sites and SIMs', () async {
-      SharedPreferences.setMockInitialValues({});
-      final container = ProviderContainer(
-        overrides: [
-          panelRepoProvider.overrideWithValue(
-            _ListServer([
-              p('B', 'FOGGER PANEL', '2'),
-              p('A', '4GCOM', '1'),
-              p(' ', 'FOGGER PANEL', ''),
-              p('B', 'fogger panel', '2'),
-            ]),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
+    test(
+      'loads panels, filters by type/site, and derives sorted unique sites and SIMs',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final container = ProviderContainer(
+          overrides: [
+            panelRepoProvider.overrideWithValue(
+              _ListServer([
+                p('B', 'FOGGER PANEL', '2'),
+                p('A', '4GCOM', '1'),
+                p(' ', 'FOGGER PANEL', ''),
+                p('B', 'fogger panel', '2'),
+              ]),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      await container.read(panelsProvider.notifier).getPanels(userId: '3');
-      final state = container.read(panelsProvider);
+        await container.read(panelsProvider.notifier).getPanels(userId: '3');
+        final state = container.read(panelsProvider);
 
-      expect(state.filtered(null), hasLength(4));
-      expect(state.siteNames, ['A', 'B']);
-      expect(state.panelSimNumbers, ['1', '2']);
-      expect(state.filtered(null, typeFilter: 'FOGGER PANEL'), hasLength(3));
-      expect(state.filtered('B'), hasLength(2));
-    });
+        expect(state.filtered(null), hasLength(4));
+        expect(state.siteNames, ['A', 'B']);
+        expect(state.panelSimNumbers, ['1', '2']);
+        expect(state.filtered(null, typeFilter: 'FOGGER PANEL'), hasLength(3));
+        expect(state.filtered('B'), hasLength(2));
+      },
+    );
   });
 }

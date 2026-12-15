@@ -183,10 +183,7 @@ class PanelSR1Notifier extends Notifier<PanelSR1State> {
 
   void resetEvent() {
     if (!_isAlive) return;
-    state = state.copyWith(
-      event: PanelSR1ViewEvent.none,
-      clearEventData: true,
-    );
+    state = state.copyWith(event: PanelSR1ViewEvent.none, clearEventData: true);
   }
 
   Future<void> _requestInitialData() async {

@@ -15,8 +15,9 @@ import '../helpers/app_harness.dart';
 
 /// Records logout / delete calls; delete answers with [deleteOk].
 class _FakeUserRepo extends NoUserRepo {
-  _FakeUserRepo({this.deleteOk = true});
+  _FakeUserRepo({this.deleteOk = true, this.updateOk = true});
   final bool deleteOk;
+  final bool updateOk;
   int logouts = 0;
   final deletes = <List<String>>[];
 
@@ -35,7 +36,10 @@ class _FakeUserRepo extends NoUserRepo {
     String? currentPassword,
   }) async {
     lastCurrentPassword = currentPassword;
-    return UpdateUserResponse(msg: 'Updated');
+    return UpdateUserResponse(
+      status: updateOk,
+      msg: updateOk ? 'Updated' : 'Current password is incorrect',
+    );
   }
 
   @override
@@ -190,6 +194,33 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'wrong current password: stays on sheet, shows error, no logout',
+    (tester) async {
+      final repo = _FakeUserRepo(updateOk: false);
+      await pumpSettings(tester, repo: repo);
+      await tester.tap(find.byKey(const ValueKey('settings-password')));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(ChangeUserPasswordBottomSheet),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), 'wrongpw');
+      await tester.enterText(fields.at(1), 'newpass');
+      await tester.enterText(fields.at(2), 'newpass');
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+
+      expect(repo.logouts, 0);
+      expect(await SharedPreferenceHelper.getLoginState(), isTrue);
+      expect(find.byType(ChangeUserPasswordBottomSheet), findsOneWidget);
+      expect(find.text('Current password is incorrect'), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('Log out: server logout, session cleared, Login screen', (
     tester,

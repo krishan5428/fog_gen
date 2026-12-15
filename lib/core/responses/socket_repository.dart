@@ -189,13 +189,19 @@ class SocketRepository {
           },
           onError: (e) {
             _logger.e("🔴 SOCKET ERROR → $e");
+            timeoutTimer?.cancel();
+            socket?.destroy();
             if (!completer.isCompleted) {
-              // Don't fail immediately, maybe the other target works?
-              // But for this specific socket connection, it's done.
+              completer.completeError(e);
             }
           },
           onDone: () {
-            // _logger.d("🔌 SOCKET CLOSED → ${t.ip}:${t.port}");
+            timeoutTimer?.cancel();
+            if (!completer.isCompleted) {
+              completer.completeError(
+                Exception("Socket closed before response"),
+              );
+            }
           },
         );
 

@@ -199,32 +199,43 @@ void showLocalIpSettings(
                               message: 'Updating Local IP data...',
                             );
 
-                            final response = await socketRepository
-                                .sendPacketSR1(
-                                  Packets.getPacket(
-                                    isReadPacket: false,
-                                    args: [
-                                      "002",
-                                      deviceIPController.text.trim(),
-                                      subnetMaskController.text.trim(),
-                                      defaultGatewayController.text.trim(),
-                                      dns1Controller.text.trim(),
-                                      dns2Controller.text.trim(),
-                                      portController.text.trim(),
-                                    ],
-                                  ),
-                                );
+                            try {
+                              final response = await socketRepository
+                                  .sendPacketSR1(
+                                    Packets.getPacket(
+                                      isReadPacket: false,
+                                      args: [
+                                        "002",
+                                        deviceIPController.text.trim(),
+                                        subnetMaskController.text.trim(),
+                                        defaultGatewayController.text.trim(),
+                                        dns1Controller.text.trim(),
+                                        dns2Controller.text.trim(),
+                                        portController.text.trim(),
+                                      ],
+                                    ),
+                                  );
 
-                            if (!context.mounted) return;
-                            ProgressDialog.dismiss(context);
-                            Navigator.pop(context);
-                            if (response.contains('#0*E')) {
+                              if (!context.mounted) return;
+                              await ProgressDialog.dismiss(context);
+                              if (!context.mounted) return;
+                              Navigator.pop(context);
+                              if (response.contains('#0*E')) {
+                                ToastHelper.show(
+                                  context,
+                                  'Submitted successfully',
+                                );
+                              } else {
+                                ToastHelper.show(context, 'Error');
+                              }
+                            } catch (_) {
+                              if (!context.mounted) return;
+                              await ProgressDialog.dismiss(context);
+                              if (!context.mounted) return;
                               ToastHelper.show(
                                 context,
-                                'Submitted successfully',
+                                'Unable to reach panel. Please try again.',
                               );
-                            } else {
-                              ToastHelper.show(context, 'Error');
                             }
                           }
                         },

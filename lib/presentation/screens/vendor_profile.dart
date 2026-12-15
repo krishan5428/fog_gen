@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/app/providers/auth_provider.dart';
-import 'package:fog_gen_new/app/providers/panels_provider.dart';
+import 'package:fog_gen_new/app/providers/session_reset.dart';
 import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
@@ -152,10 +151,10 @@ class _DeleteVendorDialogState extends ConsumerState<_DeleteVendorDialog> {
   String? _errorMessage;
 
   Future<void> _handlingDelete() async {
+    final container = ProviderScope.containerOf(context, listen: false);
     await Future.delayed(const Duration(seconds: 1));
-    await ref.read(authProvider.notifier).logout();
-    ref.read(panelsProvider.notifier).reset();
-    await ref.read(vendorProvider.notifier).clear();
+    await endUserSession(container);
+    await container.read(vendorProvider.notifier).clear();
     if (!mounted) return;
     Navigator.pop(context);
     context.go(AppRoutes.login);

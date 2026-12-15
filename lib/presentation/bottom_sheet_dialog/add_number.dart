@@ -60,6 +60,7 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
         if (next.event == PanelEvent.updateSuccess &&
             next.updatedPanel != null) {
           AppLogger.d('add number success');
+          ToastHelper.show(context, 'Number added successfully!');
           Navigator.pop(context, next.updatedPanel);
         } else if (next.event == PanelEvent.updateFailure) {
           AppLogger.w('add number failure');
@@ -121,7 +122,7 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context, false),
+                  onPressed: () => Navigator.pop(context),
                   child: const Text('Cancel', style: AppText.body),
                 ),
                 ElevatedButton(
@@ -180,7 +181,7 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
     if (!mounted) return;
 
     if (confirm != true) {
-      Navigator.pop(context, false);
+      Navigator.pop(context);
       return;
     }
 
@@ -218,10 +219,9 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
               flow: PanelActionFlow.addNumber,
             ),
       );
-      ToastHelper.show(context, 'Number added successfully!');
     } else {
       ToastHelper.show(context, 'Cancelled');
-      Navigator.pop(context, false);
+      Navigator.pop(context);
     }
   }
 }

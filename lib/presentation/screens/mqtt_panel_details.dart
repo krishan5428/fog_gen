@@ -27,6 +27,7 @@ class MqttPanelDetailsScreen extends ConsumerStatefulWidget {
 
 class _MqttPanelDetailsScreenState
     extends ConsumerState<MqttPanelDetailsScreen> {
+  late final TextEditingController deviceIdController;
   late final TextEditingController siteNameController;
   late final TextEditingController siteAddressController;
   late final TextEditingController imeiController;
@@ -38,6 +39,7 @@ class _MqttPanelDetailsScreenState
   @override
   void initState() {
     super.initState();
+    deviceIdController = TextEditingController(text: widget.panelData.pnlAccNo);
     siteNameController = TextEditingController(text: widget.panelData.siteName);
     siteAddressController = TextEditingController(
       text: widget.panelData.siteAddress,
@@ -64,6 +66,7 @@ class _MqttPanelDetailsScreenState
 
   @override
   void dispose() {
+    deviceIdController.dispose();
     siteNameController.dispose();
     siteAddressController.dispose();
     imeiController.dispose();
@@ -383,7 +386,7 @@ class _MqttPanelDetailsScreenState
           message: "The Device has been reset.",
         );
         // Back to Home, which reloads the list itself.
-        if (mounted) Navigator.of(context).pop(true);
+        if (context.mounted) Navigator.of(context).pop(true);
       } else if (next.event == PanelEvent.deleteFailure) {
         ProgressDialog.dismiss(context);
         _showToast(
@@ -477,9 +480,7 @@ class _MqttPanelDetailsScreenState
             if (widget.panelData.pnlAccNo.trim().isNotEmpty) ...[
               _buildTextField(
                 label: "Device ID",
-                controller: TextEditingController(
-                  text: widget.panelData.pnlAccNo,
-                ),
+                controller: deviceIdController,
                 icon: Icons.fingerprint,
                 readOnly: true,
               ),

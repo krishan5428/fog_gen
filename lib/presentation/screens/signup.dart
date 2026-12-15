@@ -16,7 +16,6 @@ import 'package:go_router/go_router.dart';
 import '../../constants/urls.dart';
 import '../dialog/progress.dart';
 import '../dialog/url_dialog.dart';
-import 'login.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -412,11 +411,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                         ),
                         TextButton(
                           onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const LoginScreen(),
-                              ),
-                            );
+                            final nav = Navigator.of(context);
+                            if (nav.canPop()) {
+                              nav.pop();
+                            } else {
+                              context.go(AppRoutes.login);
+                            }
                           },
                           child: Text(
                             'Login here!',

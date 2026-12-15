@@ -48,18 +48,22 @@ class LogsService {
       );
 
       // 3. Handle Response
-      if (response.statusCode == 200 && response.data["status"] == true) {
-        final List raw = response.data["logs"] ?? [];
-        final List<Map<String, dynamic>> logs = raw
-            .cast<Map<String, dynamic>>();
+      final data = response.data;
+      if (response.statusCode == 200 && data is Map && data["status"] == true) {
+        final raw = data["logs"];
+        final List<Map<String, dynamic>> logs = raw is List
+            ? raw
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList()
+            : <Map<String, dynamic>>[];
 
         // Cache on success
         _cacheLogs(cacheKey, logs);
         return logs;
       } else {
-        AppLogger.w(
-          "⚠️ API returned status false or error: ${response.data['msg']}",
-        );
+        final msg = data is Map ? data['msg'] : response.statusCode;
+        AppLogger.w("⚠️ API returned status false or error: $msg");
         return [];
       }
     } catch (e) {
@@ -91,8 +95,13 @@ class LogsService {
       final prefs = await SharedPreferences.getInstance();
       final String? jsonString = prefs.getString(key);
       if (jsonString != null) {
-        final List decoded = jsonDecode(jsonString);
-        return decoded.cast<Map<String, dynamic>>();
+        final decoded = jsonDecode(jsonString);
+        if (decoded is List) {
+          return decoded
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
       }
     } catch (_) {}
     return [];

@@ -248,6 +248,13 @@ class _FourGMqttTelephoneSettingsScreenState
   }
 
   Future<void> _saveAllSettings() async {
+    if (_tempNumbers.length < 11 ||
+        _controllers.length < 11 ||
+        _ccControllers.length < 11) {
+      _showToast("Telephone settings not loaded. Please retry.");
+      return;
+    }
+
     final adminNum = _controllers[0].text.trim();
 
     // 1. Admin Number Validation
@@ -363,17 +370,25 @@ class _FourGMqttTelephoneSettingsScreenState
           : Column(
               children: [
                 Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: _tempNumbers.length,
-                    itemBuilder: (context, index) {
-                      return _buildTelephoneCard(index);
-                    },
-                  ),
+                  child: _tempNumbers.isEmpty
+                      ? Center(
+                          child: OutlinedButton.icon(
+                            onPressed: _fetchTelephoneSettings,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text("Retry loading settings"),
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: _tempNumbers.length,
+                          itemBuilder: (context, index) {
+                            return _buildTelephoneCard(index);
+                          },
+                        ),
                 ),
                 SafeArea(
                   child: Padding(
@@ -414,7 +429,9 @@ class _FourGMqttTelephoneSettingsScreenState
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            onPressed: _saveAllSettings,
+                            onPressed: _tempNumbers.length < 11
+                                ? null
+                                : _saveAllSettings,
                             child: Text(
                               "SAVE ALL",
                               style: TextStyle(

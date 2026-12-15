@@ -385,10 +385,7 @@ void main() {
     final s = await result;
 
     expect(s.event, PanelEvent.addFailure);
-    expect(
-      s.eventMessage,
-      'Admin Number verification failed. Device removed.',
-    );
+    expect(s.eventMessage, 'Admin Number verification failed. Device removed.');
     expect(server.deleted, [200333]);
   });
 
@@ -411,10 +408,7 @@ void main() {
     final s = await result;
 
     expect(s.event, PanelEvent.addFailure);
-    expect(
-      s.eventMessage,
-      'Destination verification failed. Device removed.',
-    );
+    expect(s.eventMessage, 'Destination verification failed. Device removed.');
     expect(server.deleted, [200333]);
   });
 

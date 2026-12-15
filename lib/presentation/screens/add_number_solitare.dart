@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
+import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 import 'package:fog_gen_new/utils/common_classes.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -63,25 +66,29 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
   Future<void> _sendDeleteMsg(
     BuildContext context,
     PanelData panel,
-    int index,
+    int slotIndex,
   ) async {
-    final title = "Do you want to DELETE MOBILE NUMBER ${index + 1}?";
+    final title = "Do you want to DELETE MOBILE NUMBER ${slotIndex + 1}?";
     final confirm = await showConfirmationDialog(
       context: context,
       message: title,
     );
+    if (!context.mounted) return;
+
+    if (confirm != true) {
+      ToastHelper.show(context, 'Cancelled');
+      return;
+    }
 
     String device = await getDevice();
     final smsPermission = await Permission.sms.status;
     if (!context.mounted) return;
-    bool? isSend = false;
 
-    if (confirm == true) {
-      var message = '';
-      index += 1;
-      if (index == 2) {
-        message =
-            '''
+    var message = '';
+    final smsSlot = slotIndex + 1;
+    if (smsSlot == 2) {
+      message =
+          '''
 < 1234 TEL NO
 #01-+91${panel.adminMobileNumber}*
 #02-+910000000000*
@@ -90,9 +97,9 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #05-+91${panel.mobileNumber4}*
 >
 ''';
-      } else if (index == 3) {
-        message =
-            '''
+    } else if (smsSlot == 3) {
+      message =
+          '''
 < 1234 TEL NO
 #01-+91${panel.adminMobileNumber}*
 #02-+91${panel.mobileNumber1}*
@@ -101,9 +108,9 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #05-+91${panel.mobileNumber4}*
 >
 ''';
-      } else if (index == 4) {
-        message =
-            '''
+    } else if (smsSlot == 4) {
+      message =
+          '''
 < 1234 TEL NO
 #01-+91${panel.adminMobileNumber}*
 #02-+91${panel.mobileNumber1}*
@@ -112,9 +119,9 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #05-+91${panel.mobileNumber4}*
 >
 ''';
-      } else if (index == 5) {
-        message =
-            '''
+    } else if (smsSlot == 5) {
+      message =
+          '''
 < 1234 TEL NO
 #01-+91${panel.adminMobileNumber}*
 #02-+91${panel.mobileNumber1}*
@@ -123,9 +130,9 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #05-+910000000000*
 >
 ''';
-      } else if (index == 6) {
-        message =
-            '''
+    } else if (smsSlot == 6) {
+      message =
+          '''
 < 1234 TEL NO
 #06-+910000000000*
 #07-+91${panel.mobileNumber6}*
@@ -134,9 +141,9 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #10-+91${panel.mobileNumber9}*
 >
 ''';
-      } else if (index == 7) {
-        message =
-            '''
+    } else if (smsSlot == 7) {
+      message =
+          '''
 < 1234 TEL NO
 #06-+91${panel.mobileNumber5}*
 #07-+910000000000*
@@ -145,9 +152,9 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #10-+91${panel.mobileNumber9}*
 >
 ''';
-      } else if (index == 8) {
-        message =
-            '''
+    } else if (smsSlot == 8) {
+      message =
+          '''
 < 1234 TEL NO
 #06-+91${panel.mobileNumber5}*
 #07-+91${panel.mobileNumber6}*
@@ -156,9 +163,9 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #10-+91${panel.mobileNumber9}*
 >
 ''';
-      } else if (index == 9) {
-        message =
-            '''
+    } else if (smsSlot == 9) {
+      message =
+          '''
 < 1234 TEL NO
 #06-+91${panel.mobileNumber5}*
 #07-+91${panel.mobileNumber6}*
@@ -167,9 +174,9 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #10-+91${panel.mobileNumber9}*
 >
 ''';
-      } else if (index == 10) {
-        message =
-            '''
+    } else if (smsSlot == 10) {
+      message =
+          '''
 < 1234 TEL NO
 #06-+91${panel.mobileNumber5}*
 #07-+91${panel.mobileNumber6}*
@@ -178,35 +185,31 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
 #10-+910000000000*
 >
 ''';
-      } else {
-        message = "";
-      }
+    }
 
-      isSend = await trySendSms(
-        context,
-        device,
-        smsPermission,
-        panel.panelSimNumber,
-        [message],
-      );
-      if (!context.mounted) return;
+    final isSend = await trySendSms(
+      context,
+      device,
+      smsPermission,
+      panel.panelSimNumber,
+      [message],
+    );
+    if (!context.mounted) return;
 
-      if (isSend!) {
+    if (isSend == true) {
+      unawaited(
         ref
             .read(panelsProvider.notifier)
             .updatePanelData(
               userId: panel.usrId,
               panelId: panel.pnlId,
-              key: 'mobile_number$index',
+              key: 'mobile_number$slotIndex',
               value: "0000000000",
-              flow: PanelActionFlow.addNumber,
-            );
-        ToastHelper.show(context, 'Number deleted successfully!');
-      } else {
-        ToastHelper.show(context, 'Cancelled');
-      }
+              flow: PanelActionFlow.deleteNumber,
+            ),
+      );
     } else {
-      ToastHelper.show(context, 'Failed to delete number.');
+      ToastHelper.show(context, 'Cancelled');
     }
   }
 
@@ -216,13 +219,26 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
     final existingNumbers = getExistingNumbers(panelData);
 
     ref.listen<PanelsState>(panelsProvider, (prev, next) {
+      if (!mounted) return;
+      if (next.actionFlow == PanelActionFlow.deleteNumber) {
+        if (prev?.isMutating != true && next.isMutating) {
+          ProgressDialog.show(context);
+        } else if (prev?.isMutating == true && !next.isMutating) {
+          ProgressDialog.dismiss(context);
+        }
+      }
+
       if (next.eventSeq == prev?.eventSeq) return;
       if (next.event == PanelEvent.updateSuccess && next.updatedPanel != null) {
-        AppLogger.d('delete number success');
+        AppLogger.d('update number success');
         setState(() {
           panelData = next.updatedPanel!;
         });
-      } else if (next.event == PanelEvent.updateFailure) {
+        if (next.actionFlow == PanelActionFlow.deleteNumber) {
+          ToastHelper.show(context, 'Number deleted successfully!');
+        }
+      } else if (next.event == PanelEvent.updateFailure &&
+          next.actionFlow == PanelActionFlow.deleteNumber) {
         AppLogger.w('delete number failure');
         ToastHelper.show(context, next.eventMessage);
       }
@@ -240,7 +256,7 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  widget.panelData.adminMobileNumber,
+                  panelData.adminMobileNumber,
                   style: TextStyle(
                     color: context.tokens.ink,
                     fontWeight: FontWeight.bold,
@@ -288,13 +304,13 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
                                   ),
                                 ),
                                 builder: (_) => AddNumberBottomSheet(
-                                  panel: widget.panelData,
+                                  panel: panelData,
                                   index: index + 1,
                                   existingNumbers: existingNumbers,
                                 ),
                               );
 
-                          if (updatedPanel != null) {
+                          if (updatedPanel != null && mounted) {
                             setState(() {
                               panelData = updatedPanel;
                             });
@@ -316,11 +332,8 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
                       IconButton(
                         onPressed: isEmpty
                             ? null
-                            : () => _sendDeleteMsg(
-                                context,
-                                widget.panelData,
-                                index + 1,
-                              ),
+                            : () =>
+                                  _sendDeleteMsg(context, panelData, index + 1),
                         icon: Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(

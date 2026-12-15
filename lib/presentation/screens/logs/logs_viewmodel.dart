@@ -25,18 +25,12 @@ final _log = Logger(printer: PrettyPrinter(methodCount: 2));
 
 @immutable
 class LogsViewState {
-  const LogsViewState({
-    this.status = LogsState.loading,
-    this.logs = const [],
-  });
+  const LogsViewState({this.status = LogsState.loading, this.logs = const []});
 
   final LogsState status;
   final List<LogEntry> logs;
 
-  LogsViewState copyWith({
-    LogsState? status,
-    List<LogEntry>? logs,
-  }) {
+  LogsViewState copyWith({LogsState? status, List<LogEntry>? logs}) {
     return LogsViewState(
       status: status ?? this.status,
       logs: logs ?? this.logs,
@@ -67,17 +61,19 @@ class LogsNotifier extends Notifier<LogsViewState> {
     }
 
     try {
-      final rawList = await ref.read(logsServiceProvider).fetchLogs(
-        pnlId: panelData.pnlId.toString(),
-        usrId: panelData.usrId.toString(),
-        ipAdd: panelData.ipAdd,
-        port: panelData.portNo,
-        rcvrNo: panelData.pnlRcvrNo,
-        accNo: panelData.pnlAccNo,
-        lineNo: panelData.pnlLineNo,
-        mac: panelData.pnlMac,
-        ver: panelData.pnlVer,
-      );
+      final rawList = await ref
+          .read(logsServiceProvider)
+          .fetchLogs(
+            pnlId: panelData.pnlId.toString(),
+            usrId: panelData.usrId.toString(),
+            ipAdd: panelData.ipAdd,
+            port: panelData.portNo,
+            rcvrNo: panelData.pnlRcvrNo,
+            accNo: panelData.pnlAccNo,
+            lineNo: panelData.pnlLineNo,
+            mac: panelData.pnlMac,
+            ver: panelData.pnlVer,
+          );
       if (!_isAlive) return;
 
       if (rawList.isEmpty) {

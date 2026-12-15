@@ -176,5 +176,23 @@ void main() {
       expect(r.status, isFalse);
       expect(r.vendorId, 0);
     });
+
+    test('update user parses status false and msg/message', () {
+      final failed = UpdateUserResponse.fromJson({
+        'status': false,
+        'code': 401,
+        'msg': 'Current password is incorrect',
+        'message': 'Current password is incorrect',
+      });
+      expect(failed.status, isFalse);
+      expect(failed.msg, 'Current password is incorrect');
+
+      final ok = UpdateUserResponse.fromJson({
+        'status': true,
+        'msg': 'Updated successfully',
+      });
+      expect(ok.status, isTrue);
+      expect(ok.msg, 'Updated successfully');
+    });
   });
 }
