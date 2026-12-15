@@ -60,7 +60,7 @@ class AppFrame extends StatelessWidget {
     return MediaQuery(
       data: data,
       child: ColoredBox(
-        color: AppPalette.page,
+        color: context.tokens.page,
         child: Center(
           child: SizedBox(
             key: const ValueKey('app-frame-column'),

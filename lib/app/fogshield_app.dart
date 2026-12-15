@@ -21,6 +21,7 @@ import '../core/api/api_client.dart';
 import '../core/notifications/notification_manager.dart';
 import '../core/notifications/push_tap.dart';
 import '../utils/auth_helper.dart';
+import 'package:fog_gen_new/app/providers/theme_provider.dart';
 import 'app_theme.dart';
 import 'router.dart';
 
@@ -153,6 +154,7 @@ class _FogShieldAppState extends ConsumerState<FogShieldApp> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
     // Wrap MaterialApp with ToastificationWrapper
     return ToastificationWrapper(
       // Required by the G4 (4GCOM) screens, which size with .sp/.w/.h.
@@ -165,6 +167,8 @@ class _FogShieldAppState extends ConsumerState<FogShieldApp> {
           debugShowCheckedModeBanner: false,
           title: 'FogShield',
           theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeMode,
           // UI-2.5: 500 px column on tablets, text scale 0.9–1.15.
           builder: (context, child) => AppFrame(child: child!),
         ),

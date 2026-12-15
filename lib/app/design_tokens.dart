@@ -1,44 +1,54 @@
 import 'package:flutter/material.dart';
 
-/// FogShield design tokens (UI-2). Every screen takes its colours, spacing,
-/// corner radii and text sizes from here instead of writing hex codes.
+/// FogShield design tokens. Every screen takes its colours, spacing,
+/// corner radii, and text styles from here instead of hardcoding hex values.
 ///
-/// Look: minimal ink/grey on a light page; brand red only where it matters
-/// (fogger, alarm, unread). One colour per job: one danger red, one success
-/// green, one warning amber.
+/// Flagship aesthetic: Crisp obsidian-slate ink, cool airy slate surfaces,
+/// security crimson reserved for critical actions (fogger, alarm, unread),
+/// and full Light + Dark adaptive token support via [AppTokens].
 abstract final class AppPalette {
-  // ── Neutrals ──
-  /// Main text, primary buttons, dark surfaces.
-  static const Color ink = Color(0xFF17171A);
+  // ── Neutrals (Light) ──
+  /// Main text, primary buttons, deep slate-obsidian accents.
+  static const Color ink = Color(0xFF0F172A);
 
   /// Secondary text that still needs weight (labels, list subtitles).
-  static const Color inkSoft = Color(0xFF374151);
+  static const Color inkSoft = Color(0xFF334155);
 
-  /// Hints, captions, inactive icons.
-  static const Color muted = Color(0xFF6B7280);
+  /// Hints, captions, inactive icons (6.9:1 on white).
+  static const Color muted = Color(0xFF475569);
 
-  /// Page background behind cards and the white app bar.
-  static const Color page = Color(0xFFF7F7F8);
+  /// Cool slate page background behind cards and headers.
+  static const Color page = Color(0xFFF4F6FA);
 
-  /// Cards, sheets, app bar.
+  /// Cards, sheets, elevated surfaces.
   static const Color surface = Colors.white;
 
-  /// Read-only fields, quiet buttons, chips.
-  static const Color surfaceMuted = Color(0xFFF1F2F4);
+  /// Read-only fields, quiet buttons, tonal chips.
+  static const Color surfaceMuted = Color(0xFFEEF2F6);
 
-  /// Dividers and card outlines.
-  static const Color border = Color(0xFFE5E7EB);
+  /// Hairline dividers and card outlines.
+  static const Color border = Color(0xFFE2E8F0);
 
   /// Outlines that must stand out (inputs, handles).
-  static const Color borderStrong = Color(0xFFD1D5DB);
+  static const Color borderStrong = Color(0xFFCBD5E1);
 
-  // ── Brand ──
-  /// FogShield red: fogger trigger, alarm emphasis, unread dot.
-  static const Color brand = Color(0xFFA42E2F);
+  // ── Brand & Accent ──
+  /// FogShield crimson: fogger trigger, alarm emphasis, unread dot.
+  static const Color brand = Color(0xFFB91C1C);
+  static const Color brandTint = Color(0xFFFEE2E2);
+  static const Color brandDark = Color(0xFF7F1D1D);
+
+  /// Cool indigo-blue for 4G / telemetry highlights.
+  static const Color info = Color(0xFF1D4ED8);
+  static const Color infoTint = Color(0xFFDBEAFE);
+
+  /// Hero header gradient stops.
+  static const Color heroStart = Color(0xFF0F172A);
+  static const Color heroEnd = Color(0xFF1E293B);
 
   // ── Status ──
   // Status colours carry white text (buttons) and sit as text on their tint
-  // (badges), so each keeps 4.5:1 contrast for both (tested).
+  // (badges), keeping >= 4.5:1 contrast for both.
   static const Color success = Color(0xFF15803D);
   static const Color successTint = Color(0xFFDCFCE7);
   static const Color warning = Color(0xFFB45309);
@@ -49,23 +59,249 @@ abstract final class AppPalette {
 
   // ── Effects ──
   /// Soft card shadow.
-  static const Color shadow = Color(0x0D000000);
+  static const Color shadow = Color(0x0D0F172A);
 
-  /// Shadow under floating dark cards, snackbars and round buttons.
-  static const Color shadowStrong = Color(0x33000000);
+  /// Ambient elevated card shadow.
+  static const Color shadowAmbient = Color(0x140F172A);
 
-  /// Dims the screen behind a busy spinner.
-  static const Color scrim = Color(0x33000000);
+  /// Shadow under floating cards, snackbars and round buttons.
+  static const Color shadowStrong = Color(0x330F172A);
 
-  /// Pure black behind the camera preview and the splash video, so the
-  /// edges of the picture don't show a seam.
-  static const Color media = Color(0xFF000000);
+  /// Dims the screen behind a modal / spinner.
+  static const Color scrim = Color(0x4D0F172A);
+
+  /// Deep obsidian behind camera preview and splash video.
+  static const Color media = Color(0xFF090D16);
 
   /// Glow under a danger icon.
   static const Color dangerGlow = Color(0x40D32F2F);
 
-  /// Secondary text on a dark (ink) background.
-  static const Color onInkMuted = Color(0xB3FFFFFF);
+  /// Secondary text on a dark (ink / hero) background.
+  static const Color onInkMuted = Color(0xB8FFFFFF);
+}
+
+/// Adaptive dark-mode tokens used by [AppTheme.darkTheme] and [AppTokens].
+abstract final class AppDarkPalette {
+  static const Color page = Color(0xFF0B1120);
+  static const Color surface = Color(0xFF111827);
+  static const Color surfaceElevated = Color(0xFF1E293B);
+  static const Color surfaceMuted = Color(0xFF1E293B);
+  static const Color ink = Color(0xFFF8FAFC);
+  static const Color inkSoft = Color(0xFFCBD5E1);
+  static const Color muted = Color(0xFF94A3B8);
+  static const Color border = Color(0xFF1E293B);
+  static const Color borderStrong = Color(0xFF334155);
+
+  static const Color brand = Color(0xFFEF4444);
+  static const Color brandTint = Color(0x33EF4444);
+  static const Color info = Color(0xFF60A5FA);
+  static const Color infoTint = Color(0x263B82F6);
+
+  static const Color success = Color(0xFF22C55E);
+  static const Color successTint = Color(0x2622C55E);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color warningTint = Color(0x26F59E0B);
+  static const Color danger = Color(0xFFF87171);
+  static const Color dangerTint = Color(0x26EF4444);
+
+  static const Color heroStart = Color(0xFF090D16);
+  static const Color heroEnd = Color(0xFF162033);
+}
+
+/// Theme-aware surface & semantic palette accessed via `context.tokens`.
+class AppTokens extends ThemeExtension<AppTokens> {
+  const AppTokens({
+    required this.isDark,
+    required this.page,
+    required this.surface,
+    required this.surfaceElevated,
+    required this.surfaceMuted,
+    required this.ink,
+    required this.onInk,
+    required this.inkSoft,
+    required this.muted,
+    required this.border,
+    required this.borderStrong,
+    required this.brand,
+    required this.brandTint,
+    required this.info,
+    required this.infoTint,
+    required this.success,
+    required this.successTint,
+    required this.warning,
+    required this.warningTint,
+    required this.danger,
+    required this.dangerTint,
+    required this.heroStart,
+    required this.heroEnd,
+  });
+
+  final bool isDark;
+  final Color page;
+  final Color surface;
+  final Color surfaceElevated;
+  final Color surfaceMuted;
+  final Color ink;
+
+  /// Text and icons on an [ink] fill (primary buttons): white in light
+  /// mode, deep slate in dark mode where ink turns near-white.
+  final Color onInk;
+  final Color inkSoft;
+  final Color muted;
+  final Color border;
+  final Color borderStrong;
+  final Color brand;
+  final Color brandTint;
+  final Color info;
+  final Color infoTint;
+  final Color success;
+  final Color successTint;
+  final Color warning;
+  final Color warningTint;
+  final Color danger;
+  final Color dangerTint;
+  final Color heroStart;
+  final Color heroEnd;
+
+  static const light = AppTokens(
+    isDark: false,
+    page: AppPalette.page,
+    surface: AppPalette.surface,
+    surfaceElevated: AppPalette.surface,
+    surfaceMuted: AppPalette.surfaceMuted,
+    ink: AppPalette.ink,
+    onInk: AppPalette.surface,
+    inkSoft: AppPalette.inkSoft,
+    muted: AppPalette.muted,
+    border: AppPalette.border,
+    borderStrong: AppPalette.borderStrong,
+    brand: AppPalette.brand,
+    brandTint: AppPalette.brandTint,
+    info: AppPalette.info,
+    infoTint: AppPalette.infoTint,
+    success: AppPalette.success,
+    successTint: AppPalette.successTint,
+    warning: AppPalette.warning,
+    warningTint: AppPalette.warningTint,
+    danger: AppPalette.danger,
+    dangerTint: AppPalette.dangerTint,
+    heroStart: AppPalette.heroStart,
+    heroEnd: AppPalette.heroEnd,
+  );
+
+  static const dark = AppTokens(
+    isDark: true,
+    page: AppDarkPalette.page,
+    surface: AppDarkPalette.surface,
+    surfaceElevated: AppDarkPalette.surfaceElevated,
+    surfaceMuted: AppDarkPalette.surfaceMuted,
+    ink: AppDarkPalette.ink,
+    onInk: AppDarkPalette.page,
+    inkSoft: AppDarkPalette.inkSoft,
+    muted: AppDarkPalette.muted,
+    border: AppDarkPalette.border,
+    borderStrong: AppDarkPalette.borderStrong,
+    brand: AppDarkPalette.brand,
+    brandTint: AppDarkPalette.brandTint,
+    info: AppDarkPalette.info,
+    infoTint: AppDarkPalette.infoTint,
+    success: AppDarkPalette.success,
+    successTint: AppDarkPalette.successTint,
+    warning: AppDarkPalette.warning,
+    warningTint: AppDarkPalette.warningTint,
+    danger: AppDarkPalette.danger,
+    dangerTint: AppDarkPalette.dangerTint,
+    heroStart: AppDarkPalette.heroStart,
+    heroEnd: AppDarkPalette.heroEnd,
+  );
+
+  @override
+  AppTokens copyWith({
+    bool? isDark,
+    Color? page,
+    Color? surface,
+    Color? surfaceElevated,
+    Color? surfaceMuted,
+    Color? ink,
+    Color? onInk,
+    Color? inkSoft,
+    Color? muted,
+    Color? border,
+    Color? borderStrong,
+    Color? brand,
+    Color? brandTint,
+    Color? info,
+    Color? infoTint,
+    Color? success,
+    Color? successTint,
+    Color? warning,
+    Color? warningTint,
+    Color? danger,
+    Color? dangerTint,
+    Color? heroStart,
+    Color? heroEnd,
+  }) {
+    return AppTokens(
+      isDark: isDark ?? this.isDark,
+      page: page ?? this.page,
+      surface: surface ?? this.surface,
+      surfaceElevated: surfaceElevated ?? this.surfaceElevated,
+      surfaceMuted: surfaceMuted ?? this.surfaceMuted,
+      ink: ink ?? this.ink,
+      onInk: onInk ?? this.onInk,
+      inkSoft: inkSoft ?? this.inkSoft,
+      muted: muted ?? this.muted,
+      border: border ?? this.border,
+      borderStrong: borderStrong ?? this.borderStrong,
+      brand: brand ?? this.brand,
+      brandTint: brandTint ?? this.brandTint,
+      info: info ?? this.info,
+      infoTint: infoTint ?? this.infoTint,
+      success: success ?? this.success,
+      successTint: successTint ?? this.successTint,
+      warning: warning ?? this.warning,
+      warningTint: warningTint ?? this.warningTint,
+      danger: danger ?? this.danger,
+      dangerTint: dangerTint ?? this.dangerTint,
+      heroStart: heroStart ?? this.heroStart,
+      heroEnd: heroEnd ?? this.heroEnd,
+    );
+  }
+
+  @override
+  AppTokens lerp(ThemeExtension<AppTokens>? other, double t) {
+    if (other is! AppTokens) return this;
+    return AppTokens(
+      isDark: t < 0.5 ? isDark : other.isDark,
+      page: Color.lerp(page, other.page, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
+      surfaceMuted: Color.lerp(surfaceMuted, other.surfaceMuted, t)!,
+      ink: Color.lerp(ink, other.ink, t)!,
+      onInk: Color.lerp(onInk, other.onInk, t)!,
+      inkSoft: Color.lerp(inkSoft, other.inkSoft, t)!,
+      muted: Color.lerp(muted, other.muted, t)!,
+      border: Color.lerp(border, other.border, t)!,
+      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
+      brand: Color.lerp(brand, other.brand, t)!,
+      brandTint: Color.lerp(brandTint, other.brandTint, t)!,
+      info: Color.lerp(info, other.info, t)!,
+      infoTint: Color.lerp(infoTint, other.infoTint, t)!,
+      success: Color.lerp(success, other.success, t)!,
+      successTint: Color.lerp(successTint, other.successTint, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      warningTint: Color.lerp(warningTint, other.warningTint, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      dangerTint: Color.lerp(dangerTint, other.dangerTint, t)!,
+      heroStart: Color.lerp(heroStart, other.heroStart, t)!,
+      heroEnd: Color.lerp(heroEnd, other.heroEnd, t)!,
+    );
+  }
+}
+
+extension AppTokensContext on BuildContext {
+  AppTokens get tokens =>
+      Theme.of(this).extension<AppTokens>() ?? AppTokens.light;
 }
 
 /// Spacing scale (logical pixels).
@@ -80,14 +316,16 @@ abstract final class AppSpacing {
 
 /// Corner radii.
 abstract final class AppRadius {
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
+  static const double sm = 10;
+  static const double md = 14;
+  static const double lg = 18;
+  static const double xl = 24;
   static const double pill = 999;
 }
 
-/// Text styles (Montserrat). Colour defaults to [AppPalette.ink]; use
-/// `copyWith(color: ...)` for others.
+/// Text styles (Montserrat). They carry no colour, so text takes the
+/// theme's colour (light or dark); add `copyWith(color: context.tokens.x)`
+/// for anything else.
 abstract final class AppText {
   static const String _font = 'Montserrat';
 
@@ -95,36 +333,36 @@ abstract final class AppText {
     fontFamily: _font,
     fontSize: 11,
     fontWeight: FontWeight.w500,
-    color: AppPalette.muted,
   );
   static const TextStyle small = TextStyle(
     fontFamily: _font,
     fontSize: 12,
     fontWeight: FontWeight.w400,
-    color: AppPalette.ink,
   );
   static const TextStyle body = TextStyle(
     fontFamily: _font,
     fontSize: 14,
     fontWeight: FontWeight.w400,
-    color: AppPalette.ink,
   );
   static const TextStyle bodyStrong = TextStyle(
     fontFamily: _font,
     fontSize: 14,
     fontWeight: FontWeight.w600,
-    color: AppPalette.ink,
   );
   static const TextStyle title = TextStyle(
     fontFamily: _font,
     fontSize: 16,
     fontWeight: FontWeight.w600,
-    color: AppPalette.ink,
   );
   static const TextStyle heading = TextStyle(
     fontFamily: _font,
     fontSize: 18,
     fontWeight: FontWeight.w700,
-    color: AppPalette.ink,
+  );
+  static const TextStyle display = TextStyle(
+    fontFamily: _font,
+    fontSize: 24,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.4,
   );
 }
