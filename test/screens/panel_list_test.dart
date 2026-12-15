@@ -237,10 +237,22 @@ void main() {
   });
 
   testWidgets(
-    'search bar appears with 4+ panels, filters by query, and clears',
+    'search bar appears when panels exist, filters by query, and clears',
     (tester) async {
-      await openList(tester, panels: 2);
+      await openList(tester, panels: 0);
       expect(find.byKey(const ValueKey('panel-search-field')), findsNothing);
+      await leave(tester);
+
+      await openList(tester, panels: 2);
+      final searchBox = find.byKey(const ValueKey('panel-search-field'));
+      final filterBtn = find.byKey(const ValueKey('filter-btn'));
+      expect(searchBox, findsOneWidget);
+      expect(filterBtn, findsOneWidget);
+      final searchRect = tester.getRect(searchBox);
+      final filterRect = tester.getRect(filterBtn);
+      expect((searchRect.center.dy - filterRect.center.dy).abs(), lessThan(4));
+      expect(filterRect.left, greaterThan(searchRect.right));
+      expect(searchRect.width, greaterThan(filterRect.width * 5));
       await leave(tester);
 
       await tester.pumpWidget(

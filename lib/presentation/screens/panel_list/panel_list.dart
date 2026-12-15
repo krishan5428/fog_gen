@@ -269,7 +269,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     final showType = hasFourG && hasSr1;
     final canFilter = sites.length > 1 || showType;
     final showSearch =
-        panelsState.panels.length >= 4 || _searchQuery.isNotEmpty;
+        panelsState.panels.isNotEmpty || _searchQuery.isNotEmpty;
     final current = PanelFilterChoice(site: site, type: typeFilter);
     final activeFilters =
         (site != null ? 1 : 0) + (current.type != 'ALL' ? 1 : 0);
@@ -322,24 +322,18 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                       SliverToBoxAdapter(
                         child: _VendorBanner(onTap: _openAddVendor),
                       ),
-                    if (showSearch)
+                    if (showSearch || canFilter || current.isActive)
                       SliverToBoxAdapter(
-                        child: _SearchBar(
+                        child: _SearchAndFilterBar(
                           controller: _searchController,
                           query: _searchQuery,
                           onChanged: (v) =>
                               setState(() => _searchQuery = v.trim()),
-                          onClear: () {
+                          onClearSearch: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
                           },
-                        ),
-                      ),
-                    if (canFilter || current.isActive)
-                      SliverToBoxAdapter(
-                        child: _FilterBar(
-                          siteCount: sites.length,
-                          showType: showType,
+                          showFilter: canFilter || current.isActive,
                           choice: current,
                           activeFilters: activeFilters,
                           onOpenFilter: () => _openFilter(
@@ -348,7 +342,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                             showType: showType,
                             current: current,
                           ),
-                          onClear: () =>
+                          onClearFilter: () =>
                               _applyFilter(const PanelFilterChoice()),
                         ),
                       ),
@@ -633,19 +627,30 @@ class _HomeHeader extends StatelessWidget {
   }
 }
 
-/// Compact inline search field shown when 4+ panels exist.
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({
+/// Combined Search (~9/10 width) + compact Filter button (~1/10 width) row
+/// placed directly above the panel cards.
+class _SearchAndFilterBar extends StatelessWidget {
+  const _SearchAndFilterBar({
     required this.controller,
     required this.query,
     required this.onChanged,
-    required this.onClear,
+    required this.onClearSearch,
+    required this.showFilter,
+    required this.choice,
+    required this.activeFilters,
+    required this.onOpenFilter,
+    required this.onClearFilter,
   });
 
   final TextEditingController controller;
   final String query;
   final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
+  final VoidCallback onClearSearch;
+  final bool showFilter;
+  final PanelFilterChoice choice;
+  final int activeFilters;
+  final VoidCallback onOpenFilter;
+  final VoidCallback onClearFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -654,81 +659,11 @@ class _SearchBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.md),
       borderSide: BorderSide(color: t.borderStrong),
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        0,
-      ),
-      child: TextField(
-        key: const ValueKey('panel-search-field'),
-        controller: controller,
-        onChanged: onChanged,
-        style: AppText.body.copyWith(color: t.ink, fontSize: 13.5),
-        decoration: InputDecoration(
-          hintText: 'Search site or panel…',
-          hintStyle: AppText.small.copyWith(color: t.muted),
-          filled: true,
-          fillColor: t.surface,
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-          prefixIcon: Icon(Icons.search_rounded, size: 19, color: t.muted),
-          prefixIconConstraints: const BoxConstraints(
-            minWidth: 38,
-            minHeight: 38,
-          ),
-          suffixIcon: query.isEmpty
-              ? null
-              : IconButton(
-                  key: const ValueKey('panel-search-clear'),
-                  tooltip: 'Clear search',
-                  onPressed: onClear,
-                  icon: Icon(Icons.close_rounded, size: 18, color: t.muted),
-                ),
-          border: edge,
-          enabledBorder: edge,
-          focusedBorder: edge.copyWith(
-            borderSide: BorderSide(color: t.ink, width: 1.4),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Subtle inline bar positioned above the panel cards list.
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({
-    required this.siteCount,
-    required this.showType,
-    required this.choice,
-    required this.activeFilters,
-    required this.onOpenFilter,
-    required this.onClear,
-  });
-
-  final int siteCount;
-  final bool showType;
-  final PanelFilterChoice choice;
-  final int activeFilters;
-  final VoidCallback onOpenFilter;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
     final parts = [
       if (choice.site != null) choice.site!,
       if (choice.type == 'SR1') 'IP / GSM',
       if (choice.type == '4GCOM') '4G',
     ];
-    final summary = siteCount > 1 && showType
-        ? '$siteCount sites · All types'
-        : (siteCount > 1 ? '$siteCount sites' : 'All connections');
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -737,114 +672,140 @@ class _FilterBar extends StatelessWidget {
         AppSpacing.lg,
         0,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: choice.isActive
-                ? Row(
-                    key: const ValueKey('active-filter'),
-                    children: [
-                      Icon(Icons.filter_list_rounded, size: 16, color: t.brand),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'Showing: ${parts.join(' · ')}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.small.copyWith(
-                            color: t.inkSoft,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      TextButton(
-                        key: const ValueKey('filter-clear'),
-                        onPressed: onClear,
-                        style: TextButton.styleFrom(
-                          foregroundColor: t.brand,
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
-                          ),
-                        ),
-                        child: Text(
-                          'Clear',
-                          style: AppText.small.copyWith(
-                            color: t.brand,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Icon(Icons.devices_outlined, size: 15, color: t.muted),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          summary,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.small.copyWith(
-                            color: t.muted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Badge(
-            key: const ValueKey('filter-badge'),
-            isLabelVisible: activeFilters > 0,
-            backgroundColor: t.brand,
-            textColor: Colors.white,
-            label: Text('$activeFilters'),
-            child: Material(
-              color: activeFilters > 0 ? t.ink : t.surface,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: InkWell(
-                key: const ValueKey('filter-btn'),
-                onTap: onOpenFilter,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: Border.all(
-                      color: activeFilters > 0 ? t.ink : t.borderStrong,
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('panel-search-field'),
+                  controller: controller,
+                  onChanged: onChanged,
+                  style: AppText.body.copyWith(color: t.ink, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    hintText: 'Search site or panel…',
+                    hintStyle: AppText.small.copyWith(color: t.muted),
+                    filled: true,
+                    fillColor: t.surface,
+                    isDense: true,
+                    constraints: const BoxConstraints(minHeight: 44),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.tune_rounded,
-                        size: 16,
-                        color: activeFilters > 0 ? t.onInk : t.ink,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Filter',
-                        style: AppText.small.copyWith(
-                          color: activeFilters > 0 ? t.onInk : t.ink,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      size: 19,
+                      color: t.muted,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 38,
+                      minHeight: 44,
+                    ),
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : IconButton(
+                            key: const ValueKey('panel-search-clear'),
+                            tooltip: 'Clear search',
+                            onPressed: onClearSearch,
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: t.muted,
+                            ),
+                          ),
+                    border: edge,
+                    enabledBorder: edge,
+                    focusedBorder: edge.copyWith(
+                      borderSide: BorderSide(color: t.ink, width: 1.4),
+                    ),
                   ),
                 ),
               ),
-            ),
+              if (showFilter) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Badge(
+                  key: const ValueKey('filter-badge'),
+                  isLabelVisible: activeFilters > 0,
+                  backgroundColor: t.brand,
+                  textColor: Colors.white,
+                  label: Text('$activeFilters'),
+                  child: Tooltip(
+                    message: 'Filter devices',
+                    child: Material(
+                      color: activeFilters > 0 ? t.ink : t.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: InkWell(
+                        key: const ValueKey('filter-btn'),
+                        onTap: onOpenFilter,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            border: Border.all(
+                              color:
+                                  activeFilters > 0 ? t.ink : t.borderStrong,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.tune_rounded,
+                            size: 20,
+                            color: activeFilters > 0 ? t.onInk : t.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
+          if (choice.isActive)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Row(
+                key: const ValueKey('active-filter'),
+                children: [
+                  Icon(Icons.filter_list_rounded, size: 16, color: t.brand),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Showing: ${parts.join(' · ')}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.small.copyWith(
+                        color: t.inkSoft,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  TextButton(
+                    key: const ValueKey('filter-clear'),
+                    onPressed: onClearFilter,
+                    style: TextButton.styleFrom(
+                      foregroundColor: t.brand,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                    ),
+                    child: Text(
+                      'Clear',
+                      style: AppText.small.copyWith(
+                        color: t.brand,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
