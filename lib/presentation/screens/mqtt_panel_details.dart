@@ -501,7 +501,11 @@ class _MqttPanelDetailsScreenState
               maxLength: kSiteAddressMaxLength,
               readOnly: isGuest,
             ),
-            const SizedBox(height: 24),
+            Padding(
+              key: const ValueKey('section-divider-DEVICE CONFIGURATION'),
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Divider(height: 1, color: context.tokens.border),
+            ),
 
             // DEVICE CONFIGURATION Section
             Text(

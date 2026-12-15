@@ -161,6 +161,15 @@ void main() {
     expect(find.text('Filter panels'), findsOneWidget);
     // Only one panel type → no connection choice.
     expect(find.byKey(const ValueKey('filter-type')), findsNothing);
+    // A line between site rows (none above "All sites").
+    Finder keyed(String prefix) => find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith(prefix),
+    );
+    final rows = keyed('filter-site-').evaluate().length;
+    expect(rows, greaterThan(1));
+    expect(keyed('filter-divider-'), findsNWidgets(rows - 1));
     await tester.tap(find.byKey(const ValueKey('filter-site-Office')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('filter-apply')));

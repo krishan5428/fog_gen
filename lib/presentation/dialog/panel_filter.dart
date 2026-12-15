@@ -124,8 +124,15 @@ class _PanelFilterSheetState extends State<PanelFilterSheet> {
                   if (showSites) ...[
                     _label(context, 'SITE'),
                     _siteRow(context, null, 'All sites'),
-                    for (final site in widget.sites)
+                    for (final site in widget.sites) ...[
+                      Divider(
+                        key: ValueKey('filter-divider-$site'),
+                        height: 1,
+                        indent: 4,
+                        color: t.border,
+                      ),
                       _siteRow(context, site, site),
+                    ],
                   ],
                 ],
               ),

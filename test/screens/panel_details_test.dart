@@ -98,6 +98,14 @@ void main() {
       expect(field(label), findsOneWidget, reason: label);
     }
     expect(find.text('UPDATE DEVICE'), findsOneWidget);
+    // A thin line between the three sections.
+    for (final next in ['DEVICE CONFIGURATION', 'IP CONNECTION']) {
+      expect(
+        find.byKey(ValueKey('section-divider-$next'), skipOffstage: false),
+        findsOneWidget,
+        reason: next,
+      );
+    }
     expect(find.text('MORE SETTINGS'), findsNothing);
     expect(find.text('DELETE DEVICE'), findsOneWidget);
     // The old tabbed layout is gone.

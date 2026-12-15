@@ -297,8 +297,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
               editKey: const ValueKey('edit-address'),
               onEdit: () => _changeAddress(detailsState, detailsNotifier),
             ),
-            const SizedBox(height: 24),
-
+            _sectionBreak("DEVICE CONFIGURATION"),
             _sectionTitle("DEVICE CONFIGURATION"),
             const SizedBox(height: 12),
             _buildTextField(
@@ -318,8 +317,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
               editKey: const ValueKey('edit-admin'),
               onEdit: () => _changeAdmin(detailsState, detailsNotifier),
             ),
-            const SizedBox(height: 24),
-
+            _sectionBreak("IP CONNECTION"),
             _sectionTitle("IP CONNECTION"),
             const SizedBox(height: 12),
             _buildTextField(
@@ -419,6 +417,13 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
       ),
     );
   }
+
+  /// A thin line between two form sections.
+  Widget _sectionBreak(String next) => Padding(
+    key: ValueKey('section-divider-$next'),
+    padding: const EdgeInsets.symmetric(vertical: 20),
+    child: Divider(height: 1, color: context.tokens.border),
+  );
 
   Widget _sectionTitle(String text) {
     return Text(
