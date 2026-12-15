@@ -98,7 +98,7 @@ void main() {
       expect(field(label), findsOneWidget, reason: label);
     }
     expect(find.text('UPDATE DEVICE'), findsOneWidget);
-    expect(find.text('MORE SETTINGS'), findsOneWidget);
+    expect(find.text('MORE SETTINGS'), findsNothing);
     expect(find.text('DELETE DEVICE'), findsOneWidget);
     // The old tabbed layout is gone.
     expect(find.text('GSM Dialer'), findsNothing);

@@ -10,7 +10,6 @@ import '../../bottom_sheet_dialog/change_address.dart';
 import '../../bottom_sheet_dialog/change_admin_mobile_number.dart';
 import '../../dialog/ok_dialog.dart';
 import '../../widgets/app_bar.dart';
-import '../more_settings/more_settings.dart';
 import 'panel_details_view_model.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
@@ -364,17 +363,6 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
                 key: const ValueKey('update-device'),
                 label: 'UPDATE DEVICE',
                 onPressed: _hasChanges(panel) ? () => _savePanel(panel) : null,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _outlinedButton(
-              text: "MORE SETTINGS",
-              icon: Icons.tune,
-              color: context.tokens.ink,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => MoreSettingsScreen(panelData: panel),
-                ),
               ),
             ),
             const SizedBox(height: 12),
