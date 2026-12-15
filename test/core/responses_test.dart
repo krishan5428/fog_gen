@@ -1,23 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fog_gen_new/core/responses/add_complaint_response.dart';
-import 'package:fog_gen_new/core/responses/add_fire_no.dart';
-import 'package:fog_gen_new/core/responses/add_intru_no.dart';
 import 'package:fog_gen_new/core/responses/add_vendor_response.dart';
 import 'package:fog_gen_new/core/responses/del_user_response.dart';
 import 'package:fog_gen_new/core/responses/del_vendor_response.dart';
-import 'package:fog_gen_new/core/responses/delete_fire_response.dart';
-import 'package:fog_gen_new/core/responses/delete_intru_response.dart';
 import 'package:fog_gen_new/core/responses/delete_panel_response.dart';
 import 'package:fog_gen_new/core/responses/forgot_pass_response.dart';
 import 'package:fog_gen_new/core/responses/get_vendor_response.dart';
 import 'package:fog_gen_new/core/responses/login_response.dart';
 import 'package:fog_gen_new/core/responses/panel_response.dart';
 import 'package:fog_gen_new/core/responses/signup_response.dart';
-import 'package:fog_gen_new/core/responses/update_fire_no_response.dart';
-import 'package:fog_gen_new/core/responses/update_no_response.dart';
 import 'package:fog_gen_new/core/responses/update_panel_response.dart';
 import 'package:fog_gen_new/core/responses/update_user_response.dart';
-import 'package:fog_gen_new/core/responses/user_response.dart' as basic;
 
 /// Every parser must turn a server reply into a value, never throw: a throw
 /// is caught upstream as "no network", which queues the action offline and
@@ -83,11 +75,7 @@ void main() {
       expect(SignupResponse.fromJson({'status': true, 'msg': 'm'}).msg, 'm');
       expect(DeleteUserResponse.fromJson({'status': true}).status, isTrue);
       expect(DeleteVendorResponse.fromJson({'status': true}).status, isTrue);
-      expect(AddIntruNo.fromJson({'status': true, 'msg': 'm'}).msg, 'm');
-      expect(AddFireNo.fromJson({'message': 'm'}).msg, 'm');
-      expect(UpdateFireNoResponse.fromJson({}).message, 'Unknown error');
       expect(UpdateUserResponse.fromJson({'message': 'm'}).msg, 'm');
-      expect(basic.LoginResponse.fromJson({'status': true}).status, isTrue);
       expect(
         AddVendorResponse.fromJson({
           'status': true,
@@ -148,23 +136,12 @@ void main() {
       expect(r.msg, '');
     });
 
-    test('delete fire / intru numbers without msg', () {
-      expect(DeleteFireResponse.fromJson({'status': true}).msg, '');
-      expect(DeleteIntruResponse.fromJson({'status': true}).msg, '');
-    });
-
-    test('forgot password / complaint without status', () {
+    test('forgot password without status', () {
       expect(ForgotPassResponse.fromJson({'msg': 'x'}).status, isFalse);
-      expect(AddComplaintResponse.fromJson({}).status, isFalse);
-      expect(AddComplaintResponse.fromJson({}).message, '');
     });
 
     test('vendors without status', () {
       expect(GetVendorResponse.fromJson({}).status, isFalse);
-    });
-
-    test('update number without status', () {
-      expect(UpdateNoResponse.fromJson({'msg': 'x'}).status, isFalse);
     });
 
     test('add vendor with string id or no id', () {

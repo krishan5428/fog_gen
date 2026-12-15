@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fog_gen_new/features/mqtt/screens/add_mqtt_panel.dart';
 import 'package:fog_gen_new/presentation/dialog/panel_type.dart';
 import 'package:fog_gen_new/presentation/screens/about_us.dart';
-import 'package:fog_gen_new/presentation/screens/add_number_solitare.dart';
 import 'package:fog_gen_new/presentation/screens/add_panel/add_ip_gprs_panel.dart';
 import 'package:fog_gen_new/presentation/screens/add_vendor.dart';
 import 'package:fog_gen_new/presentation/screens/login.dart';
@@ -55,8 +54,6 @@ void main() {
     ),
     'More settings': () => MoreSettingsScreen(panelData: testPanel()),
     'Telephone numbers': () => TelephoneNoSettingsPage(panelData: testPanel()),
-    'Add number (Solitare)': () =>
-        AddNumberSolitarePage(panelData: testPanel()),
     'Logs': () => LogsScreen(panelData: testPanel()),
     'SR1 control (main)': () => MainScreen(panelData: testPanel()),
     'Profile': () => const ProfilePage(),

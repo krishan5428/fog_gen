@@ -13,7 +13,6 @@ import 'package:fog_gen_new/presentation/dialog/panel_filter.dart';
 import 'package:fog_gen_new/presentation/dialog/panel_type.dart';
 import 'package:fog_gen_new/presentation/screens/about_us.dart';
 import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
-import 'package:fog_gen_new/presentation/screens/add_number_solitare.dart';
 import 'package:fog_gen_new/presentation/screens/add_panel/add_ip_gprs_panel.dart';
 import 'package:fog_gen_new/presentation/screens/add_vendor.dart';
 import 'package:fog_gen_new/presentation/screens/login.dart';
@@ -209,8 +208,6 @@ void main() {
     'Panel details': () => PanelDetailsScreen(panelData: testPanel()),
     'More settings': () => MoreSettingsScreen(panelData: testPanel()),
     'Telephone numbers': () => TelephoneNoSettingsPage(panelData: testPanel()),
-    'Add number (Solitare)': () =>
-        AddNumberSolitarePage(panelData: testPanel()),
     'Logs': () => LogsScreen(panelData: testPanel()),
     'Add panel': () => const AddPanelFormScreen(
       panelType: 'FOGGER PANEL',
