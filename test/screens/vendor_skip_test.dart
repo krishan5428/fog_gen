@@ -28,9 +28,13 @@ VendorData vendor() => VendorData(
 
 /// What the server says about the user's vendor.
 class ServerVendorRepo extends Fake implements VendorRepo {
-  ServerVendorRepo(this.vendors);
+  ServerVendorRepo(this.vendors, {this.addSuccess = true, this.addMsg});
+
   final List<VendorData> vendors;
+  final bool addSuccess;
+  final String? addMsg;
   int calls = 0;
+  int addCalls = 0;
 
   @override
   Future<GetVendorResponse> getVendor(String userId) async {
@@ -46,7 +50,14 @@ class ServerVendorRepo extends Fake implements VendorRepo {
     String vendorMobile,
     String vendorAddress,
     String createdAt,
-  ) async => AddVendorResponse(status: true, msg: 'Vendor added', vendorId: 1);
+  ) async {
+    addCalls++;
+    return AddVendorResponse(
+      status: addSuccess,
+      msg: addMsg ?? (addSuccess ? 'Vendor added' : 'Server rejected vendor'),
+      vendorId: addSuccess ? 1 : 0,
+    );
+  }
 }
 
 void phone(WidgetTester tester) {
@@ -76,6 +87,25 @@ Future<void> openHome(WidgetTester tester, {VendorRepo? vendorRepo}) async {
 Future<void> leave(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 30));
+}
+
+Future<void> fillVendorForm(WidgetTester tester) async {
+  await tester.enterText(find.byKey(const ValueKey('vendor-name')), 'Acme');
+  await tester.enterText(
+    find.byKey(const ValueKey('vendor-mobile')),
+    '9000000000',
+  );
+  await tester.enterText(
+    find.byKey(const ValueKey('vendor-email')),
+    'a@acme.in',
+  );
+  await tester.enterText(find.byKey(const ValueKey('vendor-address')), 'Delhi');
+  await tester.pump();
+
+  final submit = find.byKey(const ValueKey('vendor-submit'));
+  await tester.ensureVisible(submit);
+  await tester.tap(submit);
+  await settle(tester);
 }
 
 void main() {
@@ -153,6 +183,7 @@ void main() {
       await tester.pumpWidget(harness(const AddVendorPage()));
       await settle(tester);
 
+      await tester.ensureVisible(find.text('Skip for now'));
       await tester.tap(find.text('Skip for now'));
       await settle(tester);
       expect(find.byType(AddVendorPage), findsNothing);
@@ -168,6 +199,7 @@ void main() {
       await tester.tap(find.text(_bannerText));
       await settle(tester);
 
+      await tester.ensureVisible(find.text('Skip for now'));
       await tester.tap(find.text('Skip for now'));
       await settle(tester);
       expect(find.byType(AddVendorPage), findsNothing);
@@ -179,6 +211,76 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('inline validation blocks submit and clears when fixed', (
+      tester,
+    ) async {
+      phone(tester);
+      final repo = ServerVendorRepo(const []);
+      await tester.pumpWidget(harness(const AddVendorPage(), vendorRepo: repo));
+      await settle(tester);
+
+      // Opened at root (after login/signup): no back button, only Skip for now.
+      expect(find.byTooltip('Back'), findsNothing);
+
+      final submit = find.byKey(const ValueKey('vendor-submit'));
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await settle(tester);
+
+      expect(repo.addCalls, 0);
+      expect(find.text('Enter vendor name'), findsOneWidget);
+      expect(find.text('Enter vendor mobile number'), findsOneWidget);
+      expect(find.text('Enter vendor email address'), findsOneWidget);
+      expect(find.text('Enter vendor address'), findsOneWidget);
+
+      // Invalid mobile length and invalid email show specific hints.
+      await tester.enterText(find.byKey(const ValueKey('vendor-name')), 'Acme');
+      await tester.enterText(
+        find.byKey(const ValueKey('vendor-mobile')),
+        '12345',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('vendor-email')),
+        'not-an-email',
+      );
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await settle(tester);
+
+      expect(repo.addCalls, 0);
+      expect(find.text('Enter vendor name'), findsNothing);
+      expect(
+        find.text('Mobile number must be exactly 10 digits'),
+        findsOneWidget,
+      );
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('server failure surfaces exact backend error inline', (
+      tester,
+    ) async {
+      phone(tester);
+      final repo = ServerVendorRepo(
+        const [],
+        addSuccess: false,
+        addMsg: 'Invalid vendor phone format',
+      );
+      await tester.pumpWidget(harness(const AddVendorPage(), vendorRepo: repo));
+      await settle(tester);
+
+      await fillVendorForm(tester);
+
+      expect(repo.addCalls, 1);
+      expect(find.byType(AddVendorPage), findsOneWidget);
+      expect(find.text('Invalid vendor phone format'), findsWidgets);
+
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 5));
+      }
+      await leave(tester);
+    });
+
     testWidgets('from the banner: vendor added → back to Home, banner gone', (
       tester,
     ) async {
@@ -186,27 +288,7 @@ void main() {
       await tester.tap(find.text(_bannerText));
       await settle(tester);
 
-      // Step 1: Vendor Name -> NEXT
-      await tester.enterText(find.byType(TextField), 'Acme');
-      await tester.tap(find.text('NEXT'));
-      await settle(tester);
-
-      // Step 2: Vendor Mobile Number -> NEXT
-      await tester.enterText(find.byType(TextField), '9000000000');
-      await tester.tap(find.text('NEXT'));
-      await settle(tester);
-
-      // Step 3: Vendor E-Mail Id -> NEXT
-      await tester.enterText(find.byType(TextField), 'a@acme.in');
-      await tester.tap(find.text('NEXT'));
-      await settle(tester);
-
-      // Step 4: Vendor Address -> SUBMIT -> Confirm YES
-      await tester.enterText(find.byType(TextField), 'Delhi');
-      await tester.tap(find.text('SUBMIT'));
-      await settle(tester);
-      await tester.tap(find.text('YES'));
-      await settle(tester);
+      await fillVendorForm(tester);
 
       expect(find.byType(AddVendorPage), findsNothing);
       expect(find.byType(PanelListPage), findsOneWidget);
@@ -220,21 +302,6 @@ void main() {
   });
 
   group('Vendor profile', () {
-    Future<void> fillVendorForm(WidgetTester tester) async {
-      for (final (value, button) in const [
-        ('Acme', 'NEXT'),
-        ('9000000000', 'NEXT'),
-        ('a@acme.in', 'NEXT'),
-        ('Delhi', 'SUBMIT'),
-      ]) {
-        await tester.enterText(find.byType(TextField), value);
-        await tester.tap(find.text(button));
-        await settle(tester);
-      }
-      await tester.tap(find.text('YES'));
-      await settle(tester);
-    }
-
     testWidgets('no vendor: Add vendor button, no Delete; adding one shows '
         'it with Delete', (tester) async {
       phone(tester);

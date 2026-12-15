@@ -12,6 +12,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onFilterTap;
   final VoidCallback? onMoreTaps;
   final bool isProfile;
+  final bool showBack;
 
   /// Page actions shown on the right (refresh, export, notifications…).
   final List<Widget>? extraActions;
@@ -25,6 +26,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onFilterTap,
     this.onMoreTaps,
     this.isProfile = false,
+    this.showBack = true,
     this.extraActions,
   });
 
@@ -47,21 +49,23 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       centerTitle: false,
       automaticallyImplyLeading: false,
-      titleSpacing: 12,
+      titleSpacing: showBack ? 12 : AppSpacing.lg,
       systemOverlayStyle: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: t.isDark ? Brightness.light : Brightness.dark,
         statusBarBrightness: t.isDark ? Brightness.dark : Brightness.light,
       ),
-      leadingWidth: 56,
-      leading: Center(
-        child: _HeaderIconButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          tooltip: 'Back',
-          iconSize: 17,
-          onPressed: onBack ?? () => Navigator.pop(context),
-        ),
-      ),
+      leadingWidth: showBack ? 56 : null,
+      leading: showBack
+          ? Center(
+              child: _HeaderIconButton(
+                icon: Icons.arrow_back_ios_new_rounded,
+                tooltip: 'Back',
+                iconSize: 17,
+                onPressed: onBack ?? () => Navigator.pop(context),
+              ),
+            )
+          : null,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
