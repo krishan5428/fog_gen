@@ -165,11 +165,24 @@ class SocketRepository {
           continue; // Try next target if write fails
         }
 
+        // The reply can arrive in more than one TCP chunk: collect bytes
+        // until the "*E" end marker. If it never comes, whatever did arrive
+        // is returned once the panel goes quiet for a moment, or when the
+        // socket closes or times out.
+        final received = <int>[];
+        Timer? quietTimer;
+        String receivedText() =>
+            utf8.decode(received, allowMalformed: true).trim();
+
         // Setup Timeout
         timeoutTimer = Timer(const Duration(seconds: 4), () {
           if (!completer.isCompleted) {
             _logger.w("⏱️ TIMEOUT → packetId=$packetId | ${t.ip}:${t.port}");
-            completer.completeError(TimeoutException("Response Timeout"));
+            if (received.isNotEmpty) {
+              completer.complete(receivedText());
+            } else {
+              completer.completeError(TimeoutException("Response Timeout"));
+            }
             socket?.destroy();
           }
         });
@@ -177,19 +190,31 @@ class SocketRepository {
         // Listen for data
         socket.listen(
           (data) {
-            final response = utf8.decode(data).trim();
-            _logger.i("📥 RECEIVE ← ${t.ip}:${t.port} | response=$response");
-
-            if (!completer.isCompleted) {
+            if (completer.isCompleted) return;
+            received.addAll(data);
+            void finish() {
+              if (completer.isCompleted) return;
+              final response = receivedText();
+              _logger.i("📥 RECEIVE ← ${t.ip}:${t.port} | response=$response");
               timeoutTimer?.cancel();
+              quietTimer?.cancel();
               completer.complete(response);
+              // We got our answer, we can close the socket now
+              socket?.destroy();
             }
-            // We got our answer, we can close the socket now
-            socket?.destroy();
+
+            quietTimer?.cancel();
+            if (receivedText().endsWith('*E')) {
+              finish();
+            } else {
+              // More may come; if not, use what arrived.
+              quietTimer = Timer(const Duration(milliseconds: 300), finish);
+            }
           },
           onError: (e) {
             _logger.e("🔴 SOCKET ERROR → $e");
             timeoutTimer?.cancel();
+            quietTimer?.cancel();
             socket?.destroy();
             if (!completer.isCompleted) {
               completer.completeError(e);
@@ -197,7 +222,11 @@ class SocketRepository {
           },
           onDone: () {
             timeoutTimer?.cancel();
-            if (!completer.isCompleted) {
+            quietTimer?.cancel();
+            if (completer.isCompleted) return;
+            if (received.isNotEmpty) {
+              completer.complete(receivedText());
+            } else {
               completer.completeError(
                 Exception("Socket closed before response"),
               );

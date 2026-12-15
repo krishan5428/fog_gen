@@ -298,4 +298,79 @@ void main() {
       expect(offenders, isEmpty);
     });
   });
+
+  group('reply in pieces', () {
+    final servers = <ServerSocket>[];
+    tearDown(() async {
+      for (final s in servers) {
+        await s.close();
+      }
+      servers.clear();
+    });
+
+    /// A panel that answers with [chunks], 100 ms apart, then optionally
+    /// closes the connection.
+    Future<int> chunked(List<List<int>> chunks, {bool close = false}) async {
+      final s = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      servers.add(s);
+      s.listen((c) {
+        c.done.catchError((_) => c);
+        c.listen((_) async {
+          for (final chunk in chunks) {
+            c.add(chunk);
+            await c.flush();
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+          if (close) await c.close();
+        }, onError: (_) {});
+      });
+      return s.port;
+    }
+
+    test('two TCP chunks are joined into one reply', () async {
+      app
+        ..mIPAddress = '127.0.0.1'
+        ..mPortNumber = await chunked([
+          utf8.encode('S*007#'),
+          utf8.encode('0*E'),
+        ]);
+      final r = await SocketRepository().sendPacketSR1('S*1234#W#007#001#3*E');
+      expect(r, 'S*007#0*E');
+    });
+
+    test('bad bytes do not break the reply', () async {
+      app
+        ..mIPAddress = '127.0.0.1'
+        ..mPortNumber = await chunked([
+          [...utf8.encode('S*007#'), 0xff, ...utf8.encode('0*E')],
+        ]);
+      final r = await SocketRepository().sendPacketSR1('S*1234#W#007#001#3*E');
+      expect(r, startsWith('S*007#'));
+      expect(r, endsWith('0*E'));
+    });
+
+    test(
+      'no end marker and the panel stays open: reply comes quickly',
+      () async {
+        app
+          ..mIPAddress = '127.0.0.1'
+          ..mPortNumber = await chunked([utf8.encode('OK')]);
+        final sw = Stopwatch()..start();
+        final r = await SocketRepository().sendPacketSR1('S*1234#R#000#1*E');
+        expect(r, 'OK');
+        expect(sw.elapsedMilliseconds, lessThan(1500));
+      },
+    );
+
+    test(
+      'no end marker: what arrived is returned when the panel closes',
+      () async {
+        app
+          ..mIPAddress = '127.0.0.1'
+          ..mPortNumber = await chunked([utf8.encode('OK')], close: true);
+        final r = await SocketRepository().sendPacketSR1('S*1234#R#000#1*E');
+        expect(r, 'OK');
+      },
+    );
+  });
 }
