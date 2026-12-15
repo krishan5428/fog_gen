@@ -246,8 +246,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       );
       if (ok != true || !mounted) return;
       // Wait for the panel to get the disconnect packet (≤ 2 s); disconnect()
-      // closes the socket itself afterwards, so settings start clean.
-      await notifier.disconnect();
+      // closes the socket itself afterwards, so settings start clean. No
+      // "Disconnected" toast: the user is opening settings, not leaving.
+      await notifier.disconnect(notify: false);
     }
     if (!mounted) return;
     await Navigator.of(context).push(

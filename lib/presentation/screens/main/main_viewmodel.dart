@@ -327,7 +327,10 @@ class MainNotifier extends Notifier<MainState> {
     }
   }
 
-  Future<void> disconnect() async {
+  /// Closes the panel link. [notify] shows the "Disconnected" toast; it is
+  /// off when the app closes the link itself on the way to another screen
+  /// (panel settings), where the user did not disconnect.
+  Future<void> disconnect({bool notify = true}) async {
     log.i("User/System initiated disconnect.");
     final repo = _socketRepository;
 
@@ -354,7 +357,7 @@ class MainNotifier extends Notifier<MainState> {
     repo?.stopAllActivity();
 
     if (!_isAlive) return;
-    _setEvent(MainViewEvent.showDisconnectedToast);
+    if (notify) _setEvent(MainViewEvent.showDisconnectedToast);
     resetState();
   }
 
@@ -365,17 +368,16 @@ class MainNotifier extends Notifier<MainState> {
     _sr1InitSub?.close();
     _initWatchdogTimer?.cancel();
 
-    _sr1InitSub = ref.listen<PanelSR1State>(
-      panelSR1Provider(repo),
-      (prev, next) {
-        if (!_isAlive || !state.isInitializing) return;
-        if (!next.isPanelStatusLoading && !next.isZoneStatusLoading) {
-          log.i("SR1 Panel initialization complete.");
-          unawaited(_completeInitialization());
-        }
-      },
-      fireImmediately: true,
-    );
+    _sr1InitSub = ref.listen<PanelSR1State>(panelSR1Provider(repo), (
+      prev,
+      next,
+    ) {
+      if (!_isAlive || !state.isInitializing) return;
+      if (!next.isPanelStatusLoading && !next.isZoneStatusLoading) {
+        log.i("SR1 Panel initialization complete.");
+        unawaited(_completeInitialization());
+      }
+    }, fireImmediately: true);
 
     // Watchdog for init
     _initWatchdogTimer = Timer(const Duration(seconds: 10), () {
@@ -466,10 +468,7 @@ class MainNotifier extends Notifier<MainState> {
 
   void _setEvent(MainViewEvent event) {
     if (!_isAlive) return;
-    state = state.copyWith(
-      event: event,
-      eventSeq: state.eventSeq + 1,
-    );
+    state = state.copyWith(event: event, eventSeq: state.eventSeq + 1);
   }
 
   void resetEvent() {

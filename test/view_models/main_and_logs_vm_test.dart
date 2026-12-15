@@ -113,7 +113,9 @@ void main() {
       state = container.read(mainProvider(p));
       expect(state.isInitializing, isFalse);
       expect(
-        container.read(panelSR1Provider(state.activeSocketRepository!)).adminStatus,
+        container
+            .read(panelSR1Provider(state.activeSocketRepository!))
+            .adminStatus,
         'ARMED',
       );
 
@@ -123,6 +125,28 @@ void main() {
       expect(state.isConnected, isFalse);
       expect(state.event, MainViewEvent.showDisconnectedToast);
     }, timeout: const Timeout(Duration(seconds: 20)));
+
+    test(
+      'opening settings closes the link without a "Disconnected" toast',
+      () async {
+        final p = panelAt(panel.port);
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.listen(mainProvider(p), (_, _) {});
+        final notifier = container.read(mainProvider(p).notifier);
+        await notifier.connect();
+        await until(() => !container.read(mainProvider(p)).isInitializing);
+        final seq = container.read(mainProvider(p)).eventSeq;
+
+        await notifier.disconnect(notify: false);
+        final state = container.read(mainProvider(p));
+        expect(panel.ids, contains('013'), reason: 'panel is still told');
+        expect(state.isConnected, isFalse);
+        expect(state.event, isNot(MainViewEvent.showDisconnectedToast));
+        expect(state.eventSeq, seq, reason: 'no new event at all');
+      },
+      timeout: const Timeout(Duration(seconds: 20)),
+    );
 
     test('busy panel: kills the ghost session, retries once, then asks the '
         'user', () async {
@@ -192,7 +216,9 @@ void main() {
       addTearDown(container.dispose);
       container.listen(logsProvider(p), (_, _) {});
 
-      await until(() => container.read(logsProvider(p)).status != LogsState.loading);
+      await until(
+        () => container.read(logsProvider(p)).status != LogsState.loading,
+      );
       final state = container.read(logsProvider(p));
       expect(state.status, LogsState.success);
       expect(state.logs.single.message, 'Fire');
