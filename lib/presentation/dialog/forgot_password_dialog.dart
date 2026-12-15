@@ -6,6 +6,7 @@ import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../utils/snackbar_helper.dart';
+import 'otp_code.dart';
 
 void forgotPasswordDialog(BuildContext context) {
   showDialog<void>(
@@ -62,7 +63,9 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
 
   void _resetPassword() {
     if (_step2Key.currentState?.validate() != true) return;
-    ref.read(authProvider.notifier).resetPassword(
+    ref
+        .read(authProvider.notifier)
+        .resetPassword(
           identifier: _identifierController.text.trim(),
           otp: _otpController.text.trim(),
           newPassword: _newPassController.text.trim(),
@@ -90,8 +93,15 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
       if (next.event == AuthEvent.forgotOtpFailure ||
           next.event == AuthEvent.passwordResetFailure) {
         SnackBarHelper.showSnackBar(context, next.message);
+        // Expired / too many tries: the typed code is dead, clear it.
+        if (next.event == AuthEvent.passwordResetFailure &&
+            otpNeedsNewCode(next.message)) {
+          _otpController.clear();
+        }
       } else if (next.event == AuthEvent.forgotOtpSent) {
         SnackBarHelper.showSnackBar(context, next.message);
+        // A new code was sent: the old one no longer works.
+        if (_otpSent) _otpController.clear();
         setState(() {
           _otpSent = true;
           _maskedEmail = next.maskedEmail;
@@ -233,38 +243,38 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
               return null;
             },
           ),
+          const SizedBox(height: AppSpacing.xs),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: loading
+                  ? null
+                  : () => ref
+                        .read(authProvider.notifier)
+                        .forgotPassword(
+                          mobile: _identifierController.text.trim(),
+                        ),
+              child: const Text('Resend code', style: AppText.body),
+            ),
+          ),
           const SizedBox(height: AppSpacing.md),
           Wrap(
-            alignment: WrapAlignment.spaceBetween,
+            alignment: WrapAlignment.end,
             crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.xs,
             children: [
               TextButton(
-                onPressed: loading
-                    ? null
-                    : () => ref
-                          .read(authProvider.notifier)
-                          .forgotPassword(
-                            mobile: _identifierController.text.trim(),
-                          ),
-                child: const Text('Resend code', style: AppText.body),
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel', style: AppText.body),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel', style: AppText.body),
-                  ),
-                  ElevatedButton(
-                    key: const ValueKey('forgot-reset-submit'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.ink,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: loading ? null : _resetPassword,
-                    child: const Text('Reset'),
-                  ),
-                ],
+              ElevatedButton(
+                key: const ValueKey('forgot-reset-submit'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppPalette.ink,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: loading ? null : _resetPassword,
+                child: const Text('Reset'),
               ),
             ],
           ),

@@ -16,6 +16,7 @@ import '../../constants/urls.dart';
 import '../dialog/progress.dart';
 import '../dialog/url_dialog.dart';
 import 'login.dart';
+import 'package:fog_gen_new/presentation/dialog/otp_code.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -104,7 +105,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   Future<void> _submitSignupWithOtp(String otp) async {
     final fcmToken = await _getFcmTokenSafe();
     if (!mounted) return;
-    await ref.read(authProvider.notifier).signUp(
+    await ref
+        .read(authProvider.notifier)
+        .signUp(
           name: _nameController.text.trim(),
           email: _emailController.text.trim(),
           mobile: _mobileController.text.trim(),
@@ -124,7 +127,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       builder: (dialogContext) => _SignupOtpDialog(
         email: _emailController.text.trim(),
         onResend: () {
-          ref.read(authProvider.notifier).sendSignupEmailCode(
+          ref
+              .read(authProvider.notifier)
+              .sendSignupEmailCode(
                 email: _emailController.text.trim(),
                 mobile: _mobileController.text.trim(),
               );
@@ -196,115 +201,113 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     });
 
     return Scaffold(
-        backgroundColor: Colors.white,
-        body: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const SizedBox(height: 50),
-                Image.asset('assets/images/logo.png', width: 120),
-                const SizedBox(height: 30),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "SignUp ",
-                      style: AppText.title.copyWith(fontWeight: FontWeight.bold),
+      backgroundColor: Colors.white,
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(height: 50),
+              Image.asset('assets/images/logo.png', width: 120),
+              const SizedBox(height: 30),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    "SignUp ",
+                    style: AppText.title.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              buildTextField("Enter Name", Icons.person, _nameController),
+              const SizedBox(height: 20),
+              buildTextField(
+                "Enter Mobile Number",
+                Icons.phone,
+                isNumber: true,
+                _mobileController,
+                maxLength: 10,
+              ),
+              const SizedBox(height: 20),
+              buildTextField(
+                "Enter Email",
+                Icons.email,
+                isEmail: true,
+                _emailController,
+              ),
+              const SizedBox(height: 20),
+              buildTextField(
+                "Enter Password",
+                Icons.password,
+                isPassword: true,
+                _passwordController,
+              ),
+              const SizedBox(height: 20),
+              buildTextField(
+                "Re-enter Password",
+                Icons.password,
+                isPassword: true,
+                _rePasswordController,
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Text(
+                    "By continuing, you accept our ",
+                    style: AppText.caption.copyWith(fontSize: 10),
+                  ),
+                  RichText(
+                    text: TextSpan(
+                      text: ' Terms & Privacy Policy',
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                        color: AppPalette.ink,
+                        decoration: TextDecoration.underline,
+                      ),
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () {
+                          showUrlDialog(
+                            context,
+                            policyUrl,
+                            'Terms & Privacy Policy',
+                          );
+                        },
                     ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                buildTextField("Enter Name", Icons.person, _nameController),
-                const SizedBox(height: 20),
-                buildTextField(
-                  "Enter Mobile Number",
-                  Icons.phone,
-                  isNumber: true,
-                  _mobileController,
-                  maxLength: 10,
-                ),
-                const SizedBox(height: 20),
-                buildTextField(
-                  "Enter Email",
-                  Icons.email,
-                  isEmail: true,
-                  _emailController,
-                ),
-                const SizedBox(height: 20),
-                buildTextField(
-                  "Enter Password",
-                  Icons.password,
-                  isPassword: true,
-                  _passwordController,
-                ),
-                const SizedBox(height: 20),
-                buildTextField(
-                  "Re-enter Password",
-                  Icons.password,
-                  isPassword: true,
-                  _rePasswordController,
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Text(
-                      "By continuing, you accept our ",
-                      style: AppText.caption.copyWith(fontSize: 10),
-                    ),
-                    RichText(
-                      text: TextSpan(
-                        text: ' Terms & Privacy Policy',
-                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: AppPalette.ink,
-                          decoration: TextDecoration.underline,
-                        ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () {
-                            showUrlDialog(
-                              context,
-                              policyUrl,
-                              'Terms & Privacy Policy',
-                            );
-                          },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              AppButton.primary(label: 'Sign up', onPressed: _handleSignUp),
+              const SizedBox(height: 15),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    "Existing User?",
+                    style: AppText.caption.copyWith(color: AppPalette.ink),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                    },
+                    child: Text(
+                      "Login here!",
+                      style: AppText.caption.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppPalette.ink,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                AppButton.primary(label: 'Sign up', onPressed: _handleSignUp),
-                const SizedBox(height: 15),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "Existing User?",
-                      style: AppText.caption.copyWith(color: AppPalette.ink),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const LoginScreen(),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        "Login here!",
-                        style: AppText.caption.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppPalette.ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
+      ),
     );
   }
 
@@ -343,7 +346,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   }
 }
 
-class _SignupOtpDialog extends StatefulWidget {
+class _SignupOtpDialog extends ConsumerStatefulWidget {
   const _SignupOtpDialog({
     required this.email,
     required this.onResend,
@@ -355,10 +358,10 @@ class _SignupOtpDialog extends StatefulWidget {
   final Future<void> Function(String otp) onVerify;
 
   @override
-  State<_SignupOtpDialog> createState() => _SignupOtpDialogState();
+  ConsumerState<_SignupOtpDialog> createState() => _SignupOtpDialogState();
 }
 
-class _SignupOtpDialogState extends State<_SignupOtpDialog> {
+class _SignupOtpDialogState extends ConsumerState<_SignupOtpDialog> {
   final _otpController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _verifying = false;
@@ -371,6 +374,20 @@ class _SignupOtpDialogState extends State<_SignupOtpDialog> {
 
   @override
   Widget build(BuildContext context) {
+    // Empty the code field when it can no longer work: a new code was sent
+    // (the dialog is only open after the first one), or the server says the
+    // code expired / had too many wrong tries.
+    ref.listen<AuthState>(authProvider, (prev, next) {
+      if (next.flow != AuthFlow.signup || prev?.eventSeq == next.eventSeq) {
+        return;
+      }
+      if (next.event == AuthEvent.signupOtpSent ||
+          (next.event == AuthEvent.signupFailure &&
+              otpNeedsNewCode(next.message))) {
+        _otpController.clear();
+      }
+    });
+
     return AlertDialog(
       backgroundColor: Colors.white,
       title: const Text('Verify Email'),
@@ -403,51 +420,50 @@ class _SignupOtpDialogState extends State<_SignupOtpDialog> {
                     return null;
                   },
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _verifying ? null : widget.onResend,
+                    child: const Text('Resend code', style: AppText.body),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 Wrap(
-                  alignment: WrapAlignment.spaceBetween,
+                  alignment: WrapAlignment.end,
                   crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.xs,
                   children: [
                     TextButton(
-                      onPressed: _verifying ? null : widget.onResend,
-                      child: const Text('Resend code', style: AppText.body),
+                      onPressed: _verifying
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      child: const Text('Cancel', style: AppText.body),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        TextButton(
-                          onPressed: _verifying
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                          child: const Text('Cancel', style: AppText.body),
-                        ),
-                        ElevatedButton(
-                          key: const ValueKey('signup-verify-otp'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppPalette.ink,
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: _verifying
-                              ? null
-                              : () async {
-                                  if (_formKey.currentState?.validate() !=
-                                      true) {
-                                    return;
-                                  }
-                                  setState(() => _verifying = true);
-                                  try {
-                                    await widget.onVerify(
-                                      _otpController.text.trim(),
-                                    );
-                                  } finally {
-                                    if (mounted) {
-                                      setState(() => _verifying = false);
-                                    }
-                                  }
-                                },
-                          child: const Text('Verify'),
-                        ),
-                      ],
+                    ElevatedButton(
+                      key: const ValueKey('signup-verify-otp'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppPalette.ink,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: _verifying
+                          ? null
+                          : () async {
+                              if (_formKey.currentState?.validate() != true) {
+                                return;
+                              }
+                              setState(() => _verifying = true);
+                              try {
+                                await widget.onVerify(
+                                  _otpController.text.trim(),
+                                );
+                              } finally {
+                                if (mounted) {
+                                  setState(() => _verifying = false);
+                                }
+                              }
+                            },
+                      child: const Text('Verify'),
                     ),
                   ],
                 ),

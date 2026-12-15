@@ -19,6 +19,10 @@ class _OtpFakeUserRepo extends NoUserRepo {
   bool otpSendOk = true;
   bool resetOk = true;
   bool signupOk = true;
+  String resetFailMsg = 'Invalid OTP';
+  String signupFailMsg = 'Invalid code';
+  int forgotCalls = 0;
+  int signupCodeCalls = 0;
 
   String? lastForgotIdentifier;
   String? lastResetIdentifier;
@@ -30,6 +34,7 @@ class _OtpFakeUserRepo extends NoUserRepo {
   @override
   Future<ForgotPassResponse> forgotPass(String mobileOrEmail) async {
     lastForgotIdentifier = mobileOrEmail;
+    forgotCalls++;
     return ForgotPassResponse(
       status: otpSendOk,
       msg: otpSendOk ? 'Verification code sent' : 'Account not found',
@@ -48,7 +53,7 @@ class _OtpFakeUserRepo extends NoUserRepo {
     lastResetNewPassword = newPassword;
     return ForgotPassResponse(
       status: resetOk,
-      msg: resetOk ? 'Password reset successfully' : 'Invalid OTP',
+      msg: resetOk ? 'Password reset successfully' : resetFailMsg,
     );
   }
 
@@ -58,6 +63,7 @@ class _OtpFakeUserRepo extends NoUserRepo {
     String mobile = '',
   }) async {
     lastSignupEmail = email;
+    signupCodeCalls++;
     return ForgotPassResponse(
       status: otpSendOk,
       msg: otpSendOk ? 'Verification code sent' : 'Mobile already registered',
@@ -77,7 +83,7 @@ class _OtpFakeUserRepo extends NoUserRepo {
   }) async {
     lastSignupOtp = otp;
     if (!signupOk) {
-      return SignupResponse(status: false, msg: 'Invalid code');
+      return SignupResponse(status: false, msg: signupFailMsg);
     }
     return SignupResponse(
       status: true,
@@ -206,6 +212,21 @@ void main() {
       expect(repo.lastSignupEmail, 'alice@example.com');
       expect(find.text('Verify Email'), findsOneWidget);
 
+      final otpRect = tester.getRect(find.byKey(const ValueKey('signup-otp')));
+      final resendRect = tester.getRect(
+        find.widgetWithText(TextButton, 'Resend code'),
+      );
+      final cancelRect = tester.getRect(
+        find.widgetWithText(TextButton, 'Cancel'),
+      );
+      final verifyRect = tester.getRect(
+        find.byKey(const ValueKey('signup-verify-otp')),
+      );
+      expect(resendRect.left, closeTo(otpRect.left, 1.0));
+      expect(verifyRect.right, closeTo(otpRect.right, 1.0));
+      expect(cancelRect.right, lessThanOrEqualTo(verifyRect.left));
+      expect(cancelRect.center.dy, closeTo(verifyRect.center.dy, 2.0));
+
       await tester.enterText(
         find.byKey(const ValueKey('signup-otp')),
         '654321',
@@ -256,4 +277,192 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  group('dead OTP code is cleared', () {
+    String fieldText(WidgetTester tester, String key) => tester
+        .widget<TextField>(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(TextField),
+          ),
+        )
+        .controller!
+        .text;
+
+    Future<_OtpFakeUserRepo> openForgotStep2(WidgetTester tester) async {
+      final repo = _OtpFakeUserRepo()..resetOk = false;
+      await tester.pumpWidget(
+        harness(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => forgotPasswordDialog(context),
+                  child: const Text('Open Forgot'),
+                ),
+              ),
+            ),
+          ),
+          userRepo: repo,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open Forgot'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-identifier')),
+        'john@example.com',
+      );
+      await tester.tap(find.byKey(const ValueKey('forgot-send-otp')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-otp')),
+        '123456',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-new-password')),
+        'NewPass123',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-confirm-password')),
+        'NewPass123',
+      );
+      return repo;
+    }
+
+    Future<void> finish(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('forgot: Resend left under the fields; Cancel + Reset on the '
+        'right, in one row', (tester) async {
+      await openForgotStep2(tester);
+      final field = tester.getRect(find.byKey(const ValueKey('forgot-otp')));
+      final resend = tester.getRect(
+        find.widgetWithText(TextButton, 'Resend code'),
+      );
+      final cancel = tester.getRect(find.widgetWithText(TextButton, 'Cancel'));
+      final reset = tester.getRect(
+        find.byKey(const ValueKey('forgot-reset-submit')),
+      );
+      expect(resend.left, closeTo(field.left, 1.0));
+      expect(reset.right, closeTo(field.right, 1.0));
+      expect(cancel.right, lessThanOrEqualTo(reset.left));
+      expect(cancel.center.dy, closeTo(reset.center.dy, 2.0));
+      expect(resend.bottom, lessThanOrEqualTo(reset.top));
+      await finish(tester);
+    });
+
+    testWidgets('forgot: wrong code keeps it (user can fix a digit)', (
+      tester,
+    ) async {
+      final repo = await openForgotStep2(tester);
+      repo.resetFailMsg = 'Invalid verification code.';
+      await tester.tap(find.byKey(const ValueKey('forgot-reset-submit')));
+      await tester.pumpAndSettle();
+      expect(fieldText(tester, 'forgot-otp'), '123456');
+      await finish(tester);
+    });
+
+    for (final msg in [
+      'Verification code has expired. Request a new one.',
+      'Verification code is invalid or expired.',
+      'Too many wrong codes. Please request a new one.',
+    ]) {
+      testWidgets('forgot: "$msg" → code field emptied', (tester) async {
+        final repo = await openForgotStep2(tester);
+        repo.resetFailMsg = msg;
+        await tester.tap(find.byKey(const ValueKey('forgot-reset-submit')));
+        await tester.pumpAndSettle();
+        expect(fieldText(tester, 'forgot-otp'), isEmpty);
+        expect(find.text('Reset Password'), findsOneWidget);
+        await finish(tester);
+      });
+    }
+
+    testWidgets('forgot: Resend sends a new code and empties the field', (
+      tester,
+    ) async {
+      final repo = await openForgotStep2(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Resend code'));
+      await tester.pumpAndSettle();
+      expect(repo.forgotCalls, 2);
+      expect(fieldText(tester, 'forgot-otp'), isEmpty);
+      await finish(tester);
+    });
+
+    testWidgets('forgot: Resend refused (e.g. wait 60 s) keeps the code', (
+      tester,
+    ) async {
+      final repo = await openForgotStep2(tester);
+      repo.otpSendOk = false;
+      await tester.tap(find.widgetWithText(TextButton, 'Resend code'));
+      await tester.pumpAndSettle();
+      expect(fieldText(tester, 'forgot-otp'), '123456');
+      await finish(tester);
+    });
+
+    Future<_OtpFakeUserRepo> openSignupOtp(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'is_logged_in': false});
+      final repo = _OtpFakeUserRepo()..signupOk = false;
+      await tester.pumpWidget(harness(const SignUpScreen(), userRepo: repo));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'Alice');
+      await tester.enterText(fields.at(1), '9876543210');
+      await tester.enterText(fields.at(2), 'alice@example.com');
+      await tester.enterText(fields.at(3), 'secret123');
+      await tester.enterText(fields.at(4), 'secret123');
+      await tester.ensureVisible(find.text('SIGN UP'));
+      await tester.tap(find.text('SIGN UP'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('signup-otp')),
+        '654321',
+      );
+      return repo;
+    }
+
+    testWidgets('signup: wrong code keeps it', (tester) async {
+      final repo = await openSignupOtp(tester);
+      repo.signupFailMsg = 'Invalid verification code.';
+      await tester.tap(find.byKey(const ValueKey('signup-verify-otp')));
+      await tester.pumpAndSettle();
+      expect(fieldText(tester, 'signup-otp'), '654321');
+      await finish(tester);
+    });
+
+    testWidgets('signup: expired code → field emptied, dialog stays', (
+      tester,
+    ) async {
+      final repo = await openSignupOtp(tester);
+      repo.signupFailMsg = 'Verification code has expired. Request a new one.';
+      await tester.tap(find.byKey(const ValueKey('signup-verify-otp')));
+      await tester.pumpAndSettle();
+      expect(fieldText(tester, 'signup-otp'), isEmpty);
+      expect(find.text('Verify Email'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('signup: Resend sends a new code and empties the field '
+        '(one dialog only)', (tester) async {
+      final repo = await openSignupOtp(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Resend code'));
+      await tester.pumpAndSettle();
+      expect(repo.signupCodeCalls, 2);
+      expect(fieldText(tester, 'signup-otp'), isEmpty);
+      expect(find.text('Verify Email'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('signup: Resend refused keeps the code', (tester) async {
+      final repo = await openSignupOtp(tester);
+      repo.otpSendOk = false;
+      await tester.tap(find.widgetWithText(TextButton, 'Resend code'));
+      await tester.pumpAndSettle();
+      expect(fieldText(tester, 'signup-otp'), '654321');
+      await finish(tester);
+    });
+  });
 }
