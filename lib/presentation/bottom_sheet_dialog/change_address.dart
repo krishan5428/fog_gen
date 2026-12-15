@@ -17,6 +17,17 @@ import '../dialog/progress_with_message.dart';
 import '../widgets/vertical_gap.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
+/// Whether the panel accepted a site address write (packet 021).
+///
+/// SR1 panels echo the packet id with status 0, like every other write
+/// (012 → "S*012#0*E"), so success is "S*021#0*E". The app used to expect
+/// "S*007#0*E" (the output-control reply); that is still accepted so a
+/// panel that answers that way keeps working.
+bool isAddressWriteOk(String response) {
+  final r = response.trim();
+  return r == 'S*021#0*E' || r == 'S*007#0*E';
+}
+
 Future<PanelData?> showChangeAddressBottomSheet(
   BuildContext context,
   PanelData panelData,
@@ -185,7 +196,7 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
         );
         if (!mounted) return;
 
-        if (response == 'S*007#0*E') {
+        if (isAddressWriteOk(response)) {
           unawaited(
             ref
                 .read(panelsProvider.notifier)
