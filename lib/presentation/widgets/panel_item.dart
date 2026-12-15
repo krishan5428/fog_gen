@@ -724,7 +724,10 @@ class _ActionButton extends StatelessWidget {
     final t = context.tokens;
     final (Color bg, Color fg, Color? edge) = switch (tone) {
       _Tone.fog => (t.brand, Colors.white, null),
-      _Tone.connect => (t.ink, t.onInk, null),
+      // A white block is too loud on the dark page: tinted blue there,
+      // like the reset / sounder buttons.
+      _Tone.connect =>
+        t.isDark ? (t.infoTint, t.info, t.info) : (t.ink, t.onInk, null),
       _Tone.reset => (t.successTint, t.success, t.success),
       _Tone.sounder => (t.warningTint, t.warning, t.warning),
       _Tone.logs => (t.surfaceMuted, t.ink, t.borderStrong),

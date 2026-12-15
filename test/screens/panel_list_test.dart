@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/theme_provider.dart';
 import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
 import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
 import 'package:fog_gen_new/presentation/screens/logs/logs_screen.dart';
@@ -224,6 +225,34 @@ void main() {
     expect(bg('ALARM RESET'), AppPalette.successTint);
     expect(bg('SOUNDER OFF'), AppPalette.warningTint);
     expect(bg('LOGS'), AppPalette.surfaceMuted);
+    await leave(tester);
+  });
+
+  testWidgets('dark: CONNECT is a blue tint, not a white block; header sits '
+      'on the page', (tester) async {
+    ThemeModeNotifier.defaultOverride = ThemeMode.dark;
+    await openList(tester);
+    final card = find.byType(PanelCard).first;
+    final connect = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.descendant(of: card, matching: find.text('CONNECT')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(
+      connect.style!.backgroundColor!.resolve({}),
+      AppDarkPalette.infoTint,
+    );
+    expect(connect.style!.foregroundColor!.resolve({}), AppDarkPalette.info);
+    final band = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byKey(const ValueKey('home-header')),
+            matching: find.byType(Container),
+          )
+          .last,
+    );
+    expect((band.decoration! as BoxDecoration).color, AppDarkPalette.page);
     await leave(tester);
   });
 
