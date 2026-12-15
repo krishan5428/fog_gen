@@ -775,12 +775,19 @@ class PanelSR1Notifier extends Notifier<PanelSR1State> {
       state = state.copyWith(
         date:
             "${dt.day.toString().padLeft(2, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.year}",
-        time:
-            "${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}",
+        time: panelClockTime(dt),
         isAm: dt.hour < 12,
       );
     });
   }
+}
+
+/// 12-hour clock text, e.g. 05:51:16 for 17:51:16; the AM / PM marker
+/// next to it shows which half of the day.
+String panelClockTime(DateTime dt) {
+  final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(h12)}:${two(dt.minute)}:${two(dt.second)}';
 }
 
 final panelSR1Provider = NotifierProvider.autoDispose

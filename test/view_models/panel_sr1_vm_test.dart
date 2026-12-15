@@ -49,6 +49,13 @@ Future<PanelSR1State> load(FakeSr1 repo) async {
 }
 
 void main() {
+  test('panel clock is 12-hour next to the AM / PM marker', () {
+    expect(panelClockTime(DateTime(2026, 12, 15, 17, 51, 16)), '05:51:16');
+    expect(panelClockTime(DateTime(2026, 12, 15, 0, 5, 9)), '12:05:09');
+    expect(panelClockTime(DateTime(2026, 12, 15, 12, 0, 0)), '12:00:00');
+    expect(panelClockTime(DateTime(2026, 12, 15, 8, 30, 15)), '08:30:15');
+  });
+
   setUp(() => Application().mPassword = '1234');
 
   test('initial load reads 009, 008, 007, 011, 020 and parses them', () async {
