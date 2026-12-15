@@ -217,15 +217,9 @@ class _MqttPanelDetailsScreenState
       return false;
     }
 
-    // 5. Check if any changes were made
-    final isChanged =
-        siteName != widget.panelData.siteName ||
-        siteAddress != widget.panelData.siteAddress ||
-        simNumber != widget.panelData.panelSimNumber ||
-        adminSimNumber != widget.panelData.adminMobileNumber ||
-        imei != widget.panelData.panelImei;
-
-    if (!isChanged) {
+    // 5. Check if any changes were made (the button is off without one;
+    // this is a second guard).
+    if (!_hasChanges) {
       _showToast(
         message: "No changes made to update",
         type: ToastificationType.warning,
@@ -234,6 +228,25 @@ class _MqttPanelDetailsScreenState
     }
 
     return true;
+  }
+
+  List<TextEditingController> get _editable => [
+    siteNameController,
+    siteAddressController,
+    imeiController,
+    panelSimController,
+    adminSimController,
+  ];
+
+  /// True when a field differs from what is saved, so UPDATE DEVICE has
+  /// something to send.
+  bool get _hasChanges {
+    final p = widget.panelData;
+    return siteNameController.text.trim() != p.siteName.trim() ||
+        siteAddressController.text.trim() != p.siteAddress.trim() ||
+        imeiController.text.trim() != p.panelImei.trim() ||
+        panelSimController.text.trim() != p.panelSimNumber.trim() ||
+        adminSimController.text.trim() != p.adminMobileNumber.trim();
   }
 
   Future<void> _savePanel() async {
@@ -538,7 +551,15 @@ class _MqttPanelDetailsScreenState
 
             // Actions Block
             if (!isGuest) ...[
-              AppButton.primary(label: 'UPDATE DEVICE', onPressed: _savePanel),
+              // Enabled only after a field is changed.
+              ListenableBuilder(
+                listenable: Listenable.merge(_editable),
+                builder: (context, _) => AppButton.primary(
+                  key: const ValueKey('update-device'),
+                  label: 'UPDATE DEVICE',
+                  onPressed: _hasChanges ? _savePanel : null,
+                ),
+              ),
               const SizedBox(height: 12),
             ],
             SizedBox(

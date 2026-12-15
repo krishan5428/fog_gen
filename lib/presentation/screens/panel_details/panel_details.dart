@@ -122,6 +122,28 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
     return true;
   }
 
+  /// The fields UPDATE DEVICE sends (address and admin number are saved by
+  /// their own sheets).
+  List<TextEditingController> get _saved => [
+    siteNameController,
+    panelSimController,
+    ipController,
+    portController,
+    staticIpController,
+    staticPortController,
+    passwordController,
+  ];
+
+  /// True when a field differs from the saved panel.
+  bool _hasChanges(PanelData p) =>
+      siteNameController.text.trim() != p.siteName.trim() ||
+      panelSimController.text.trim() != p.panelSimNumber.trim() ||
+      ipController.text.trim() != p.ipAdd.trim() ||
+      portController.text.trim() != p.portNo.trim() ||
+      staticIpController.text.trim() != p.staticIp.trim() ||
+      staticPortController.text.trim() != p.staticPort.trim() ||
+      passwordController.text.trim() != p.pass.trim();
+
   void _savePanel(PanelData panel) {
     if (!_validate(panel)) return;
     ref
@@ -335,9 +357,14 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
             ),
             const SizedBox(height: 28),
 
-            AppButton.primary(
-              label: 'UPDATE DEVICE',
-              onPressed: () => _savePanel(panel),
+            // Enabled only after a field is changed.
+            ListenableBuilder(
+              listenable: Listenable.merge(_saved),
+              builder: (context, _) => AppButton.primary(
+                key: const ValueKey('update-device'),
+                label: 'UPDATE DEVICE',
+                onPressed: _hasChanges(panel) ? () => _savePanel(panel) : null,
+              ),
             ),
             const SizedBox(height: 12),
             _outlinedButton(

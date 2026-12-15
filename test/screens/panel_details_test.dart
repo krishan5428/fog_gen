@@ -4,7 +4,9 @@ import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
 import 'package:fog_gen_new/core/repo/panel_repo.dart';
 import 'package:fog_gen_new/core/responses/panel_response.dart';
 import 'package:fog_gen_new/core/responses/update_panel_response.dart';
+import 'package:fog_gen_new/presentation/screens/mqtt_panel_details.dart';
 import 'package:fog_gen_new/presentation/screens/panel_details/panel_details.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../helpers/app_harness.dart';
 
@@ -164,5 +166,67 @@ void main() {
     expect(find.text('Site Name cannot be empty'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4)); // let the message close
     await leave(tester);
+  });
+
+  group('UPDATE DEVICE is on only after a change', () {
+    bool updateOn(WidgetTester tester) =>
+        tester
+            .widget<AppButton>(find.byKey(const ValueKey('update-device')))
+            .onPressed !=
+        null;
+
+    testWidgets('IP panel: off, on after an edit, off again when undone', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      expect(updateOn(tester), isFalse, reason: 'nothing changed yet');
+
+      await scrollTo(tester, field('Port Number'));
+      await tester.enterText(field('Port Number'), '6000');
+      await tester.pump();
+      expect(updateOn(tester), isTrue);
+
+      await tester.enterText(field('Port Number'), '5002'); // back to saved
+      await tester.pump();
+      expect(updateOn(tester), isFalse);
+
+      // Spaces only are no change either.
+      await tester.enterText(field('Port Number'), ' 5002 ');
+      await tester.pump();
+      expect(updateOn(tester), isFalse);
+
+      await tester.ensureVisible(find.text('UPDATE DEVICE'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('UPDATE DEVICE'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(repo.updates, isEmpty, reason: 'a disabled button sends nothing');
+      await leave(tester);
+    });
+
+    testWidgets('G4 device: off, on after an edit, off again when undone', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        harness(
+          MqttPanelDetailsScreen(
+            panelData: testPanel(imei: '861919084418721', type: '4GCOM'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(updateOn(tester), isFalse, reason: 'nothing changed yet');
+
+      await tester.enterText(field('Site Name'), 'New Site');
+      await tester.pump();
+      expect(updateOn(tester), isTrue);
+
+      await tester.enterText(field('Site Name'), 'Test Site');
+      await tester.pump();
+      expect(updateOn(tester), isFalse);
+      await leave(tester);
+    });
   });
 }
