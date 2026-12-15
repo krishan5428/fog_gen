@@ -8,7 +8,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
     context: pContext,
     builder: (dialogContext) {
       return Dialog(
-        backgroundColor: AppPalette.surfaceMuted,
+        backgroundColor: dialogContext.tokens.surfaceMuted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -20,7 +20,7 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
               const SizedBox(height: AppSpacing.md),
               Text(
                 'Choose an action for this link:',
-                style: AppText.body.copyWith(color: AppPalette.muted),
+                style: AppText.body.copyWith(color: dialogContext.tokens.muted),
               ),
               const SizedBox(height: 20),
               Row(
@@ -44,8 +44,8 @@ void showUrlDialog(BuildContext pContext, String url, String title) {
                       openWebPage(pContext, url);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.ink,
-                      foregroundColor: Colors.white,
+                      backgroundColor: dialogContext.tokens.ink,
+                      foregroundColor: dialogContext.tokens.onInk,
                     ),
                     child: const Text("Open Link"),
                   ),

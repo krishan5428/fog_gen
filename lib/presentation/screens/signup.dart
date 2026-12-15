@@ -7,6 +7,8 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
+import 'package:fog_gen_new/presentation/dialog/otp_code.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:fog_gen_new/utils/get_device_type.dart';
 import 'package:go_router/go_router.dart';
@@ -15,8 +17,6 @@ import '../../constants/urls.dart';
 import '../dialog/progress.dart';
 import '../dialog/url_dialog.dart';
 import 'login.dart';
-import 'package:fog_gen_new/presentation/dialog/otp_code.dart';
-import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -33,6 +33,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _rePasswordController = TextEditingController();
 
   bool _otpDialogOpen = false;
+  bool _obscurePass = true;
+  bool _obscureConfirm = true;
 
   @override
   void dispose() {
@@ -68,10 +70,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     }
 
     if (password.length < 6) {
-      ToastHelper.show(
-        context,
-        'Password must be at least 6 characters.',
-      );
+      ToastHelper.show(context, 'Password must be at least 6 characters.');
       return;
     }
 
@@ -165,12 +164,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
-    );
+    final t = context.tokens;
 
     ref.listen<AuthState>(authProvider, (prev, next) async {
       if (next.flow != AuthFlow.signup) return;
@@ -200,146 +194,245 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       }
     });
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: t.page,
+        body: SingleChildScrollView(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 50),
-              Image.asset('assets/images/logo.png', width: 120),
-              const SizedBox(height: 30),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "SignUp ",
-                    style: AppText.title.copyWith(fontWeight: FontWeight.bold),
+              // ── Hero Header ──
+              Container(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  MediaQuery.paddingOf(context).top + 12,
+                  AppSpacing.xl,
+                  32,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [t.heroStart, t.heroEnd],
                   ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              buildTextField("Enter Name", Icons.person, _nameController),
-              const SizedBox(height: 20),
-              buildTextField(
-                "Enter Mobile Number",
-                Icons.phone,
-                isNumber: true,
-                _mobileController,
-                maxLength: 10,
-              ),
-              const SizedBox(height: 20),
-              buildTextField(
-                "Enter Email",
-                Icons.email,
-                isEmail: true,
-                _emailController,
-              ),
-              const SizedBox(height: 20),
-              buildTextField(
-                "Enter Password",
-                Icons.password,
-                isPassword: true,
-                _passwordController,
-              ),
-              const SizedBox(height: 20),
-              buildTextField(
-                "Re-enter Password",
-                Icons.password,
-                isPassword: true,
-                _rePasswordController,
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Text(
-                    "By continuing, you accept our ",
-                    style: AppText.caption.copyWith(fontSize: 10),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(28),
                   ),
-                  RichText(
-                    text: TextSpan(
-                      text: ' Terms & Privacy Policy',
-                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppPalette.ink,
-                        decoration: TextDecoration.underline,
-                      ),
-                      recognizer: TapGestureRecognizer()
-                        ..onTap = () {
-                          showUrlDialog(
-                            context,
-                            policyUrl,
-                            'Terms & Privacy Policy',
-                          );
-                        },
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (Navigator.of(context).canPop())
+                          IconButton(
+                            tooltip: 'Back',
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.12,
+                              ),
+                              fixedSize: const Size(38, 38),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.sm,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 17,
+                              color: Colors.white,
+                            ),
+                          ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            height: 24,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              AppButton.primary(label: 'Sign up', onPressed: _handleSignUp),
-              const SizedBox(height: 15),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "Existing User?",
-                    style: AppText.caption.copyWith(color: AppPalette.ink),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const LoginScreen()),
-                      );
-                    },
-                    child: Text(
-                      "Login here!",
-                      style: AppText.caption.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppPalette.ink,
+                    const SizedBox(height: 20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Create account',
+                            style: AppText.display.copyWith(
+                              fontSize: 24,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Set up your FogShield monitoring profile.',
+                            style: AppText.body.copyWith(
+                              color: AppPalette.onInkMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+              ),
+
+              // ── Form Card ──
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AppTextField(
+                            label: 'Enter Name',
+                            controller: _nameController,
+                            prefixIcon: Icons.person_outline_rounded,
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          AppTextField(
+                            label: 'Enter Mobile Number',
+                            controller: _mobileController,
+                            prefixIcon: Icons.phone_outlined,
+                            keyboardType: TextInputType.phone,
+                            maxLength: 10,
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          AppTextField(
+                            label: 'Enter Email',
+                            controller: _emailController,
+                            prefixIcon: Icons.email_outlined,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          AppTextField(
+                            label: 'Enter Password',
+                            controller: _passwordController,
+                            prefixIcon: Icons.lock_outline_rounded,
+                            obscureText: _obscurePass,
+                            textInputAction: TextInputAction.next,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePass
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: t.muted,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _obscurePass = !_obscurePass),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          AppTextField(
+                            label: 'Re-enter Password',
+                            controller: _rePasswordController,
+                            prefixIcon: Icons.lock_outline_rounded,
+                            obscureText: _obscureConfirm,
+                            textInputAction: TextInputAction.done,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscureConfirm
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: t.muted,
+                              ),
+                              onPressed: () => setState(
+                                () => _obscureConfirm = !_obscureConfirm,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            children: [
+                              Text(
+                                'By continuing, you accept our ',
+                                style: AppText.caption.copyWith(color: t.muted),
+                              ),
+                              RichText(
+                                text: TextSpan(
+                                  text: 'Terms & Privacy Policy',
+                                  style: AppText.caption.copyWith(
+                                    color: t.ink,
+                                    fontWeight: FontWeight.w600,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                  recognizer: TapGestureRecognizer()
+                                    ..onTap = () {
+                                      showUrlDialog(
+                                        context,
+                                        policyUrl,
+                                        'Terms & Privacy Policy',
+                                      );
+                                    },
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          AppButton.primary(
+                            label: 'Sign up',
+                            onPressed: _handleSignUp,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Existing User?',
+                          style: AppText.small.copyWith(color: t.muted),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const LoginScreen(),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            'Login here!',
+                            style: AppText.small.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: t.ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget buildTextField(
-    String hintText,
-    IconData icon,
-    TextEditingController controller, {
-    bool isPassword = false,
-    bool isNumber = false,
-    bool isEmail = false,
-    int? maxLength,
-  }) {
-    return TextField(
-      obscureText: isPassword,
-      controller: controller,
-      keyboardType: isNumber
-          ? TextInputType.phone
-          : isEmail
-          ? TextInputType.emailAddress
-          : TextInputType.text,
-      maxLength: maxLength,
-      decoration: InputDecoration(
-        labelText: hintText,
-        prefixIcon: Icon(icon, color: AppPalette.ink),
-        labelStyle: AppText.body,
-        border: const OutlineInputBorder(
-          borderSide: BorderSide(color: AppPalette.ink),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        focusedBorder: const OutlineInputBorder(
-          borderSide: BorderSide(color: AppPalette.ink, width: 1.5),
         ),
       ),
     );
@@ -374,9 +467,7 @@ class _SignupOtpDialogState extends ConsumerState<_SignupOtpDialog> {
 
   @override
   Widget build(BuildContext context) {
-    // Empty the code field when it can no longer work: a new code was sent
-    // (the dialog is only open after the first one), or the server says the
-    // code expired / had too many wrong tries.
+    final t = context.tokens;
     ref.listen<AuthState>(authProvider, (prev, next) {
       if (next.flow != AuthFlow.signup || prev?.eventSeq == next.eventSeq) {
         return;
@@ -389,8 +480,8 @@ class _SignupOtpDialogState extends ConsumerState<_SignupOtpDialog> {
     });
 
     return AlertDialog(
-      backgroundColor: Colors.white,
-      title: const Text('Verify Email'),
+      backgroundColor: t.surface,
+      title: Text('Verify Email', style: AppText.title.copyWith(color: t.ink)),
       content: SizedBox(
         width: MediaQuery.of(context).size.width * 0.85,
         child: SingleChildScrollView(
@@ -402,7 +493,7 @@ class _SignupOtpDialogState extends ConsumerState<_SignupOtpDialog> {
               children: [
                 Text(
                   'Enter the 6-digit verification code sent to ${widget.email}.',
-                  style: AppText.small,
+                  style: AppText.small.copyWith(color: t.inkSoft),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppTextField(
@@ -425,7 +516,10 @@ class _SignupOtpDialogState extends ConsumerState<_SignupOtpDialog> {
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: _verifying ? null : widget.onResend,
-                    child: const Text('Resend code', style: AppText.body),
+                    child: Text(
+                      'Resend code',
+                      style: AppText.body.copyWith(color: t.ink),
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -438,13 +532,16 @@ class _SignupOtpDialogState extends ConsumerState<_SignupOtpDialog> {
                       onPressed: _verifying
                           ? null
                           : () => Navigator.of(context).pop(),
-                      child: const Text('Cancel', style: AppText.body),
+                      child: Text(
+                        'Cancel',
+                        style: AppText.body.copyWith(color: t.muted),
+                      ),
                     ),
                     ElevatedButton(
                       key: const ValueKey('signup-verify-otp'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppPalette.ink,
-                        foregroundColor: Colors.white,
+                        backgroundColor: t.ink,
+                        foregroundColor: t.onInk,
                       ),
                       onPressed: _verifying
                           ? null

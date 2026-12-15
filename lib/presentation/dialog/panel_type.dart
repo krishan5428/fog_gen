@@ -28,7 +28,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
   Widget build(BuildContext context) {
     final product = _product;
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: context.tokens.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Stack(
@@ -72,7 +72,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
               child: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.tokens.surface,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -82,7 +82,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                     ),
                   ],
                 ),
-                child: const Icon(Icons.close, size: 20, color: AppPalette.ink),
+                child: Icon(Icons.close, size: 20, color: context.tokens.ink),
               ),
             ),
           ),
@@ -95,7 +95,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppPalette.ink,
+        color: context.tokens.ink,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -103,9 +103,13 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
           if (onBack != null)
             GestureDetector(
               onTap: onBack,
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.only(right: 8),
-                child: Icon(Icons.arrow_back, color: Colors.white, size: 18),
+                child: Icon(
+                  Icons.arrow_back,
+                  color: context.tokens.onInk,
+                  size: 18,
+                ),
               ),
             ),
           Expanded(
@@ -113,7 +117,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
               text,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.white,
+                color: context.tokens.onInk,
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
                 letterSpacing: 0.5,
@@ -133,12 +137,12 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         key: ValueKey('model-${model.code}'),
-        color: Colors.white,
+        color: context.tokens.surface,
         elevation: 1.5,
         shadowColor: AppPalette.shadow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: AppPalette.border),
+          side: BorderSide(color: context.tokens.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -168,12 +172,12 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: AppPalette.ink.withValues(alpha: 0.08),
+                    color: context.tokens.ink.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     model.hasIp ? Icons.lan : Icons.cell_tower,
-                    color: AppPalette.ink,
+                    color: context.tokens.ink,
                     size: 20,
                   ),
                 ),
@@ -185,8 +189,8 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                     children: [
                       Text(
                         model.code,
-                        style: const TextStyle(
-                          color: AppPalette.ink,
+                        style: TextStyle(
+                          color: context.tokens.ink,
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),
@@ -195,7 +199,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                       Text(
                         '${model.cubicFeet} cu ft',
                         style: TextStyle(
-                          color: AppPalette.inkSoft,
+                          color: context.tokens.inkSoft,
                           fontWeight: FontWeight.w500,
                           fontSize: 12.5,
                         ),
@@ -204,7 +208,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.chevron_right, color: AppPalette.ink),
+                Icon(Icons.chevron_right, color: context.tokens.ink),
               ],
             ),
           ),
@@ -224,10 +228,10 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
       child: Card(
         elevation: 3,
         shadowColor: AppPalette.shadow,
-        color: Colors.white,
+        color: context.tokens.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: AppPalette.border),
+          side: BorderSide(color: context.tokens.border),
         ),
         child: InkWell(
           onTap: onTap,
@@ -244,7 +248,7 @@ class _PanelTypeDialogState extends State<PanelTypeDialog> {
                 Text(
                   title,
                   style: TextStyle(
-                    color: AppPalette.ink,
+                    color: context.tokens.ink,
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                   ),

@@ -42,7 +42,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
     final mobile = user?.mobile ?? '';
 
     return Drawer(
-      backgroundColor: Colors.white,
+      backgroundColor: context.tokens.surface,
       shape: const RoundedRectangleBorder(),
       // The dark header runs up under the status bar.
       child: SafeArea(
@@ -60,7 +60,8 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                 24,
                 22,
               ),
-              decoration: const BoxDecoration(color: AppPalette.ink),
+              // Stays dark in both themes, like the other hero headers.
+              decoration: BoxDecoration(color: context.tokens.heroStart),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -92,7 +93,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                     width: 22,
                     height: 3,
                     decoration: BoxDecoration(
-                      color: AppPalette.brand,
+                      color: context.tokens.brand,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -185,15 +186,15 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 24, 16),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppPalette.border)),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: context.tokens.border)),
               ),
               child: Row(
                 children: [
                   TextButton(
                     onPressed: () => confirmLogOut(context),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppPalette.brand,
+                      foregroundColor: context.tokens.brand,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 12,
@@ -211,10 +212,10 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                   const Spacer(),
                   Text(
                     'Version $_version',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Montserrat',
                       fontSize: 12,
-                      color: AppPalette.muted,
+                      color: context.tokens.muted,
                     ),
                   ),
                 ],
@@ -234,16 +235,16 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
       decoration: first
           ? null
-          : const BoxDecoration(
-              border: Border(top: BorderSide(color: AppPalette.border)),
+          : BoxDecoration(
+              border: Border(top: BorderSide(color: context.tokens.border)),
             ),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Montserrat',
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: AppPalette.brand,
+          color: context.tokens.brand,
           letterSpacing: 1.4,
         ),
       ),
@@ -258,7 +259,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
       child: Material(
-        color: selected ? AppPalette.surfaceMuted : Colors.transparent,
+        color: selected ? context.tokens.surfaceMuted : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -273,7 +274,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                 fontFamily: 'Montserrat',
                 fontSize: 14.5,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: AppPalette.ink,
+                color: context.tokens.ink,
               ),
             ),
           ),

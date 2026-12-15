@@ -49,7 +49,7 @@ void showDestinationIPUpdateData(
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppPalette.surfaceMuted,
+    backgroundColor: context.tokens.surfaceMuted,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -91,7 +91,7 @@ void showDestinationIPUpdateData(
                       height: 4,
                       width: 40,
                       decoration: BoxDecoration(
-                        color: AppPalette.borderStrong,
+                        color: context.tokens.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -105,8 +105,8 @@ void showDestinationIPUpdateData(
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: AppPalette.ink),
+                      color: context.tokens.surface,
+                      border: Border.all(color: context.tokens.ink),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: DropdownButton<String>(
@@ -154,7 +154,7 @@ void showDestinationIPUpdateData(
                               child: Text(
                                 e,
                                 style: AppText.body.copyWith(
-                                  color: AppPalette.danger,
+                                  color: context.tokens.danger,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -173,8 +173,8 @@ void showDestinationIPUpdateData(
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppPalette.ink,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.ink,
+                          foregroundColor: context.tokens.onInk,
                         ),
                         onPressed: () async {
                           validateFields();

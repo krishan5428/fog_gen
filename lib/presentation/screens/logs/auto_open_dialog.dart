@@ -55,8 +55,8 @@ class _AutoOpenDialogState extends State<AutoOpenDialog> {
         ElevatedButton(
           onPressed: () => Navigator.pop(context, true),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppPalette.ink,
-            foregroundColor: Colors.white,
+            backgroundColor: context.tokens.ink,
+            foregroundColor: context.tokens.onInk,
           ),
           child: const Text("Open Now"),
         ),

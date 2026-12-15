@@ -23,7 +23,7 @@ Future<PanelData?> showAdminMobileNumberChangeBottomSheet(
   return showModalBottomSheet<PanelData>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppPalette.surfaceMuted,
+    backgroundColor: context.tokens.surfaceMuted,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -96,7 +96,7 @@ class _ChangeAdminMobileSheetState
                 height: 4,
                 width: 40,
                 decoration: BoxDecoration(
-                  color: AppPalette.borderStrong,
+                  color: context.tokens.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -146,7 +146,7 @@ class _ChangeAdminMobileSheetState
                   _errorText!,
                   textAlign: TextAlign.center,
                   style: AppText.body.copyWith(
-                    color: AppPalette.danger,
+                    color: context.tokens.danger,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                   ),
@@ -162,8 +162,8 @@ class _ChangeAdminMobileSheetState
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppPalette.ink,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tokens.ink,
+                    foregroundColor: context.tokens.onInk,
                   ),
                   onPressed: _submit,
                   child: const Text('Submit'),
@@ -242,13 +242,15 @@ class _ChangeAdminMobileSheetState
       if (!mounted) return;
       if (isSend) {
         unawaited(
-          ref.read(panelsProvider.notifier).updatePanelData(
-            userId: panel.usrId,
-            panelId: panel.pnlId,
-            key: 'admin_mobile_number',
-            value: newAdminMobileNumber,
-            flow: PanelActionFlow.changeAdminNumber,
-          ),
+          ref
+              .read(panelsProvider.notifier)
+              .updatePanelData(
+                userId: panel.usrId,
+                panelId: panel.pnlId,
+                key: 'admin_mobile_number',
+                value: newAdminMobileNumber,
+                flow: PanelActionFlow.changeAdminNumber,
+              ),
         );
       } else {
         ToastHelper.show(context, 'Cancelled');

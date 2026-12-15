@@ -161,7 +161,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         behavior: HitTestBehavior.translucent,
         onTap: notifier.onUserInteraction,
         child: Scaffold(
-          backgroundColor: AppPalette.page,
+          backgroundColor: context.tokens.page,
           appBar: CustomAppBar(
             pageName: 'Dashboard',
             isFilter: false,
@@ -252,10 +252,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   /// Panel settings talk to the panel themselves, so the dashboard's live
   /// link is closed first (asked, when connected).
-  Future<void> _openSettings(
-    MainState mainState,
-    MainNotifier notifier,
-  ) async {
+  Future<void> _openSettings(MainState mainState, MainNotifier notifier) async {
     if (mainState.isConnected) {
       final ok = await showConfirmationDialog(
         context: context,

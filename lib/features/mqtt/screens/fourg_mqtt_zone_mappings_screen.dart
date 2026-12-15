@@ -167,7 +167,7 @@ class _FourGMqttZoneMappingsScreenState
     final int zoneCount = is2Zone ? 2 : _inputNumbers.length;
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: CustomAppBar(
         pageName: 'Zone Mapping',
         isFilter: false,
@@ -191,9 +191,9 @@ class _FourGMqttZoneMappingsScreenState
                 height: 52,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppPalette.ink,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: AppPalette.ink.withValues(
+                    backgroundColor: context.tokens.ink,
+                    foregroundColor: context.tokens.onInk,
+                    disabledBackgroundColor: context.tokens.ink.withValues(
                       alpha: 0.5,
                     ),
                     shape: RoundedRectangleBorder(
@@ -225,13 +225,13 @@ class _FourGMqttZoneMappingsScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppPalette.borderStrong.withValues(alpha: 0.4),
+        color: context.tokens.borderStrong.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.borderStrong),
+        border: Border.all(color: context.tokens.borderStrong),
       ),
       child: Row(
         children: [
-          const Icon(Icons.business, color: AppPalette.ink, size: 24),
+          Icon(Icons.business, color: context.tokens.ink, size: 24),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -242,7 +242,7 @@ class _FourGMqttZoneMappingsScreenState
                   style: TextStyle(
                     fontSize: 10.sp,
                     fontWeight: FontWeight.bold,
-                    color: AppPalette.ink,
+                    color: context.tokens.ink,
                     letterSpacing: 0.5,
                     fontFamily: 'Montserrat',
                   ),
@@ -253,7 +253,7 @@ class _FourGMqttZoneMappingsScreenState
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 15.sp,
-                    color: AppPalette.ink,
+                    color: context.tokens.ink,
                     fontFamily: 'Montserrat',
                   ),
                 ),
@@ -268,9 +268,9 @@ class _FourGMqttZoneMappingsScreenState
   Widget _buildInputDropdown(int zoneCount) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.tokens.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.border),
+        border: Border.all(color: context.tokens.border),
         boxShadow: [
           BoxShadow(
             color: AppPalette.shadow,
@@ -284,12 +284,12 @@ class _FourGMqttZoneMappingsScreenState
         child: DropdownButton<int>(
           value: _selectedIndex,
           isExpanded: true,
-          icon: const Icon(Icons.keyboard_arrow_down, color: AppPalette.ink),
+          icon: Icon(Icons.keyboard_arrow_down, color: context.tokens.ink),
           style: TextStyle(
             fontFamily: 'Montserrat',
             fontWeight: FontWeight.w600,
             fontSize: 15.sp,
-            color: AppPalette.ink,
+            color: context.tokens.ink,
           ),
           items: List.generate(
             zoneCount,
@@ -313,8 +313,8 @@ class _FourGMqttZoneMappingsScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppPalette.ink),
+            CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(context.tokens.ink),
             ),
             const SizedBox(height: 16),
             Text(
@@ -323,7 +323,7 @@ class _FourGMqttZoneMappingsScreenState
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.w600,
                 fontSize: 14.sp,
-                color: AppPalette.muted,
+                color: context.tokens.muted,
               ),
             ),
           ],
@@ -335,9 +335,9 @@ class _FourGMqttZoneMappingsScreenState
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.tokens.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppPalette.border),
+          border: Border.all(color: context.tokens.border),
           boxShadow: [
             BoxShadow(
               color: AppPalette.shadow,
@@ -357,7 +357,7 @@ class _FourGMqttZoneMappingsScreenState
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.bold,
                   fontSize: 12.sp,
-                  color: AppPalette.muted,
+                  color: context.tokens.muted,
                   letterSpacing: 0.4,
                 ),
               ),
@@ -378,23 +378,20 @@ class _FourGMqttZoneMappingsScreenState
                 ),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: AppPalette.page,
+                  fillColor: context.tokens.page,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppPalette.border),
+                    borderSide: BorderSide(color: context.tokens.border),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(
-                      color: AppPalette.ink,
-                      width: 2,
-                    ),
+                    borderSide: BorderSide(color: context.tokens.ink, width: 2),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   counterText: '',
                 ),
               ),
             ),
-            Divider(height: 1, thickness: 1, color: AppPalette.border),
+            Divider(height: 1, thickness: 1, color: context.tokens.border),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Row(
@@ -406,13 +403,13 @@ class _FourGMqttZoneMappingsScreenState
                         fontFamily: 'Montserrat',
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w600,
-                        color: AppPalette.ink,
+                        color: context.tokens.ink,
                       ),
                     ),
                   ),
                   Switch(
                     value: _enabled,
-                    activeThumbColor: AppPalette.ink,
+                    activeThumbColor: context.tokens.ink,
                     onChanged: _isSaving
                         ? null
                         : (v) => setState(() => _enabled = v),

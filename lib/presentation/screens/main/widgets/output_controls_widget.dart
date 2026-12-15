@@ -23,32 +23,32 @@ class OutputControlsWidget extends ConsumerWidget {
             borderRadius: BorderRadius.circular(16.0),
           ),
           elevation: 4,
-          backgroundColor: Colors.white,
+          backgroundColor: context.tokens.surface,
           title: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 18,
-              color: AppPalette.ink,
+              color: context.tokens.ink,
             ),
           ),
           content: Text(
             content,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14,
-              color: AppPalette.inkSoft,
+              color: context.tokens.inkSoft,
             ),
           ),
           actions: <Widget>[
             TextButton(
-              child: const Text(
+              child: Text(
                 "Cancel",
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w600,
-                  color: AppPalette.muted,
+                  color: context.tokens.muted,
                 ),
               ),
               onPressed: () {
@@ -56,7 +56,7 @@ class OutputControlsWidget extends ConsumerWidget {
               },
             ),
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppPalette.ink),
+              style: TextButton.styleFrom(foregroundColor: context.tokens.ink),
               child: const Text(
                 "Confirm",
                 style: TextStyle(
@@ -91,15 +91,17 @@ class OutputControlsWidget extends ConsumerWidget {
     final String sounderButtonText = isSounderOn ? "OFF SOUNDER" : "ON SOUNDER";
 
     final ButtonStyle sounderButtonStyle = ElevatedButton.styleFrom(
-      backgroundColor: isSounderOn ? AppPalette.ink : AppPalette.inkSoft,
-      foregroundColor: Colors.white,
+      backgroundColor: isSounderOn
+          ? context.tokens.ink
+          : context.tokens.inkSoft,
+      foregroundColor: context.tokens.onInk,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
     );
 
     final ButtonStyle triggerButtonStyle = ElevatedButton.styleFrom(
-      backgroundColor: AppPalette.warning,
-      foregroundColor: Colors.white,
+      backgroundColor: context.tokens.warning,
+      foregroundColor: context.tokens.onInk,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
     );
@@ -108,8 +110,8 @@ class OutputControlsWidget extends ConsumerWidget {
     final String fanButtonText = isFanOn ? "OFF EXHAUST FAN" : "ON EXHAUST FAN";
 
     final ButtonStyle fanButtonStyle = ElevatedButton.styleFrom(
-      backgroundColor: isFanOn ? AppPalette.muted : AppPalette.success,
-      foregroundColor: Colors.white,
+      backgroundColor: isFanOn ? context.tokens.muted : context.tokens.success,
+      foregroundColor: context.tokens.onInk,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
     );
@@ -214,8 +216,8 @@ class OutputControlsWidget extends ConsumerWidget {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppPalette.success,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.success,
+                  foregroundColor: context.tokens.onInk,
                   shape: const StadiumBorder(),
                   textStyle: buttonTextStyle,
                 ),

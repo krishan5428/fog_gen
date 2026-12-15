@@ -108,7 +108,7 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: AppPalette.page,
+        backgroundColor: context.tokens.page,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -124,13 +124,13 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
                         width: 64,
                         height: 64,
                         decoration: BoxDecoration(
-                          color: AppPalette.warningTint,
+                          color: context.tokens.warningTint,
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.system_update_rounded,
                           size: 32,
-                          color: AppPalette.warning,
+                          color: context.tokens.warning,
                         ),
                       ),
                     ),
@@ -144,7 +144,7 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: AppText.body.copyWith(color: AppPalette.muted),
+                      style: AppText.body.copyWith(color: context.tokens.muted),
                     ),
                     if (installed.isNotEmpty || minVersion.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.lg),
@@ -154,9 +154,9 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
                           vertical: AppSpacing.sm,
                         ),
                         decoration: BoxDecoration(
-                          color: AppPalette.surfaceMuted,
+                          color: context.tokens.surfaceMuted,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(color: AppPalette.border),
+                          border: Border.all(color: context.tokens.border),
                         ),
                         child: Text(
                           [
@@ -165,7 +165,7 @@ class _UpdateAppScreenState extends State<UpdateAppScreen> {
                           ].join('   •   '),
                           textAlign: TextAlign.center,
                           style: AppText.small.copyWith(
-                            color: AppPalette.inkSoft,
+                            color: context.tokens.inkSoft,
                           ),
                         ),
                       ),

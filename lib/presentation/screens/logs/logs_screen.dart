@@ -17,13 +17,15 @@ class LogsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
     final viewState = ref.watch(logsProvider(panelData));
     final notifier = ref.read(logsProvider(panelData).notifier);
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: t.page,
       appBar: CustomAppBar(
-        pageName: "Logs",
+        pageName: 'Event Logs',
+        subtitle: panelData.siteName,
         isFilter: false,
         isDash: false,
         isProfile: false,
@@ -31,13 +33,14 @@ class LogsScreen extends ConsumerWidget {
         extraActions: [
           if (viewState.status == LogsState.success &&
               viewState.logs.isNotEmpty)
-            TextButton(
+            TextButton.icon(
               onPressed: () => _showExportDialog(context, notifier),
-              child: Text(
-                "Export Log",
+              icon: Icon(Icons.picture_as_pdf_outlined, size: 18, color: t.ink),
+              label: Text(
+                'Export',
                 style: AppText.bodyStrong.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
+                  color: t.ink,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -45,17 +48,19 @@ class LogsScreen extends ConsumerWidget {
         ],
       ),
       body: switch (viewState.status) {
-        LogsState.loading => const StateView.loading(),
+        LogsState.loading => const StateView.loading(
+          message: 'Loading panel history…',
+        ),
         LogsState.error => StateView.error(
-            title: 'Could not load logs',
-            onRetry: notifier.fetchLogs,
-          ),
+          title: 'Could not load logs',
+          onRetry: notifier.fetchLogs,
+        ),
         LogsState.empty => const StateView.empty(
-            icon: Icons.receipt_long_outlined,
-            title: 'No logs yet',
-            message: 'Events from this panel will appear here.',
-          ),
-        LogsState.success => _tableState(viewState.logs),
+          icon: Icons.receipt_long_outlined,
+          title: 'No logs yet',
+          message: 'Events from this panel will appear here.',
+        ),
+        LogsState.success => _timelineList(context, viewState.logs, notifier),
       },
     );
   }
@@ -64,13 +69,13 @@ class LogsScreen extends ConsumerWidget {
     BuildContext context,
     LogsNotifier notifier,
   ) async {
-    final bool? confirm = await showConfirmationDialog(
+    final confirm = await showConfirmationDialog(
       context: context,
-      title: "Save PDF",
+      title: 'Save PDF',
       message:
           "This will save the logs to 'fogshield/logs' in your phone storage.",
-      confirmText: "Save",
-      cancelText: "Cancel",
+      confirmText: 'Save',
+      cancelText: 'Cancel',
     );
 
     if (confirm == true && context.mounted) {
@@ -78,69 +83,99 @@ class LogsScreen extends ConsumerWidget {
     }
   }
 
-  // UPDATED LOGS SCREEN AS A THREE-COLUMN TABLE
-  Widget _tableState(List<LogEntry> logs) {
-    final timeFormat = DateFormat("hh:mm:ss a");
-    final dateFormat = DateFormat("MMM dd, yyyy");
+  Widget _timelineList(
+    BuildContext context,
+    List<LogEntry> logs,
+    LogsNotifier notifier,
+  ) {
+    final t = context.tokens;
+    final timeFormat = DateFormat('hh:mm:ss a');
+    final dateFormat = DateFormat('dd MMM yyyy');
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.vertical,
-      child: SizedBox(
-        width: double.infinity,
-        child: DataTable(
-          headingRowColor: WidgetStateProperty.all(AppPalette.surfaceMuted),
-          columnSpacing: 12,
-          horizontalMargin: 10,
-          columns: [
-            DataColumn(
-              label: Text(
-                'Alert Name',
-                style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-            DataColumn(
-              label: Text(
-                'Time',
-                style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-            DataColumn(
-              label: Text(
-                'Date',
-                style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-          rows: logs.map((log) {
-            return DataRow(
-              cells: [
-                DataCell(
-                  SizedBox(
-                    width: 120, // Constrain width for long alert names
-                    child: Text(
-                      log.message,
-                      style: AppText.small,
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 2,
-                    ),
+    return RefreshIndicator(
+      color: t.ink,
+      onRefresh: notifier.fetchLogs,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.xl,
+        ),
+        itemCount: logs.length,
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+        itemBuilder: (context, index) {
+          final log = logs[index];
+          final lower = log.message.toLowerCase();
+          final isAlert =
+              lower.contains('fire') ||
+              lower.contains('fog') ||
+              lower.contains('alarm') ||
+              lower.contains('tamper') ||
+              lower.contains('panic');
+          return AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: isAlert ? t.brandTint : t.surfaceMuted,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Icon(
+                    isAlert
+                        ? Icons.warning_amber_rounded
+                        : Icons.history_rounded,
+                    size: 18,
+                    color: isAlert ? t.brand : t.inkSoft,
                   ),
                 ),
-                DataCell(
-                  Text(
-                    timeFormat.format(log.timestamp),
-                    style: AppText.caption.copyWith(color: AppPalette.ink),
-                  ),
-                ),
-                DataCell(
-                  Text(
-                    dateFormat.format(log.timestamp),
-                    style: AppText.caption.copyWith(color: AppPalette.ink),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        log.message,
+                        style: AppText.bodyStrong.copyWith(color: t.ink),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            size: 12,
+                            color: t.muted,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            dateFormat.format(log.timestamp),
+                            style: AppText.caption.copyWith(color: t.muted),
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 12,
+                            color: t.muted,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            timeFormat.format(log.timestamp),
+                            style: AppText.caption.copyWith(color: t.muted),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],
-            );
-          }).toList(),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

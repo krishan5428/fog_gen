@@ -124,7 +124,9 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
     final vendorEmailAddress = vendorEmailIdController.text.trim();
     final vendorAddress = vendorAddressController.text.trim();
     userId = await SharedPreferenceHelper.getUserId();
-    final currentTime = DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now());
+    final currentTime = DateFormat(
+      'yyyy-MM-dd HH:mm:ss',
+    ).format(DateTime.now());
     AppLogger.d('Add Vendor Params:');
     AppLogger.d('userId: $userId');
     AppLogger.d('vendorName: $vendorName');
@@ -139,7 +141,9 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
       ToastHelper.show(context, 'User ID not found');
       return;
     }
-    await ref.read(vendorProvider.notifier).addVendor(
+    await ref
+        .read(vendorProvider.notifier)
+        .addVendor(
           userId: userId.toString(),
           vendorName: vendorName,
           vendorEmail: vendorEmailAddress,
@@ -198,7 +202,7 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
     });
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: CustomAppBar(
         pageName: 'Add Vendor',
         isFilter: false,
@@ -209,19 +213,19 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
       body: Column(
         children: [
           Container(
-            color: AppPalette.borderStrong,
+            color: context.tokens.borderStrong,
             padding: EdgeInsets.symmetric(
               horizontal: spacingBwtView,
               vertical: spacingBwtView * 0.7,
             ),
             child: Row(
               children: [
-                Icon(Icons.info, size: fontSize, color: AppPalette.ink),
+                Icon(Icons.info, size: fontSize, color: context.tokens.ink),
                 SizedBox(width: spacingBwtView * 0.5),
                 Text(
                   'Please add the Vendor details...',
                   style: TextStyle(
-                    color: AppPalette.ink,
+                    color: context.tokens.ink,
                     fontSize: smallTextSize,
                   ),
                 ),
@@ -273,7 +277,7 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
                       child: Text(
                         'Skip for now',
                         style: TextStyle(
-                          color: AppPalette.ink,
+                          color: context.tokens.ink,
                           fontSize: fontSize,
                           fontWeight: FontWeight.w600,
                         ),

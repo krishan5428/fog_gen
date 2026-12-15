@@ -5,27 +5,46 @@ Widget buildContactItem(
   BuildContext context, {
   required IconData icon,
   required String text,
+  String? label,
 }) {
-  return GestureDetector(
-    onTap: () {},
-    child: Container(
-      padding: EdgeInsets.all(15),
-      child: Row(
-        children: [
-          Icon(icon, color: AppPalette.ink, size: 18),
-          SizedBox(width: 15),
-          Expanded(
-            child: Text(
-              text,
-              style: AppText.bodyStrong.copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
+  final t = context.tokens;
+  return Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: 14,
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: t.surfaceMuted,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
-        ],
-      ),
+          child: Icon(icon, color: t.inkSoft, size: 18),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (label != null) ...[
+                Text(label, style: AppText.caption.copyWith(color: t.muted)),
+                const SizedBox(height: 2),
+              ],
+              Text(
+                text,
+                style: AppText.bodyStrong.copyWith(
+                  color: t.ink,
+                  fontSize: 14.5,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

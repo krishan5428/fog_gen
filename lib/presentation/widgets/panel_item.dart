@@ -18,7 +18,6 @@ import 'package:fog_gen_new/presentation/screens/main/main_screen.dart';
 
 import '../../core/data/pojo/panel_data.dart';
 import '../../core/utils/application_class.dart';
-import '../../utils/responsive.dart';
 import '../screens/panel_details/panel_details.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
@@ -54,18 +53,34 @@ class PanelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fontSize = Responsive.fontSize(context);
-    final smallTextSize = Responsive.smallTextSize(context);
+    final t = context.tokens;
+    final hasUnread = lastAlert != null && !lastAlert!.isRead;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: AppCard(
+        borderColor: hasUnread ? t.brand.withValues(alpha: 0.35) : t.border,
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: hasUnread ? t.brandTint : t.surfaceMuted,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(
+                    _isFourG ? Icons.cell_tower_rounded : Icons.shield_outlined,
+                    size: 21,
+                    color: hasUnread ? t.brand : t.ink,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,29 +89,39 @@ class PanelCard extends StatelessWidget {
                         panelData.siteName.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          color: AppPalette.ink,
-                          fontSize: fontSize * 1.15,
+                        style: AppText.title.copyWith(
+                          color: t.ink,
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 0.3,
+                          letterSpacing: 0.2,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        panelData.panelName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppPalette.muted,
-                          fontSize: smallTextSize * 0.85,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      Row(
+                        children: [
+                          StatusPill(
+                            label: _isFourG ? '4G' : 'IP/GSM',
+                            foreground: _isFourG ? t.info : t.muted,
+                            background: _isFourG ? t.infoTint : t.surfaceMuted,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              panelData.panelName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.small.copyWith(
+                                color: t.muted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.sm),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -106,31 +131,41 @@ class PanelCard extends StatelessWidget {
                     ),
                   ),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppPalette.ink,
-                    backgroundColor: AppPalette.surfaceMuted,
+                    foregroundColor: t.ink,
+                    backgroundColor: t.surfaceMuted,
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
+                      horizontal: 12,
                       vertical: 6,
                     ),
                     minimumSize: const Size(0, 32),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: Text(
-                    'DETAILS',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.w700,
-                      fontSize: smallTextSize * 0.8,
-                      letterSpacing: 0.5,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'DETAILS',
+                        style: AppText.caption.copyWith(
+                          color: t.ink,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: t.muted,
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.md),
             _LastAlertLine(alert: lastAlert, now: now),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.md),
             _buildButtons(context),
           ],
         ),
@@ -151,6 +186,7 @@ class PanelCard extends StatelessWidget {
             Expanded(
               child: _ActionButton(
                 text: 'ALARM RESET',
+                icon: Icons.restart_alt_rounded,
                 onPressed: () => onAlarmReset(context),
                 tone: _Tone.reset,
               ),
@@ -159,6 +195,7 @@ class PanelCard extends StatelessWidget {
             Expanded(
               child: _ActionButton(
                 text: 'TRIGGER FOGGER',
+                icon: Icons.warning_amber_rounded,
                 onPressed: () => onTriggerFogger(context),
                 tone: _Tone.fog,
               ),
@@ -171,6 +208,7 @@ class PanelCard extends StatelessWidget {
             Expanded(
               child: _ActionButton(
                 text: 'SOUNDER OFF',
+                icon: Icons.volume_off_rounded,
                 onPressed: () => onSounderOff(context),
                 tone: _Tone.sounder,
               ),
@@ -179,6 +217,7 @@ class PanelCard extends StatelessWidget {
             Expanded(
               child: _ActionButton(
                 text: 'CONNECT',
+                icon: Icons.sensors_rounded,
                 onPressed: () => _isFourG
                     ? _openFourGDashboard(context)
                     : onExtendedButtonClicked(context, panelData),
@@ -224,7 +263,7 @@ class PanelCard extends StatelessWidget {
         ),
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
-        primaryColor: AppPalette.inkSoft,
+        primaryColor: AppPalette.inkSoft, // same in both themes
         icon: const Icon(Icons.link_off, color: Colors.white),
       );
     }
@@ -714,84 +753,123 @@ class _LastAlertLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(
-      fontFamily: 'Montserrat',
-      fontSize: 12,
-      color: AppPalette.muted,
-    );
+    final t = context.tokens;
     final a = alert;
-    if (a == null) return const Text('No alerts yet', style: style);
-    final what = a.body.trim().isNotEmpty ? a.body.trim() : a.title.trim();
-    return Row(
-      children: [
-        if (!a.isRead) ...[
-          Container(
-            key: const ValueKey('unread-dot'),
-            width: 7,
-            height: 7,
-            decoration: const BoxDecoration(
-              color: AppPalette.brand,
-              shape: BoxShape.circle,
+    final isUnread = a != null && !a.isRead;
+    final what = a == null
+        ? ''
+        : (a.body.trim().isNotEmpty ? a.body.trim() : a.title.trim());
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: isUnread ? t.brandTint : t.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Row(
+        children: [
+          if (a == null) ...[
+            Icon(Icons.check_circle_outline_rounded, size: 14, color: t.muted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'No alerts yet',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.small.copyWith(color: t.muted),
+              ),
             ),
-          ),
-          const SizedBox(width: 6),
+          ] else ...[
+            if (isUnread) ...[
+              Container(
+                key: const ValueKey('unread-dot'),
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: t.brand,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ] else ...[
+              Icon(Icons.notifications_none_rounded, size: 14, color: t.muted),
+              const SizedBox(width: 6),
+            ],
+            Expanded(
+              child: Text(
+                'Last alert · ${timeAgo(a.time, now: now)}'
+                '${what.isEmpty ? '' : ' · $what'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.small.copyWith(
+                  color: isUnread ? t.ink : t.muted,
+                  fontWeight: isUnread ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
         ],
-        Expanded(
-          child: Text(
-            'Last alert · ${timeAgo(a.time, now: now)}'
-            '${what.isEmpty ? '' : ' · $what'}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(
-              color: a.isRead ? AppPalette.muted : AppPalette.ink,
-              fontWeight: a.isRead ? FontWeight.w400 : FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-/// Card action: text only, same size everywhere, each with its own colour.
-/// TRIGGER FOGGER is the solid brand-red main action; the others are neutral.
+/// Card action: crisp icon + label with flagship hierarchy.
+/// TRIGGER FOGGER in brand crimson, CONNECT in primary ink, and secondary
+/// resets/sounder in tonal muted surface.
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.text,
+    required this.icon,
     required this.onPressed,
     required this.tone,
   });
 
   final String text;
+  final IconData icon;
   final VoidCallback onPressed;
   final _Tone tone;
 
   @override
   Widget build(BuildContext context) {
-    // One accent: TRIGGER FOGGER in brand red; the rest share one neutral.
-    final (bg, fg) = tone == _Tone.fog
-        ? (AppPalette.brand, Colors.white)
-        : (AppPalette.surfaceMuted, AppPalette.inkSoft);
+    final t = context.tokens;
+    final (Color bg, Color fg) = switch (tone) {
+      _Tone.fog => (t.brand, Colors.white),
+      _Tone.connect => (t.ink, t.onInk),
+      _Tone.reset || _Tone.sounder => (t.surfaceMuted, t.inkSoft),
+    };
+
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: bg,
         foregroundColor: fg,
         elevation: 0,
-        shadowColor: AppPalette.brand.withValues(alpha: 0.4),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        minimumSize: const Size.fromHeight(44),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-      ),
-      child: Text(
-        text,
-        maxLines: 1,
-        style: const TextStyle(
-          fontFamily: 'Montserrat',
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
+        minimumSize: const Size.fromHeight(44),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 16),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -23,32 +23,32 @@ class InputControlsWidget extends ConsumerWidget {
             borderRadius: BorderRadius.circular(16.0),
           ),
           elevation: 4,
-          backgroundColor: Colors.white,
+          backgroundColor: context.tokens.surface,
           title: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 18,
-              color: AppPalette.ink,
+              color: context.tokens.ink,
             ),
           ),
           content: Text(
             content,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14,
-              color: AppPalette.inkSoft,
+              color: context.tokens.inkSoft,
             ),
           ),
           actions: <Widget>[
             TextButton(
-              child: const Text(
+              child: Text(
                 "Cancel",
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w600,
-                  color: AppPalette.muted,
+                  color: context.tokens.muted,
                 ),
               ),
               onPressed: () {
@@ -56,7 +56,7 @@ class InputControlsWidget extends ConsumerWidget {
               },
             ),
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppPalette.ink),
+              style: TextButton.styleFrom(foregroundColor: context.tokens.ink),
               child: const Text(
                 "Confirm",
                 style: TextStyle(
@@ -82,9 +82,11 @@ class InputControlsWidget extends ConsumerWidget {
     final notifier = ref.read(panelSR1Provider(socketRepo).notifier);
 
     if (sr1State.inputStatuses.length < 4) {
-      return const SizedBox(
+      return SizedBox(
         height: 80,
-        child: Center(child: CircularProgressIndicator(color: AppPalette.ink)),
+        child: Center(
+          child: CircularProgressIndicator(color: context.tokens.ink),
+        ),
       );
     }
 
@@ -98,8 +100,8 @@ class InputControlsWidget extends ConsumerWidget {
     const buttonSize = Size(180, 36);
 
     final ButtonStyle panicButtonStyle = ElevatedButton.styleFrom(
-      backgroundColor: AppPalette.ink,
-      foregroundColor: Colors.white,
+      backgroundColor: context.tokens.ink,
+      foregroundColor: context.tokens.onInk,
       shape: const StadiumBorder(),
       textStyle: buttonTextStyle,
       minimumSize: buttonSize,
@@ -167,14 +169,16 @@ class _MainsStatusIndicator extends StatelessWidget {
         height: 32.0,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppPalette.border,
+          color: context.tokens.border,
           borderRadius: BorderRadius.circular(50),
         ),
       );
     }
 
     final bool isMainsOk = sr1State.isMainsOk;
-    final Color color = isMainsOk ? AppPalette.success : AppPalette.danger;
+    final Color color = isMainsOk
+        ? context.tokens.success
+        : context.tokens.danger;
     final String text = isMainsOk ? "ON" : "OFF";
 
     return Container(
@@ -237,7 +241,7 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
         width: 120.0,
         height: 32.0,
         decoration: BoxDecoration(
-          color: AppPalette.border,
+          color: context.tokens.border,
           borderRadius: BorderRadius.circular(50),
         ),
       );
@@ -260,13 +264,11 @@ class _SystemErrorIndicatorState extends State<_SystemErrorIndicator>
 
     // 4. Define Styles
     final Color backgroundColor = isActive
-        ? AppPalette.danger
-        : AppPalette.success;
+        ? context.tokens.danger
+        : context.tokens.success;
 
-    final Color borderColor = isActive
-        ? Colors.transparent
-        : Colors.transparent;
-    final Color textColor = isActive ? Colors.white : Colors.white;
+    final Color borderColor = Colors.transparent;
+    final Color textColor = context.tokens.onInk;
 
     final String text = isActive ? "SYSTEM ERROR" : "SYSTEM NORMAL";
 
@@ -361,8 +363,8 @@ class _BlinkingStatusIndicatorState extends State<_BlinkingStatusIndicator>
     // Active (Low Fluid) = Red
     // Inactive (Normal) = Green (Matches System Normal)
     final Color backgroundColor = isActive
-        ? AppPalette.ink
-        : AppPalette.success;
+        ? context.tokens.ink
+        : context.tokens.success;
 
     final String text = isActive ? "FLUID: LOW" : "FLUID: NORMAL";
 
@@ -384,7 +386,7 @@ class _BlinkingStatusIndicatorState extends State<_BlinkingStatusIndicator>
           boxShadow: isActive
               ? [
                   BoxShadow(
-                    color: AppPalette.ink.withValues(alpha: 0.5),
+                    color: context.tokens.ink.withValues(alpha: 0.5),
                     blurRadius: 8,
                     spreadRadius: 2,
                   ),
@@ -393,12 +395,12 @@ class _BlinkingStatusIndicatorState extends State<_BlinkingStatusIndicator>
         ),
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Montserrat',
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
             fontSize: 12,
-            color: Colors.white,
+            color: context.tokens.onInk,
           ),
         ),
       ),

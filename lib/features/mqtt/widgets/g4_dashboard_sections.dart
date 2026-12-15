@@ -4,19 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
-/// The G4 (4GCOM) dashboard's STATUS / INPUTS / OUTPUTS contents (UI-4.3).
-/// They only draw what [MqttControlScreen] gives them; the screen keeps the
-/// MQTT link, the parsing and the commands.
+/// The G4 (4GCOM) dashboard's STATUS / INPUTS / OUTPUTS contents.
 
-BoxDecoration _tileDecoration() => BoxDecoration(
-  color: AppPalette.page,
+BoxDecoration _tileDecoration(AppTokens t) => BoxDecoration(
+  color: t.surfaceMuted,
   borderRadius: BorderRadius.circular(AppRadius.md),
 );
 
-TextStyle _tileLabel() => TextStyle(
+TextStyle _tileLabel(AppTokens t) => TextStyle(
   fontSize: 9.5.sp,
   fontWeight: FontWeight.w800,
-  color: AppPalette.muted,
+  color: t.muted,
   letterSpacing: 0.5,
 );
 
@@ -30,30 +28,28 @@ class G4StatusTiles extends StatelessWidget {
     required this.mainsOn,
   });
 
-  /// e.g. "GOOD" / "NO SIGNAL".
   final String signalStatus;
-
-  /// Bars lit, 0–4.
   final int signalValue;
   final int signalPercentage;
   final bool mainsOn;
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Row(
       children: [
-        Expanded(child: _signalTile()),
+        Expanded(child: _signalTile(t)),
         const SizedBox(width: 12),
-        Expanded(child: _powerTile()),
+        Expanded(child: _powerTile(t)),
       ],
     );
   }
 
-  Widget _signalTile() {
+  Widget _signalTile(AppTokens t) {
     return Container(
       padding: const EdgeInsets.all(14.0),
-      height: 110,
-      decoration: _tileDecoration(),
+      height: 112,
+      decoration: _tileDecoration(t),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -64,7 +60,7 @@ class G4StatusTiles extends StatelessWidget {
               Expanded(
                 child: Text(
                   "SIGNAL STRENGTH",
-                  style: _tileLabel(),
+                  style: _tileLabel(t),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -72,14 +68,14 @@ class G4StatusTiles extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.sensors, size: 11.5, color: AppPalette.muted),
+                  Icon(Icons.sensors, size: 11.5, color: t.muted),
                   const SizedBox(width: 3),
                   Text(
                     "$signalPercentage%",
                     style: TextStyle(
                       fontSize: 9.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: AppPalette.muted,
+                      color: t.muted,
                       fontFamily: 'Montserrat',
                     ),
                   ),
@@ -94,7 +90,7 @@ class G4StatusTiles extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.5.sp,
                 fontWeight: FontWeight.bold,
-                color: signalValue > 0 ? AppPalette.success : AppPalette.danger,
+                color: signalValue > 0 ? t.success : t.danger,
               ),
             ),
           ),
@@ -103,23 +99,22 @@ class G4StatusTiles extends StatelessWidget {
     );
   }
 
-  Widget _powerTile() {
+  Widget _powerTile(AppTokens t) {
     final icon = mainsOn ? Icons.power : Icons.battery_alert;
-    final color = mainsOn ? AppPalette.success : AppPalette.warning;
+    final color = mainsOn ? t.success : t.warning;
     return Container(
       padding: const EdgeInsets.all(14.0),
-      height: 110,
-      decoration: _tileDecoration(),
+      height: 112,
+      decoration: _tileDecoration(t),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text("POWER", style: _tileLabel()),
+          Text("POWER", style: _tileLabel(t)),
           Center(
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // Coloured glow.
                 ImageFiltered(
                   imageFilter: ui.ImageFilter.blur(sigmaX: 3.0, sigmaY: 3.0),
                   child: Icon(
@@ -128,14 +123,13 @@ class G4StatusTiles extends StatelessWidget {
                     size: 30,
                   ),
                 ),
-                // Soft drop shadow.
                 Transform.translate(
                   offset: const Offset(0, 2.0),
                   child: ImageFiltered(
                     imageFilter: ui.ImageFilter.blur(sigmaX: 2.0, sigmaY: 2.0),
                     child: Icon(
                       icon,
-                      color: AppPalette.ink.withValues(alpha: 0.18),
+                      color: t.ink.withValues(alpha: 0.14),
                       size: 30,
                     ),
                   ),
@@ -170,6 +164,7 @@ class G4SignalBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -184,17 +179,18 @@ class G4SignalBars extends StatelessWidget {
               width: 7,
               height: _heights[index],
               decoration: BoxDecoration(
-                color: lit ? AppPalette.success : AppPalette.border,
+                color: lit ? t.success : t.borderStrong,
                 borderRadius: BorderRadius.circular(3),
                 boxShadow: [
-                  BoxShadow(
-                    color: AppPalette.shadow,
-                    offset: const Offset(0, 2),
-                    blurRadius: 4,
-                  ),
+                  if (!t.isDark)
+                    const BoxShadow(
+                      color: AppPalette.shadow,
+                      offset: Offset(0, 2),
+                      blurRadius: 4,
+                    ),
                   if (lit)
                     BoxShadow(
-                      color: AppPalette.success.withValues(alpha: 0.18),
+                      color: t.success.withValues(alpha: 0.18),
                       offset: Offset.zero,
                       blurRadius: 6,
                       spreadRadius: 0.5,
@@ -210,9 +206,11 @@ class G4SignalBars extends StatelessWidget {
             right: -14,
             child: Icon(
               Icons.close_rounded,
-              color: AppPalette.danger,
+              color: t.danger,
               size: 18,
-              shadows: [Shadow(color: AppPalette.dangerGlow, blurRadius: 4)],
+              shadows: const [
+                Shadow(color: AppPalette.dangerGlow, blurRadius: 4),
+              ],
             ),
           ),
       ],
@@ -224,10 +222,7 @@ class G4SignalBars extends StatelessWidget {
 class G4ZoneGrid extends StatelessWidget {
   const G4ZoneGrid({super.key, required this.names, required this.statuses});
 
-  /// Four of each.
   final List<String> names;
-
-  /// "NORMAL" / "FIRE" per zone.
   final List<String> statuses;
 
   @override
@@ -258,13 +253,14 @@ class G4ZoneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
       decoration: BoxDecoration(
-        color: isFire ? AppPalette.dangerTint : AppPalette.successTint,
-        borderRadius: BorderRadius.circular(16),
+        color: isFire ? t.dangerTint : t.successTint,
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
-          color: isFire ? AppPalette.dangerBorder : Colors.transparent,
+          color: isFire ? t.danger.withValues(alpha: 0.35) : Colors.transparent,
           width: 1.0,
         ),
       ),
@@ -279,7 +275,7 @@ class G4ZoneCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.bold,
-                color: AppPalette.ink,
+                color: t.ink,
                 height: 1.2,
               ),
             ),
@@ -288,13 +284,13 @@ class G4ZoneCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: isFire ? AppPalette.danger : AppPalette.successTint,
+              color: isFire ? t.danger : t.successTint,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               status,
               style: TextStyle(
-                color: isFire ? Colors.white : AppPalette.success,
+                color: isFire ? t.onInk : t.success,
                 fontWeight: FontWeight.bold,
                 fontSize: 9.5.sp,
               ),
@@ -306,8 +302,7 @@ class G4ZoneCard extends StatelessWidget {
   }
 }
 
-/// OUTPUTS: ALARM RESET and TRIGGER FOGGER. The screen asks for
-/// confirmation and sends the command.
+/// OUTPUTS: ALARM RESET and TRIGGER FOGGER.
 class G4OutputButtons extends StatelessWidget {
   const G4OutputButtons({
     super.key,
@@ -320,36 +315,69 @@ class G4OutputButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Row(
       children: [
-        Expanded(child: _pill("ALARM RESET", AppPalette.success, onAlarmReset)),
+        Expanded(
+          child: _pill(
+            "ALARM RESET",
+            Icons.restart_alt_rounded,
+            t.success,
+            t.onInk,
+            onAlarmReset,
+          ),
+        ),
         const SizedBox(width: 12),
         Expanded(
-          child: _pill("TRIGGER FOGGER", AppPalette.danger, onTriggerFogger),
+          child: _pill(
+            "TRIGGER FOGGER",
+            Icons.warning_amber_rounded,
+            t.brand,
+            Colors.white, // brand red stays dark enough in both themes
+            onTriggerFogger,
+          ),
         ),
       ],
     );
   }
 
-  Widget _pill(String label, Color color, VoidCallback onTap) {
+  Widget _pill(
+    String label,
+    IconData icon,
+    Color color,
+    Color foreground,
+    VoidCallback onTap,
+  ) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(30),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 13.sp,
-            letterSpacing: 0.5,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 17, color: foreground),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12.sp,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

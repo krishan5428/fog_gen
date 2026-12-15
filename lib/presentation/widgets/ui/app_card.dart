@@ -1,38 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
-/// White card with a thin outline and a soft shadow (UI-2.2). Tappable when
-/// [onTap] is given.
+/// Elevated rounded surface card (flagship UI kit). Tappable when [onTap] is given.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.color,
+    this.borderColor,
+    this.radius = AppRadius.lg,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
+  final Color? color;
+  final Color? borderColor;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadius.md);
+    final t = context.tokens;
+    final br = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: AppPalette.border),
-        boxShadow: const [
-          BoxShadow(
-            color: AppPalette.shadow,
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
+        borderRadius: br,
+        border: Border.all(color: borderColor ?? t.border),
+        boxShadow: t.isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: AppPalette.shadowAmbient,
+                  blurRadius: 16,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
       child: Material(
-        color: AppPalette.surface,
-        borderRadius: radius,
+        color: color ?? t.surface,
+        borderRadius: br,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

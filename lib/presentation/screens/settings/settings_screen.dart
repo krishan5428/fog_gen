@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/app/providers/theme_provider.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -19,12 +21,9 @@ Future<void> _openSystemSettings() async {
   await openAppSettings();
 }
 
-/// UI-3.1 Settings (from the drawer): change password, notification status,
+/// Settings screen: change password, theme mode, notification status,
 /// app version, log out, delete account.
-///
-/// Alerts are never muted by the app itself (fire alarms): the notification
-/// row only shows the phone's setting and opens it.
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({
     super.key,
     this.notificationStatus = _systemNotificationsOn,
@@ -35,10 +34,10 @@ class SettingsScreen extends StatefulWidget {
   final Future<void> Function() openNotificationSettings;
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen>
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
   String? _userId;
   String? _mobile;
@@ -58,7 +57,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     super.dispose();
   }
 
-  // Back from the phone's settings: show the new state.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _readNotificationStatus();
@@ -78,7 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     try {
       on = await widget.notificationStatus();
     } catch (_) {
-      on = null; // unknown: row still opens the phone's settings
+      on = null;
     }
     if (!mounted) return;
     setState(() => _notificationsOn = on);
@@ -90,9 +88,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
       builder: (_) =>
           ChangeUserPasswordBottomSheet(userId: userId, formKey: 'password'),
     );
@@ -106,14 +101,16 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final info = AppInfo.instance;
+    final themeMode = ref.watch(themeModeProvider);
     final status = switch (_notificationsOn) {
       true => 'On',
       false => 'Off',
       null => '',
     };
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: t.page,
       appBar: const CustomAppBar(
         pageName: 'Settings',
         isFilter: false,
@@ -139,6 +136,28 @@ class _SettingsScreenState extends State<SettingsScreen>
                 ),
               ],
             ),
+            const SectionHeader('Appearance'),
+            _SettingsGroup(
+              children: [
+                _SettingsRow(
+                  key: const ValueKey('settings-theme'),
+                  title: 'Theme',
+                  value: switch (themeMode) {
+                    ThemeMode.light => 'Light',
+                    ThemeMode.dark => 'Dark',
+                    ThemeMode.system => 'System',
+                  },
+                  onTap: () {
+                    final next = switch (themeMode) {
+                      ThemeMode.light => ThemeMode.dark,
+                      ThemeMode.dark => ThemeMode.system,
+                      ThemeMode.system => ThemeMode.light,
+                    };
+                    ref.read(themeModeProvider.notifier).setMode(next);
+                  },
+                ),
+              ],
+            ),
             const SectionHeader('Notifications'),
             _SettingsGroup(
               children: [
@@ -150,9 +169,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                             'or fire alerts will not show.'
                       : 'Managed in phone settings',
                   value: status,
-                  valueColor: _notificationsOn == false
-                      ? AppPalette.danger
-                      : AppPalette.success,
+                  valueColor: _notificationsOn == false ? t.danger : t.success,
                   onTap: widget.openNotificationSettings,
                 ),
               ],
@@ -178,12 +195,12 @@ class _SettingsScreenState extends State<SettingsScreen>
               key: const ValueKey('settings-delete'),
               onPressed: _deleteAccount,
               style: TextButton.styleFrom(
-                foregroundColor: AppPalette.danger,
+                foregroundColor: t.danger,
                 minimumSize: const Size.fromHeight(48),
               ),
               child: Text(
                 'Delete account',
-                style: AppText.bodyStrong.copyWith(color: AppPalette.danger),
+                style: AppText.bodyStrong.copyWith(color: t.danger),
               ),
             ),
           ],
@@ -201,12 +218,13 @@ class _SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: AppPalette.border),
+            if (i > 0) Divider(height: 1, color: t.border),
             children[i],
           ],
         ],
@@ -233,6 +251,7 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -249,10 +268,16 @@ class _SettingsRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(title, style: AppText.bodyStrong),
+                    Text(
+                      title,
+                      style: AppText.bodyStrong.copyWith(color: t.ink),
+                    ),
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
-                      Text(subtitle!, style: AppText.small),
+                      Text(
+                        subtitle!,
+                        style: AppText.small.copyWith(color: t.muted),
+                      ),
                     ],
                   ],
                 ),
@@ -262,13 +287,13 @@ class _SettingsRow extends StatelessWidget {
                 Text(
                   value!,
                   style: AppText.bodyStrong.copyWith(
-                    color: valueColor ?? AppPalette.inkSoft,
+                    color: valueColor ?? t.inkSoft,
                   ),
                 ),
               ],
               if (onTap != null) ...[
                 const SizedBox(width: AppSpacing.sm),
-                const Icon(Icons.chevron_right, color: AppPalette.muted),
+                Icon(Icons.chevron_right_rounded, color: t.muted),
               ],
             ],
           ),

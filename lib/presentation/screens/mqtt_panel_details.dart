@@ -297,24 +297,26 @@ class _MqttPanelDetailsScreenState
 
     ProgressDialog.show(context);
 
-    ref.read(panelsProvider.notifier).updatePanelDataList(
-      userId: widget.panelData.usrId,
-      panelId: widget.panelData.pnlId,
-      keys: const [
-        'site_name',
-        'site_address',
-        'panel_imei',
-        'panel_sim_number',
-        'admin_mobile_number',
-      ],
-      values: [
-        siteNameController.text.trim(),
-        siteAddressController.text.trim(),
-        imeiController.text.trim(),
-        panelSimController.text.trim(),
-        adminSimController.text.trim(),
-      ],
-    );
+    ref
+        .read(panelsProvider.notifier)
+        .updatePanelDataList(
+          userId: widget.panelData.usrId,
+          panelId: widget.panelData.pnlId,
+          keys: const [
+            'site_name',
+            'site_address',
+            'panel_imei',
+            'panel_sim_number',
+            'admin_mobile_number',
+          ],
+          values: [
+            siteNameController.text.trim(),
+            siteAddressController.text.trim(),
+            imeiController.text.trim(),
+            panelSimController.text.trim(),
+            adminSimController.text.trim(),
+          ],
+        );
   }
 
   PanelData _buildUpdatedPanel() {
@@ -355,10 +357,12 @@ class _MqttPanelDetailsScreenState
     }
 
     ProgressDialog.show(context);
-    ref.read(panelsProvider.notifier).deletePanel(
-      userId: loggedInUserId.toString(),
-      panelId: widget.panelData.pnlId,
-    );
+    ref
+        .read(panelsProvider.notifier)
+        .deletePanel(
+          userId: loggedInUserId.toString(),
+          panelId: widget.panelData.pnlId,
+        );
   }
 
   @override
@@ -407,7 +411,7 @@ class _MqttPanelDetailsScreenState
           Navigator.pop(context);
         },
       ),
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
@@ -420,7 +424,7 @@ class _MqttPanelDetailsScreenState
                 fontFamily: 'Montserrat',
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w900,
-                color: AppPalette.ink,
+                color: context.tokens.ink,
               ),
             ),
             const SizedBox(height: 4),
@@ -430,7 +434,7 @@ class _MqttPanelDetailsScreenState
                 fontFamily: 'Montserrat',
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w500,
-                color: AppPalette.muted,
+                color: context.tokens.muted,
               ),
             ),
             const SizedBox(height: 20),
@@ -440,9 +444,9 @@ class _MqttPanelDetailsScreenState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: AppPalette.surfaceMuted,
+                color: context.tokens.surfaceMuted,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppPalette.border, width: 1.2),
+                border: Border.all(color: context.tokens.border, width: 1.2),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -453,12 +457,12 @@ class _MqttPanelDetailsScreenState
                       fontFamily: 'Montserrat',
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w900,
-                      color: AppPalette.muted,
+                      color: context.tokens.muted,
                     ),
                   ),
                   Icon(
                     Icons.lock_outline,
-                    color: AppPalette.borderStrong,
+                    color: context.tokens.muted,
                     size: 16,
                   ),
                 ],
@@ -473,7 +477,7 @@ class _MqttPanelDetailsScreenState
                 fontFamily: 'Montserrat',
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w800,
-                color: AppPalette.muted,
+                color: context.tokens.muted,
                 letterSpacing: 0.5,
               ),
             ),
@@ -519,7 +523,7 @@ class _MqttPanelDetailsScreenState
                 fontFamily: 'Montserrat',
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w800,
-                color: AppPalette.muted,
+                color: context.tokens.muted,
                 letterSpacing: 0.5,
               ),
             ),
@@ -557,25 +561,22 @@ class _MqttPanelDetailsScreenState
 
             // Actions Block
             if (!isGuest) ...[
-              AppButton.primary(
-                label: 'UPDATE DEVICE',
-                onPressed: _savePanel,
-              ),
+              AppButton.primary(label: 'UPDATE DEVICE', onPressed: _savePanel),
               const SizedBox(height: 12),
             ],
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: context.tokens.surface,
                   foregroundColor: UserData.isFactoryWorkerRole(_userRole)
-                      ? AppPalette.ink
-                      : AppPalette.danger,
+                      ? context.tokens.ink
+                      : context.tokens.danger,
                   elevation: 0,
                   side: BorderSide(
                     color: UserData.isFactoryWorkerRole(_userRole)
-                        ? AppPalette.ink
-                        : AppPalette.danger,
+                        ? context.tokens.ink
+                        : context.tokens.danger,
                     width: 1.0,
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -627,40 +628,38 @@ class _MqttPanelDetailsScreenState
         fontFamily: 'Montserrat',
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
-        color: readOnly ? AppPalette.muted : AppPalette.ink,
+        color: readOnly ? context.tokens.muted : context.tokens.ink,
       ),
       decoration: InputDecoration(
         labelText: label,
         counterText: "",
         filled: true,
-        fillColor: readOnly ? AppPalette.surfaceMuted : Colors.white,
+        fillColor: readOnly
+            ? context.tokens.surfaceMuted
+            : context.tokens.surface,
         labelStyle: TextStyle(
-          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
+          color: context.tokens.muted,
           fontFamily: 'Montserrat',
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
         ),
-        prefixIcon: Icon(
-          icon,
-          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
-          size: 20,
-        ),
+        prefixIcon: Icon(icon, color: context.tokens.muted, size: 20),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: AppPalette.border, width: 1),
+          borderSide: BorderSide(color: context.tokens.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: AppPalette.border, width: 1),
+          borderSide: BorderSide(color: context.tokens.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? AppPalette.border : AppPalette.ink,
+            color: readOnly ? context.tokens.border : context.tokens.ink,
             width: readOnly ? 1 : 1.5,
           ),
         ),

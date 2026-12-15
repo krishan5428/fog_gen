@@ -124,35 +124,40 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
 
   void _savePanel(PanelData panel) {
     if (!_validate(panel)) return;
-    ref.read(panelsProvider.notifier).updatePanelDataList(
-      userId: panel.usrId,
-      panelId: panel.pnlId,
-      keys: const [
-        'site_name',
-        'panel_sim_number',
-        'ip_add',
-        'port_no',
-        'static_ip',
-        'static_port',
-        'pass',
-      ],
-      values: [
-        siteNameController.text.trim(),
-        panelSimController.text.trim(),
-        ipController.text.trim(),
-        portController.text.trim(),
-        staticIpController.text.trim(),
-        staticPortController.text.trim(),
-        passwordController.text.trim(),
-      ],
-    );
+    ref
+        .read(panelsProvider.notifier)
+        .updatePanelDataList(
+          userId: panel.usrId,
+          panelId: panel.pnlId,
+          keys: const [
+            'site_name',
+            'panel_sim_number',
+            'ip_add',
+            'port_no',
+            'static_ip',
+            'static_port',
+            'pass',
+          ],
+          values: [
+            siteNameController.text.trim(),
+            panelSimController.text.trim(),
+            ipController.text.trim(),
+            portController.text.trim(),
+            staticIpController.text.trim(),
+            staticPortController.text.trim(),
+            passwordController.text.trim(),
+          ],
+        );
   }
 
   Future<void> _changeAddress(
     PanelDetailsState state,
     PanelDetailsNotifier notifier,
   ) async {
-    final updated = await showChangeAddressBottomSheet(context, state.panelData);
+    final updated = await showChangeAddressBottomSheet(
+      context,
+      state.panelData,
+    );
     if (updated != null && mounted) {
       notifier.updatePanelData(updated);
       siteAddressController.text = updated.siteAddress;
@@ -176,8 +181,9 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final detailsState = ref.watch(panelDetailsProvider(widget.panelData));
-    final detailsNotifier =
-        ref.read(panelDetailsProvider(widget.panelData).notifier);
+    final detailsNotifier = ref.read(
+      panelDetailsProvider(widget.panelData).notifier,
+    );
     final panel = detailsState.panelData;
 
     ref.listen<PanelsState>(panelsProvider, (prev, next) async {
@@ -190,10 +196,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
         // Back to Home, which reloads the list itself.
         if (mounted) Navigator.of(context).pop(true);
       } else if (next.event == PanelEvent.deleteFailure) {
-        ToastHelper.show(
-          context,
-          'Delete Device failed: ${next.eventMessage}',
-        );
+        ToastHelper.show(context, 'Delete Device failed: ${next.eventMessage}');
       } else if (next.event == PanelEvent.updateSuccess &&
           next.updatedPanel != null &&
           next.updatedPanel!.pnlId == panel.pnlId) {
@@ -215,7 +218,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
         isDash: false,
         onBack: () => Navigator.pop(context),
       ),
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
@@ -227,7 +230,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
                 fontFamily: 'Montserrat',
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w900,
-                color: AppPalette.ink,
+                color: context.tokens.ink,
               ),
             ),
             const SizedBox(height: 4),
@@ -237,7 +240,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
                 fontFamily: 'Montserrat',
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w500,
-                color: AppPalette.muted,
+                color: context.tokens.muted,
               ),
             ),
             const SizedBox(height: 20),
@@ -341,7 +344,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
             _outlinedButton(
               text: "MORE SETTINGS",
               icon: Icons.tune,
-              color: AppPalette.ink,
+              color: context.tokens.ink,
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => MoreSettingsScreen(panelData: panel),
@@ -352,7 +355,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
             _outlinedButton(
               text: "DELETE DEVICE",
               icon: Icons.delete,
-              color: AppPalette.danger,
+              color: context.tokens.danger,
               onPressed: () => detailsNotifier.initiateDeletePanel(context),
             ),
             const SizedBox(height: 16),
@@ -367,9 +370,9 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: AppPalette.surfaceMuted,
+        color: context.tokens.surfaceMuted,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppPalette.border, width: 1.2),
+        border: Border.all(color: context.tokens.border, width: 1.2),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -381,11 +384,11 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
                 fontFamily: 'Montserrat',
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w900,
-                color: AppPalette.muted,
+                color: context.tokens.muted,
               ),
             ),
           ),
-          Icon(Icons.lock_outline, color: AppPalette.borderStrong, size: 16),
+          Icon(Icons.lock_outline, color: context.tokens.muted, size: 16),
         ],
       ),
     );
@@ -398,7 +401,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
         fontFamily: 'Montserrat',
         fontSize: 11.sp,
         fontWeight: FontWeight.w800,
-        color: AppPalette.muted,
+        color: context.tokens.muted,
         letterSpacing: 0.5,
       ),
     );
@@ -414,7 +417,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
       width: double.infinity,
       child: ElevatedButton.icon(
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: context.tokens.surface,
           foregroundColor: color,
           elevation: 0,
           side: BorderSide(color: color, width: 1.0),
@@ -459,32 +462,30 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
         fontFamily: 'Montserrat',
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
-        color: readOnly && onEdit == null ? AppPalette.muted : AppPalette.ink,
+        color: readOnly && onEdit == null
+            ? context.tokens.muted
+            : context.tokens.ink,
       ),
       decoration: InputDecoration(
         labelText: label,
         counterText: "",
         filled: true,
         fillColor: readOnly && onEdit == null
-            ? AppPalette.surfaceMuted
-            : Colors.white,
+            ? context.tokens.surfaceMuted
+            : context.tokens.surface,
         labelStyle: TextStyle(
-          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
+          color: context.tokens.muted,
           fontFamily: 'Montserrat',
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
         ),
-        prefixIcon: Icon(
-          icon,
-          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
-          size: 20,
-        ),
+        prefixIcon: Icon(icon, color: context.tokens.muted, size: 20),
         suffixIcon: onEdit == null
             ? null
             : IconButton(
                 key: editKey,
                 icon: const Icon(Icons.edit_outlined, size: 20),
-                color: AppPalette.ink,
+                color: context.tokens.ink,
                 tooltip: 'Change $label',
                 onPressed: onEdit,
               ),
@@ -494,16 +495,16 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: AppPalette.border, width: 1),
+          borderSide: BorderSide(color: context.tokens.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: AppPalette.border, width: 1),
+          borderSide: BorderSide(color: context.tokens.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? AppPalette.border : AppPalette.ink,
+            color: readOnly ? context.tokens.border : context.tokens.ink,
             width: readOnly ? 1 : 1.5,
           ),
         ),

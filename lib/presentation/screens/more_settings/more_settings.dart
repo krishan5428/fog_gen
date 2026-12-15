@@ -48,7 +48,7 @@ class MoreSettingsScreen extends ConsumerWidget {
     ];
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: CustomAppBar(
         pageName: 'More Settings',
         isFilter: false,
@@ -84,7 +84,7 @@ class MoreSettingsScreen extends ConsumerWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: context.tokens.surface,
           title: Text(
             'Destination IP Settings',
             style: AppText.title.copyWith(

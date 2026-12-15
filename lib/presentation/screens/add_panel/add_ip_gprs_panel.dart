@@ -60,7 +60,7 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
     });
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: CustomAppBar(
         pageName: 'Add Panel Details',
         isFilter: false,
@@ -179,39 +179,41 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
       ProgressDialog.show(context);
 
       unawaited(
-        ref.read(panelsProvider.notifier).addPanel(
-          userId: panelData['usr_id'] ?? '',
-          panelType: panelData['pnl_type'] ?? '',
-          panelName: panelData['panel_name'] ?? '',
-          site: panelData['site_name'] ?? '',
-          panelSimNumber: panelData['panel_sim_number'] ?? '',
-          adminCode: panelData['admin_code'] ?? '',
-          adminMobileNumber: panelData['admin_mobile_number'] ?? '',
-          mobileNumberSubId: panelData['mobile_number_sub_id'] ?? '',
-          mobileNumber1: panelData['mobile_number1'] ?? '',
-          mobileNumber2: panelData['mobile_number2'] ?? '',
-          mobileNumber3: panelData['mobile_number3'] ?? '',
-          mobileNumber4: panelData['mobile_number4'] ?? '',
-          mobileNumber5: panelData['mobile_number5'] ?? '',
-          mobileNumber6: panelData['mobile_number6'] ?? '',
-          mobileNumber7: panelData['mobile_number7'] ?? '',
-          mobileNumber8: panelData['mobile_number8'] ?? '',
-          mobileNumber9: panelData['mobile_number9'] ?? '',
-          mobileNumber10: panelData['mobile_number10'] ?? '',
-          address: panelData['site_address'] ?? '',
-          cOn: panelData['c_on'] ?? '',
-          password: panelData['pass'] ?? '',
-          ip_address: panelData['ip_add'] ?? '',
-          is_ip_gsm_panel: panelData['is_ip_gsm_panel'] ?? false,
-          is_ip_panel: panelData['is_ip_panel'] ?? false,
-          port_no: panelData['port_no'] ?? '',
-          static_ip_address: panelData['static_ip'] ?? '',
-          static_port_no: panelData['static_port'] ?? '',
-          mac_id: panelData['pnl_mac'] ?? '',
-          version: panelData['pnl_ver'] ?? '',
-          panel_acc_no: panelData['pnl_acc_no'] ?? '',
-          flow: PanelActionFlow.addIpGprs,
-        ),
+        ref
+            .read(panelsProvider.notifier)
+            .addPanel(
+              userId: panelData['usr_id'] ?? '',
+              panelType: panelData['pnl_type'] ?? '',
+              panelName: panelData['panel_name'] ?? '',
+              site: panelData['site_name'] ?? '',
+              panelSimNumber: panelData['panel_sim_number'] ?? '',
+              adminCode: panelData['admin_code'] ?? '',
+              adminMobileNumber: panelData['admin_mobile_number'] ?? '',
+              mobileNumberSubId: panelData['mobile_number_sub_id'] ?? '',
+              mobileNumber1: panelData['mobile_number1'] ?? '',
+              mobileNumber2: panelData['mobile_number2'] ?? '',
+              mobileNumber3: panelData['mobile_number3'] ?? '',
+              mobileNumber4: panelData['mobile_number4'] ?? '',
+              mobileNumber5: panelData['mobile_number5'] ?? '',
+              mobileNumber6: panelData['mobile_number6'] ?? '',
+              mobileNumber7: panelData['mobile_number7'] ?? '',
+              mobileNumber8: panelData['mobile_number8'] ?? '',
+              mobileNumber9: panelData['mobile_number9'] ?? '',
+              mobileNumber10: panelData['mobile_number10'] ?? '',
+              address: panelData['site_address'] ?? '',
+              cOn: panelData['c_on'] ?? '',
+              password: panelData['pass'] ?? '',
+              ip_address: panelData['ip_add'] ?? '',
+              is_ip_gsm_panel: panelData['is_ip_gsm_panel'] ?? false,
+              is_ip_panel: panelData['is_ip_panel'] ?? false,
+              port_no: panelData['port_no'] ?? '',
+              static_ip_address: panelData['static_ip'] ?? '',
+              static_port_no: panelData['static_port'] ?? '',
+              mac_id: panelData['pnl_mac'] ?? '',
+              version: panelData['pnl_ver'] ?? '',
+              panel_acc_no: panelData['pnl_acc_no'] ?? '',
+              flow: PanelActionFlow.addIpGprs,
+            ),
       );
     }
   }
@@ -228,9 +230,9 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
               ),
               actions: [
                 TextButton(
-                  child: const Text(
+                  child: Text(
                     'Force Disconnect',
-                    style: TextStyle(color: AppPalette.danger),
+                    style: TextStyle(color: context.tokens.danger),
                   ),
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                 ),
@@ -277,17 +279,17 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
 
   Widget _buildInfoBar(double fontSize, double spacing) {
     return Container(
-      color: AppPalette.borderStrong,
+      color: context.tokens.borderStrong,
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: spacing, vertical: spacing / 2),
       child: Row(
         children: [
-          Icon(Icons.info, size: fontSize, color: AppPalette.ink),
+          Icon(Icons.info, size: fontSize, color: context.tokens.ink),
           const SizedBox(width: 5),
-          const Expanded(
+          Expanded(
             child: Text(
               'Please add the panel with Specific Panel Details...',
-              style: TextStyle(color: AppPalette.ink, fontSize: 11),
+              style: TextStyle(color: context.tokens.ink, fontSize: 11),
             ),
           ),
         ],
@@ -304,7 +306,7 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
         ),
         Text(
           '*',
-          style: TextStyle(color: AppPalette.danger, fontSize: fontSize),
+          style: TextStyle(color: context.tokens.danger, fontSize: fontSize),
         ),
       ],
     );

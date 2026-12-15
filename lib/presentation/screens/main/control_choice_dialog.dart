@@ -23,7 +23,7 @@ class ControlChoiceDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppPalette.surfaceMuted,
+      backgroundColor: context.tokens.surfaceMuted,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
@@ -48,8 +48,8 @@ class ControlChoiceDialog extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25),
                       ),
-                      backgroundColor: AppPalette.ink,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.tokens.ink,
+                      foregroundColor: context.tokens.onInk,
                     ),
                     child: Text(actionLabel),
                     onPressed: () {

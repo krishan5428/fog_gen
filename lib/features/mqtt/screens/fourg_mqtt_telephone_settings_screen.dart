@@ -99,7 +99,7 @@ class _FourGMqttTelephoneSettingsScreenState
     final restore = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: context.tokens.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           "Admin number missing on device",
@@ -118,10 +118,10 @@ class _FourGMqttTelephoneSettingsScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
+            child: Text(
               "NOT NOW",
               style: TextStyle(
-                color: AppPalette.muted,
+                color: context.tokens.muted,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Montserrat',
               ),
@@ -129,10 +129,10 @@ class _FourGMqttTelephoneSettingsScreenState
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
+            child: Text(
               "RESTORE",
               style: TextStyle(
-                color: AppPalette.ink,
+                color: context.tokens.ink,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Montserrat',
               ),
@@ -364,7 +364,7 @@ class _FourGMqttTelephoneSettingsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: CustomAppBar(
         pageName: 'Telephone Settings',
         isFilter: false,
@@ -399,18 +399,18 @@ class _FourGMqttTelephoneSettingsScreenState
                         Expanded(
                           child: OutlinedButton(
                             style: OutlinedButton.styleFrom(
-                              backgroundColor: Colors.white,
+                              backgroundColor: context.tokens.surface,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(color: AppPalette.border),
+                                side: BorderSide(color: context.tokens.border),
                               ),
                             ),
                             onPressed: () => Navigator.pop(context),
-                            child: const Text(
+                            child: Text(
                               "CANCEL",
                               style: TextStyle(
-                                color: AppPalette.muted,
+                                color: context.tokens.muted,
                                 fontWeight: FontWeight.bold,
                                 fontFamily: 'Montserrat',
                               ),
@@ -421,19 +421,19 @@ class _FourGMqttTelephoneSettingsScreenState
                         Expanded(
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppPalette.ink,
+                              backgroundColor: context.tokens.ink,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
                             onPressed: _saveAllSettings,
-                            child: const Text(
+                            child: Text(
                               "SAVE ALL",
                               style: TextStyle(
                                 fontFamily: 'Montserrat',
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: context.tokens.onInk,
                               ),
                             ),
                           ),
@@ -465,7 +465,7 @@ class _FourGMqttTelephoneSettingsScreenState
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.tokens.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -474,7 +474,7 @@ class _FourGMqttTelephoneSettingsScreenState
             offset: const Offset(0, 3),
           ),
         ],
-        border: Border.all(color: AppPalette.border),
+        border: Border.all(color: context.tokens.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -487,7 +487,7 @@ class _FourGMqttTelephoneSettingsScreenState
               fontWeight: FontWeight.bold,
               fontSize: 14.sp,
               fontFamily: 'Montserrat',
-              color: AppPalette.ink,
+              color: context.tokens.ink,
             ),
           ),
           const SizedBox(height: 12),
@@ -510,14 +510,14 @@ class _FourGMqttTelephoneSettingsScreenState
                     ),
                     hintText: '+91',
                     filled: true,
-                    fillColor: AppPalette.page,
+                    fillColor: context.tokens.page,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: AppPalette.border),
+                      borderSide: BorderSide(color: context.tokens.border),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppPalette.ink),
+                      borderSide: BorderSide(color: context.tokens.ink),
                     ),
                   ),
                 ),
@@ -545,14 +545,14 @@ class _FourGMqttTelephoneSettingsScreenState
                         ? '10 digit number'
                         : '10 digit number',
                     filled: true,
-                    fillColor: AppPalette.page,
+                    fillColor: context.tokens.page,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: AppPalette.border),
+                      borderSide: BorderSide(color: context.tokens.border),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppPalette.ink),
+                      borderSide: BorderSide(color: context.tokens.ink),
                     ),
                   ),
                 ),
@@ -579,14 +579,14 @@ class _FourGMqttTelephoneSettingsScreenState
                   vertical: 10,
                 ),
                 filled: true,
-                fillColor: AppPalette.page,
+                fillColor: context.tokens.page,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: AppPalette.border),
+                  borderSide: BorderSide(color: context.tokens.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppPalette.ink),
+                  borderSide: BorderSide(color: context.tokens.ink),
                 ),
               ),
               items: alertOptions

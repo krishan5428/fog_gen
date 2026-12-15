@@ -283,7 +283,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('DELETE PROFILE'), findsNothing);
     expect(find.text('Delete Profile'), findsNothing);
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     expect(find.text('Update Username'), findsOneWidget);
     expect(find.text('Update Password'), findsNothing);

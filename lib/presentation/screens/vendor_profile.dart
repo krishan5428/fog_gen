@@ -37,8 +37,9 @@ class _VendorProfilePageState extends ConsumerState<VendorProfilePage> {
     final vendorState = ref.watch(vendorProvider);
     final vendor = vendorState.vendor;
 
+    final t = context.tokens;
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: t.page,
       appBar: const CustomAppBar(
         isDash: false,
         pageName: 'Vendor Profile',
@@ -54,31 +55,44 @@ class _VendorProfilePageState extends ConsumerState<VendorProfilePage> {
               message: 'Vendor details will appear here once added.',
             )
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  buildContactItem(
-                    context,
-                    icon: Icons.person,
-                    text: vendor.vendor_name,
-                  ),
-                  const Divider(),
-                  buildContactItem(
-                    context,
-                    icon: Icons.phone,
-                    text: vendor.vendor_mobile,
-                  ),
-                  const Divider(),
-                  buildContactItem(
-                    context,
-                    icon: Icons.email,
-                    text: vendor.vendor_email,
-                  ),
-                  const Divider(),
-                  buildContactItem(
-                    context,
-                    icon: Icons.location_on,
-                    text: vendor.vendor_address,
+                  const SectionHeader('Vendor Details'),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        buildContactItem(
+                          context,
+                          icon: Icons.person_outline_rounded,
+                          label: 'Vendor Name',
+                          text: vendor.vendor_name,
+                        ),
+                        Divider(height: 1, indent: 64, color: t.border),
+                        buildContactItem(
+                          context,
+                          icon: Icons.phone_outlined,
+                          label: 'Mobile Number',
+                          text: vendor.vendor_mobile,
+                        ),
+                        Divider(height: 1, indent: 64, color: t.border),
+                        buildContactItem(
+                          context,
+                          icon: Icons.email_outlined,
+                          label: 'Email',
+                          text: vendor.vendor_email,
+                        ),
+                        Divider(height: 1, indent: 64, color: t.border),
+                        buildContactItem(
+                          context,
+                          icon: Icons.location_on_outlined,
+                          label: 'Address',
+                          text: vendor.vendor_address,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -168,7 +182,7 @@ class _DeleteVendorDialogState extends ConsumerState<_DeleteVendorDialog> {
 
     return Dialog(
       insetPadding: EdgeInsets.all(spacing * 3),
-      backgroundColor: Colors.white,
+      backgroundColor: context.tokens.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(spacing),
       ),
@@ -202,7 +216,7 @@ class _DeleteVendorDialogState extends ConsumerState<_DeleteVendorDialog> {
                   child: Text(
                     _errorMessage!,
                     style: AppText.body.copyWith(
-                      color: AppPalette.danger,
+                      color: context.tokens.danger,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -219,8 +233,8 @@ class _DeleteVendorDialogState extends ConsumerState<_DeleteVendorDialog> {
                 SizedBox(width: spacing),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: AppPalette.ink,
+                    foregroundColor: context.tokens.onInk,
+                    backgroundColor: context.tokens.ink,
                   ),
                   onPressed: () {
                     setState(() => _errorMessage = null);
@@ -231,7 +245,7 @@ class _DeleteVendorDialogState extends ConsumerState<_DeleteVendorDialog> {
                   child: Text(
                     'DELETE',
                     style: AppText.body.copyWith(
-                      color: Colors.white,
+                      color: context.tokens.onInk,
                       fontSize: fontSize,
                     ),
                   ),

@@ -66,10 +66,7 @@ class _ChangeUserNameBottomSheetState extends ConsumerState<ChangeUserName> {
             closeSheetAndLogInAgain(context);
           }
         } else if (next.event == AuthEvent.updateFailure) {
-          ToastHelper.show(
-            context,
-            'Error while updating username',
-          );
+          ToastHelper.show(context, 'Error while updating username');
         }
       }
     });
@@ -89,7 +86,7 @@ class _ChangeUserNameBottomSheetState extends ConsumerState<ChangeUserName> {
             height: spacingBwtView / 2.5,
             margin: EdgeInsets.only(bottom: spacingBwtView * 2),
             decoration: BoxDecoration(
-              color: AppPalette.borderStrong,
+              color: context.tokens.borderStrong,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -123,16 +120,18 @@ class _ChangeUserNameBottomSheetState extends ConsumerState<ChangeUserName> {
                   }
 
                   unawaited(
-                    ref.read(authProvider.notifier).updateUser(
-                      userId: widget.userId,
-                      value: name,
-                      key: widget.formKey,
-                    ),
+                    ref
+                        .read(authProvider.notifier)
+                        .updateUser(
+                          userId: widget.userId,
+                          value: name,
+                          key: widget.formKey,
+                        ),
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppPalette.ink,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.ink,
+                  foregroundColor: context.tokens.onInk,
                 ),
                 child: const Text('Submit'),
               ),

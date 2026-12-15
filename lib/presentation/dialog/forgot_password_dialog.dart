@@ -119,7 +119,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
     );
 
     return AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: context.tokens.surface,
       title: Text(_otpSent ? 'Reset Password' : 'Forgot Password'),
       content: SizedBox(
         width: MediaQuery.of(context).size.width * 0.85,
@@ -167,8 +167,8 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
               ElevatedButton(
                 key: const ValueKey('forgot-send-otp'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppPalette.ink,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.ink,
+                  foregroundColor: context.tokens.onInk,
                 ),
                 onPressed: loading ? null : _sendOtp,
                 child: const Text('Send Code'),
@@ -219,7 +219,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
             suffixIcon: IconButton(
               icon: Icon(
                 _obscureNew ? Icons.visibility_off : Icons.visibility,
-                color: AppPalette.ink,
+                color: context.tokens.ink,
               ),
               onPressed: () => setState(() => _obscureNew = !_obscureNew),
             ),
@@ -270,8 +270,8 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
               ElevatedButton(
                 key: const ValueKey('forgot-reset-submit'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppPalette.ink,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.ink,
+                  foregroundColor: context.tokens.onInk,
                 ),
                 onPressed: loading ? null : _resetPassword,
                 child: const Text('Reset'),

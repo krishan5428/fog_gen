@@ -63,10 +63,10 @@ class ProgressDialog {
       builder: (_) => PopScope(
         canPop: false,
         child: AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: context.tokens.surface,
           content: Row(
             children: [
-              const CircularProgressIndicator(color: AppPalette.ink),
+              CircularProgressIndicator(color: context.tokens.ink),
               const SizedBox(width: 20),
               Expanded(child: Text(message)),
             ],

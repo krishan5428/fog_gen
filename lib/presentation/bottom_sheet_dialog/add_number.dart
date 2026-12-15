@@ -57,7 +57,8 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
       }
 
       if (next.eventSeq != prev?.eventSeq) {
-        if (next.event == PanelEvent.updateSuccess && next.updatedPanel != null) {
+        if (next.event == PanelEvent.updateSuccess &&
+            next.updatedPanel != null) {
           AppLogger.d('add number success');
           Navigator.pop(context, next.updatedPanel);
         } else if (next.event == PanelEvent.updateFailure) {
@@ -84,7 +85,7 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
                 height: 4,
                 width: 40,
                 decoration: BoxDecoration(
-                  color: AppPalette.borderStrong,
+                  color: context.tokens.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -109,7 +110,7 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
                   _errorText!,
                   textAlign: TextAlign.center,
                   style: AppText.body.copyWith(
-                    color: AppPalette.danger,
+                    color: context.tokens.danger,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                   ),
@@ -125,8 +126,8 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppPalette.ink,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tokens.ink,
+                    foregroundColor: context.tokens.onInk,
                   ),
                   onPressed: _handleSubmit,
                   child: const Text('Submit'),
@@ -207,13 +208,15 @@ class _AddNumberBottomSheetState extends ConsumerState<AddNumberBottomSheet> {
 
     if (result) {
       unawaited(
-        ref.read(panelsProvider.notifier).updatePanelData(
-          userId: panel.usrId,
-          panelId: panel.pnlId,
-          key: 'mobile_number${widget.index.toString()}',
-          value: newNumber,
-          flow: PanelActionFlow.addNumber,
-        ),
+        ref
+            .read(panelsProvider.notifier)
+            .updatePanelData(
+              userId: panel.usrId,
+              panelId: panel.pnlId,
+              key: 'mobile_number${widget.index.toString()}',
+              value: newNumber,
+              flow: PanelActionFlow.addNumber,
+            ),
       );
       ToastHelper.show(context, 'Number added successfully!');
     } else {

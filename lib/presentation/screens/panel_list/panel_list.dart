@@ -8,21 +8,18 @@ import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/app/providers/notifications_provider.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
+import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-import '../../../core/data/pojo/panel_data.dart';
 import '../../../core/notifications/alert_inbox.dart';
 import '../../../core/notifications/push_tap.dart';
 import '../../../utils/auth_helper.dart';
 import '../../dialog/panel_type.dart';
-import '../../dialog/progress.dart';
-import '../../widgets/app_bar.dart';
-import '../../widgets/app_drawer.dart';
 import '../../widgets/panel_item.dart';
 import '../add_vendor.dart';
 import '../logs/logs_screen.dart';
 import '../notifications/notifications_screen.dart';
-import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class PanelListPage extends StatelessWidget {
   const PanelListPage({super.key});
@@ -45,6 +42,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
   Completer<void>? _refreshCompleter;
   bool _isSwipeRefreshing = false;
   int? _userId;
+  int _tabIndex = 0;
 
   /// Some list is shown (maybe only the copy saved on the phone).
   bool _listReady = false;
@@ -78,7 +76,6 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     super.dispose();
   }
 
-  // Pushes saved by the background handler while the app was away.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
@@ -113,9 +110,6 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     unawaited(ref.read(notificationsProvider.notifier).refreshFromLocal());
   }
 
-  /// Shows the "Add your vendor" banner only when the server confirms there
-  /// is no vendor. A vendor saved on the phone, or no answer from the
-  /// server, means no banner (never nag on a guess).
   Future<void> _checkVendor() async {
     if (await SharedPreferenceHelper.getVendorData() != null) return;
     final userId = await SharedPreferenceHelper.getUserId();
@@ -143,9 +137,6 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     if (added == true && mounted) setState(() => _needsVendor = false);
   }
 
-  /// Opens a tapped push: that panel's logs, or the Notifications list when
-  /// the panel isn't one of this user's. A panel missing from the phone's
-  /// saved copy (e.g. just added) waits for the server's list.
   void _openTappedPush() {
     if (!mounted || !_listReady) return;
     final panelId = PushTap.pending;
@@ -172,22 +163,20 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     return _refreshCompleter!.future;
   }
 
+  void _completeRefresh() {
+    if (_refreshCompleter != null && !_refreshCompleter!.isCompleted) {
+      _refreshCompleter!.complete();
+    }
+    _refreshCompleter = null;
+    _isSwipeRefreshing = false;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
+
     ref.listen<PanelsState>(panelsProvider, (prev, next) {
       if (!mounted) return;
-
-      if (prev?.isLoading != true && next.isLoading && !_isSwipeRefreshing) {
-        ProgressDialog.show(
-          context,
-          message: 'Getting updated Panel Data ready',
-        );
-      } else if (prev?.isLoading == true &&
-          !next.isLoading &&
-          !_isSwipeRefreshing) {
-        ProgressDialog.dismiss(context);
-      }
-
       if (next.eventSeq != prev?.eventSeq) {
         if (next.event == PanelEvent.loadSuccess) {
           ref.read(panelSimMapProvider.notifier).updateFromPanels(next.panels);
@@ -197,10 +186,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
           _openTappedPush();
         } else if (next.event == PanelEvent.loadFailure) {
           _completeRefresh();
-          ToastHelper.show(
-            context,
-            'Something went wrong! Please try again.',
-          );
+          ToastHelper.show(context, 'Something went wrong! Please try again.');
           _listReady = true;
           _listFinal = true;
           _openTappedPush();
@@ -213,96 +199,137 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     final typeFilter = ref.watch(panelTypeFilterProvider);
     final notificationsState = ref.watch(notificationsProvider);
     final lastAlerts = AlertInbox.latestByPanel(notificationsState.items);
+    final unreadCount = notificationsState.unreadCount;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: t.isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: t.isDark ? Brightness.dark : Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppPalette.page,
-        drawer: const AppDrawer(),
-        appBar: CustomAppBar(
-          pageName: 'Home',
-          isFilter: false,
-          isDash: true,
-          extraActions: [
-            // Every panel, so a tapped alert finds its panel whatever chip
-            // is selected.
-            _NotificationBell(panels: panelsState.panels),
-          ],
-        ),
-        // Always reachable, whatever the list length; white to the bottom.
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: AppPalette.border)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: () => _showPanelTypeDialog(context),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.ink,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'Add new panel',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        body: Column(
+        backgroundColor: t.page,
+        body: IndexedStack(
+          index: _tabIndex,
           children: [
-            if (_needsVendor) _VendorBanner(onTap: _openAddVendor),
-            Expanded(
-              child: _buildContent(
-                context,
-                panelsState: panelsState,
-                siteFilter: siteFilter,
-                typeFilter: typeFilter,
-                lastAlerts: lastAlerts,
-              ),
+            _buildPanelsTab(
+              context,
+              t: t,
+              panelsState: panelsState,
+              siteFilter: siteFilter,
+              typeFilter: typeFilter,
+              lastAlerts: lastAlerts,
+              unreadCount: unreadCount,
             ),
+            NotificationsScreen(panels: panelsState.panels, embedded: true),
+            const AccountHubScreen(),
           ],
+        ),
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: t.surface,
+            border: Border(top: BorderSide(color: t.border)),
+          ),
+          child: NavigationBar(
+            selectedIndex: _tabIndex,
+            onDestinationSelected: (idx) {
+              setState(() => _tabIndex = idx);
+              if (idx == 1) {
+                unawaited(ref.read(notificationsProvider.notifier).loadInbox());
+              }
+            },
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.shield_outlined),
+                selectedIcon: Icon(Icons.shield_rounded),
+                label: 'Panels',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: unreadCount > 0,
+                  backgroundColor: t.brand,
+                  textColor: Colors.white,
+                  label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+                  child: const Icon(Icons.notifications_none_rounded),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: unreadCount > 0,
+                  backgroundColor: t.brand,
+                  textColor: Colors.white,
+                  label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+                  child: const Icon(Icons.notifications_rounded),
+                ),
+                label: 'Alerts',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Account',
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _completeRefresh() {
-    if (_refreshCompleter != null && !_refreshCompleter!.isCompleted) {
-      _refreshCompleter!.complete();
-    }
-    _refreshCompleter = null;
-    _isSwipeRefreshing = false;
+  Widget _buildPanelsTab(
+    BuildContext context, {
+    required AppTokens t,
+    required PanelsState panelsState,
+    required String? siteFilter,
+    required String typeFilter,
+    required Map<String, AlertItem> lastAlerts,
+    required int unreadCount,
+  }) {
+    return Column(
+      children: [
+        _HomeHeader(
+          panelCount: panelsState.panels.length,
+          unreadCount: unreadCount,
+          isSyncing: panelsState.isLoading && !_isSwipeRefreshing,
+          onAddPanel: () => _showPanelTypeDialog(context),
+          onOpenAlerts: () {
+            setState(() => _tabIndex = 1);
+            unawaited(ref.read(notificationsProvider.notifier).loadInbox());
+          },
+        ),
+        if (panelsState.isLoading &&
+            panelsState.panels.isNotEmpty &&
+            !_isSwipeRefreshing)
+          LinearProgressIndicator(
+            minHeight: 2,
+            color: t.brand,
+            backgroundColor: t.surfaceMuted,
+          ),
+        if (_needsVendor) _VendorBanner(onTap: _openAddVendor),
+        Expanded(
+          child: _buildContent(
+            context,
+            t: t,
+            panelsState: panelsState,
+            siteFilter: siteFilter,
+            typeFilter: typeFilter,
+            lastAlerts: lastAlerts,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildContent(
     BuildContext context, {
+    required AppTokens t,
     required PanelsState panelsState,
     required String? siteFilter,
     required String typeFilter,
     required Map<String, AlertItem> lastAlerts,
   }) {
-    // 1. Handle Failure
-    if (panelsState.loadFailed) {
+    if (panelsState.isLoading && panelsState.panels.isEmpty) {
+      return const StateView.loading(message: 'Syncing your panels…');
+    }
+
+    if (panelsState.loadFailed && panelsState.panels.isEmpty) {
       return StateView.error(
         title: 'Could not load panels',
         onRetry: _fetchPanels,
@@ -310,20 +337,28 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
       );
     }
 
-    // 2. No panels at all
     if (panelsState.panels.isEmpty) {
       return StateView.empty(
         icon: Icons.shield_outlined,
         title: 'No panels yet',
         message:
-            'Tap "Add new panel" below to add your first FogShield device.',
+            'Add your first FogShield security device to monitor alerts and control it remotely.',
+        actionLabel: 'Add new panel',
+        onAction: () => _showPanelTypeDialog(context),
         onRefresh: _onRefresh,
       );
     }
 
     final sites = panelsState.siteNames;
-    final effectiveSite =
-        (siteFilter != null && sites.contains(siteFilter)) ? siteFilter : null;
+    final effectiveSite = (siteFilter != null && sites.contains(siteFilter))
+        ? siteFilter
+        : null;
+    final hasFourG = panelsState.panels.any(
+      (p) => p.panelImei.trim().isNotEmpty,
+    );
+    final hasSr1 = panelsState.panels.any((p) => p.panelImei.trim().isEmpty);
+    final showTypeFilter = hasFourG && hasSr1;
+
     final filteredPanelList = panelsState.filtered(
       effectiveSite,
       typeFilter: typeFilter,
@@ -331,22 +366,27 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
 
     return Column(
       children: [
-        if (sites.length > 1)
-          _SiteChips(
+        if (sites.length > 1 || showTypeFilter)
+          _FilterRibbon(
             sites: sites,
-            selected: effectiveSite,
-            onSelected: (site) {
+            selectedSite: effectiveSite,
+            onSiteSelected: (site) {
               if (site == null) {
                 ref.read(siteFilterProvider.notifier).clear();
               } else {
                 ref.read(siteFilterProvider.notifier).setFilter(site);
               }
             },
+            showTypeFilter: showTypeFilter,
+            selectedType: typeFilter,
+            onTypeSelected: (type) {
+              ref.read(panelTypeFilterProvider.notifier).setFilter(type);
+            },
           ),
         Expanded(
-          // 3. A filter hides every panel
           child: filteredPanelList.isEmpty
               ? StateView.empty(
+                  icon: Icons.filter_list_off_rounded,
                   title: 'No panels here',
                   message: 'No panel matches this filter.',
                   actionLabel: 'Show all',
@@ -356,13 +396,17 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                   },
                   onRefresh: _onRefresh,
                 )
-              // 4. The list
               : RefreshIndicator(
                   onRefresh: _onRefresh,
-                  color: AppPalette.ink,
+                  color: t.ink,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                      AppSpacing.xl,
+                    ),
                     children: [
                       for (final panel in filteredPanelList)
                         PanelCard(
@@ -382,41 +426,189 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
   }
 }
 
-/// Site chips above the list (only when the user has 2+ sites): "All"
-/// plus one per site. Scrolls sideways when there are many.
-class _SiteChips extends StatelessWidget {
-  const _SiteChips({
-    required this.sites,
-    required this.selected,
-    required this.onSelected,
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({
+    required this.panelCount,
+    required this.unreadCount,
+    required this.isSyncing,
+    required this.onAddPanel,
+    required this.onOpenAlerts,
   });
 
-  final List<String> sites;
-  final String? selected;
-  final ValueChanged<String?> onSelected;
+  final int panelCount;
+  final int unreadCount;
+  final bool isSyncing;
+  final VoidCallback onAddPanel;
+  final VoidCallback onOpenAlerts;
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(String label, String? value) {
-      final on = selected == value;
+    final t = context.tokens;
+    return Container(
+      key: const ValueKey('home-header'),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        MediaQuery.paddingOf(context).top + AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: t.surface,
+        border: Border(bottom: BorderSide(color: t.border)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: t.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'FogShield',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.heading.copyWith(
+                    fontSize: 18,
+                    color: t.ink,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                Text(
+                  panelCount == 0
+                      ? 'Security Command'
+                      : '$panelCount ${panelCount == 1 ? 'device' : 'devices'} monitored',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption.copyWith(color: t.muted),
+                ),
+              ],
+            ),
+          ),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Notifications',
+                onPressed: onOpenAlerts,
+                style: IconButton.styleFrom(
+                  backgroundColor: t.surfaceMuted,
+                  fixedSize: const Size(38, 38),
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                ),
+                icon: Icon(
+                  Icons.notifications_none_rounded,
+                  size: 20,
+                  color: t.ink,
+                ),
+              ),
+              if (unreadCount > 0)
+                Positioned(
+                  right: 3,
+                  top: 3,
+                  child: IgnorePointer(
+                    child: Container(
+                      key: const ValueKey('bell-badge'),
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: t.brand,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        unreadCount > 99 ? '99+' : '$unreadCount',
+                        style: const TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          FilledButton.icon(
+            key: const ValueKey('add-panel-btn'),
+            onPressed: onAddPanel,
+            style: FilledButton.styleFrom(
+              backgroundColor: t.ink,
+              foregroundColor: t.onInk,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+              minimumSize: const Size(0, 38),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              textStyle: AppText.small.copyWith(fontWeight: FontWeight.w700),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Site chips + optional SR1/4G filter above the panel list.
+class _FilterRibbon extends StatelessWidget {
+  const _FilterRibbon({
+    required this.sites,
+    required this.selectedSite,
+    required this.onSiteSelected,
+    required this.showTypeFilter,
+    required this.selectedType,
+    required this.onTypeSelected,
+  });
+
+  final List<String> sites;
+  final String? selectedSite;
+  final ValueChanged<String?> onSiteSelected;
+  final bool showTypeFilter;
+  final String selectedType;
+  final ValueChanged<String> onTypeSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+
+    Widget chip({
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
       return Padding(
         padding: const EdgeInsets.only(right: AppSpacing.sm),
         child: ChoiceChip(
           label: Text(label),
-          selected: on,
+          selected: selected,
           showCheckmark: false,
-          onSelected: (_) => onSelected(value),
-          labelStyle: TextStyle(
-            fontFamily: 'Montserrat',
-            fontSize: 13,
-            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-            color: on ? Colors.white : AppPalette.inkSoft,
+          onSelected: (_) => onTap(),
+          labelStyle: AppText.small.copyWith(
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? (t.onInk) : t.inkSoft,
           ),
-          backgroundColor: AppPalette.surface,
-          selectedColor: AppPalette.ink,
-          side: BorderSide(
-            color: on ? AppPalette.ink : AppPalette.borderStrong,
-          ),
+          backgroundColor: t.surface,
+          selectedColor: t.ink,
+          side: BorderSide(color: selected ? t.ink : t.borderStrong),
           shape: const StadiumBorder(),
         ),
       );
@@ -424,13 +616,50 @@ class _SiteChips extends StatelessWidget {
 
     return SizedBox(
       key: const ValueKey('site-chips'),
-      height: 52,
+      height: 54,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.sm,
+          0,
+        ),
         children: [
-          chip('All', null),
-          for (final site in sites) chip(site, site),
+          if (sites.length > 1) ...[
+            chip(
+              label: 'All',
+              selected: selectedSite == null,
+              onTap: () => onSiteSelected(null),
+            ),
+            for (final site in sites)
+              chip(
+                label: site,
+                selected: selectedSite == site,
+                onTap: () => onSiteSelected(site),
+              ),
+          ],
+          if (showTypeFilter) ...[
+            if (sites.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.sm),
+                child: Center(
+                  child: Container(width: 1, height: 20, color: t.borderStrong),
+                ),
+              ),
+            chip(
+              label: '4G',
+              selected: selectedType == '4GCOM',
+              onTap: () =>
+                  onTypeSelected(selectedType == '4GCOM' ? 'ALL' : '4GCOM'),
+            ),
+            chip(
+              label: 'IP / GSM',
+              selected: selectedType == 'SR1',
+              onTap: () =>
+                  onTypeSelected(selectedType == 'SR1' ? 'ALL' : 'SR1'),
+            ),
+          ],
         ],
       ),
     );
@@ -444,105 +673,56 @@ class _VendorBanner extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppPalette.borderStrong,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        0,
+      ),
+      child: AppCard(
+        onTap: onTap,
+        color: t.warningTint,
+        borderColor: t.warning.withValues(alpha: 0.35),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
-          children: const [
-            Icon(Icons.storefront_outlined, color: AppPalette.ink),
-            SizedBox(width: 12),
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: t.warning.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(
+                Icons.storefront_outlined,
+                color: t.warning,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Add your vendor so we know who installs and services '
                 'your panels.',
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 13,
-                  color: AppPalette.ink,
+                style: AppText.small.copyWith(
+                  color: t.ink,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-            SizedBox(width: 8),
-            Text(
-              'Add',
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppPalette.ink,
-              ),
+            const SizedBox(width: 8),
+            StatusPill(
+              label: 'Add',
+              foreground: t.onInk,
+              background: t.warning,
+              uppercase: false,
             ),
-            Icon(Icons.chevron_right, color: AppPalette.ink),
           ],
         ),
       ),
-    ),
-  );
-}
-
-/// Bell (top right) with the unread count; opens Notifications.
-class _NotificationBell extends ConsumerWidget {
-  const _NotificationBell({required this.panels});
-
-  final List<PanelData> panels;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final unread = ref.watch(
-      notificationsProvider.select((s) => s.unreadCount),
-    );
-
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        IconButton(
-          icon: const Icon(
-            Icons.notifications_none_rounded,
-            color: CustomAppBar.ink,
-            size: 24,
-          ),
-          tooltip: 'Notifications',
-          onPressed: () async {
-            await Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => NotificationsScreen(panels: panels),
-              ),
-            );
-            if (!context.mounted) return;
-            unawaited(ref.read(notificationsProvider.notifier).loadInbox());
-          },
-        ),
-        if (unread > 0)
-          Positioned(
-            right: 6,
-            top: 6,
-            child: IgnorePointer(
-              child: Container(
-                key: const ValueKey('bell-badge'),
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                alignment: Alignment.center,
-                // White on the dark bar.
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Text(
-                  unread > 99 ? '99+' : '$unread',
-                  style: const TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: AppPalette.ink,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

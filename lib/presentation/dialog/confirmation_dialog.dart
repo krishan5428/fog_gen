@@ -13,7 +13,7 @@ Future<bool?> showConfirmationDialog({
     barrierDismissible: false,
     builder: (BuildContext dialogContext) {
       return Dialog(
-        backgroundColor: AppPalette.surfaceMuted,
+        backgroundColor: context.tokens.surfaceMuted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
@@ -43,8 +43,8 @@ Future<bool?> showConfirmationDialog({
                             25,
                           ), // corner radius here
                         ),
-                        backgroundColor: AppPalette.ink,
-                        foregroundColor: Colors.white,
+                        backgroundColor: context.tokens.ink,
+                        foregroundColor: context.tokens.onInk,
                       ),
                       child: Text(confirmText),
                     ),

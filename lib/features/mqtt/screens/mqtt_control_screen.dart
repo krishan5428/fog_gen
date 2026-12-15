@@ -376,7 +376,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: context.tokens.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -386,7 +386,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 16.sp,
-              color: AppPalette.ink,
+              color: context.tokens.ink,
             ),
           ),
           content: Text(
@@ -394,16 +394,16 @@ class _MqttControlScreenState extends State<MqttControlScreen>
             style: TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14.sp,
-              color: AppPalette.muted,
+              color: context.tokens.muted,
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 "CANCEL",
                 style: TextStyle(
-                  color: AppPalette.muted,
+                  color: context.tokens.muted,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
                 ),
@@ -417,7 +417,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               child: Text(
                 "YES, PROCEED",
                 style: TextStyle(
-                  color: AppPalette.ink,
+                  color: context.tokens.ink,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
                 ),
@@ -435,7 +435,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
       barrierDismissible: false,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: context.tokens.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -445,7 +445,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 16.sp,
-              color: AppPalette.ink,
+              color: context.tokens.ink,
             ),
           ),
           content: Text(
@@ -453,16 +453,16 @@ class _MqttControlScreenState extends State<MqttControlScreen>
             style: TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14.sp,
-              color: AppPalette.muted,
+              color: context.tokens.muted,
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 "CANCEL",
                 style: TextStyle(
-                  color: AppPalette.muted,
+                  color: context.tokens.muted,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
                 ),
@@ -473,10 +473,10 @@ class _MqttControlScreenState extends State<MqttControlScreen>
                 Navigator.pop(ctx);
                 Navigator.pop(context, "disconnected");
               },
-              child: const Text(
+              child: Text(
                 "YES, EXIT",
                 style: TextStyle(
-                  color: AppPalette.danger,
+                  color: context.tokens.danger,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
                 ),
@@ -990,6 +990,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
 
     ToastificationType toastType = ToastificationType.info;
     String toastTitle = "Info";
+    // Filled toasts look the same in light and dark mode.
     Color toastColor = AppPalette.ink;
     IconData toastIcon = Icons.info_outline;
 
@@ -1076,7 +1077,7 @@ class _MqttControlScreenState extends State<MqttControlScreen>
         }
       },
       child: Scaffold(
-        backgroundColor: AppPalette.page,
+        backgroundColor: context.tokens.page,
         appBar: CustomAppBar(
           pageName: "Dashboard",
           isFilter: false,
@@ -1092,16 +1093,19 @@ class _MqttControlScreenState extends State<MqttControlScreen>
               ? [
                   IconButton(
                     icon: _isRefreshing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: context.tokens.ink,
                             ),
                           )
-                        : const Icon(Icons.refresh),
-                    color: Colors.white,
+                        : Icon(
+                            Icons.refresh_rounded,
+                            color: context.tokens.ink,
+                          ),
+                    color: context.tokens.ink,
                     onPressed: _isRefreshing ? null : _onRefresh,
                   ),
                 ]

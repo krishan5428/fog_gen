@@ -192,13 +192,15 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
       if (!context.mounted) return;
 
       if (isSend!) {
-        ref.read(panelsProvider.notifier).updatePanelData(
-          userId: panel.usrId,
-          panelId: panel.pnlId,
-          key: 'mobile_number$index',
-          value: "0000000000",
-          flow: PanelActionFlow.addNumber,
-        );
+        ref
+            .read(panelsProvider.notifier)
+            .updatePanelData(
+              userId: panel.usrId,
+              panelId: panel.pnlId,
+              key: 'mobile_number$index',
+              value: "0000000000",
+              flow: PanelActionFlow.addNumber,
+            );
         ToastHelper.show(context, 'Number deleted successfully!');
       } else {
         ToastHelper.show(context, 'Cancelled');
@@ -227,124 +229,125 @@ class _AddNumberSolitarePageState extends ConsumerState<AddNumberSolitarePage> {
     });
 
     return Scaffold(
-        appBar: const CustomAppBar(
-          pageName: 'Add Number',
-          isFilter: false,
-          isDash: false,
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            children: [
-              const VerticalSpace(),
-              Padding(
-                padding: const EdgeInsets.only(left: 15),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    widget.panelData.adminMobileNumber,
-                    style: const TextStyle(
-                      color: AppPalette.ink,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
+      appBar: const CustomAppBar(
+        pageName: 'Add Number',
+        isFilter: false,
+        isDash: false,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          children: [
+            const VerticalSpace(),
+            Padding(
+              padding: const EdgeInsets.only(left: 15),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  widget.panelData.adminMobileNumber,
+                  style: TextStyle(
+                    color: context.tokens.ink,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
                   ),
                 ),
               ),
-              const VerticalSpace(),
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: numbers.length,
-                itemBuilder: (context, index) {
-                  final number = numbers[index];
-                  final isEmpty =
-                      number == "0000000000" || number.trim().isEmpty;
+            ),
+            const VerticalSpace(),
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: numbers.length,
+              itemBuilder: (context, index) {
+                final number = numbers[index];
+                final isEmpty = number == "0000000000" || number.trim().isEmpty;
 
-                  return Container(
-                    margin: const EdgeInsets.symmetric(
-                      vertical: 1,
-                      horizontal: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            number,
-                            style: const TextStyle(
-                              color: AppPalette.ink,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
+                return Container(
+                  margin: const EdgeInsets.symmetric(
+                    vertical: 1,
+                    horizontal: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          number,
+                          style: TextStyle(
+                            color: context.tokens.ink,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
                           ),
                         ),
-                        IconButton(
-                          onPressed: () async {
-                            final updatedPanel =
-                                await showModalBottomSheet<PanelData>(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  backgroundColor: AppPalette.surfaceMuted,
-                                  shape: const RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.vertical(
-                                      top: Radius.circular(20),
-                                    ),
+                      ),
+                      IconButton(
+                        onPressed: () async {
+                          final updatedPanel =
+                              await showModalBottomSheet<PanelData>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: context.tokens.surfaceMuted,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(20),
                                   ),
-                                  builder: (_) => AddNumberBottomSheet(
-                                    panel: widget.panelData,
-                                    index: index + 1,
-                                    existingNumbers: existingNumbers,
-                                  ),
-                                );
-
-                            if (updatedPanel != null) {
-                              setState(() {
-                                panelData = updatedPanel;
-                              });
-                            }
-                          },
-                          icon: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: AppPalette.borderStrong,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(
-                              Icons.edit,
-                              color: AppPalette.ink,
-                              size: 18,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: isEmpty
-                              ? null
-                              : () => _sendDeleteMsg(
-                                  context,
-                                  widget.panelData,
-                                  index + 1,
                                 ),
-                          icon: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: isEmpty
-                                  ? AppPalette.muted
-                                  : AppPalette.borderStrong,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              Icons.delete,
-                              color: isEmpty ? Colors.white : AppPalette.danger,
-                              size: 18,
-                            ),
+                                builder: (_) => AddNumberBottomSheet(
+                                  panel: widget.panelData,
+                                  index: index + 1,
+                                  existingNumbers: existingNumbers,
+                                ),
+                              );
+
+                          if (updatedPanel != null) {
+                            setState(() {
+                              panelData = updatedPanel;
+                            });
+                          }
+                        },
+                        icon: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: context.tokens.borderStrong,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            Icons.edit,
+                            color: context.tokens.ink,
+                            size: 18,
                           ),
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
+                      ),
+                      IconButton(
+                        onPressed: isEmpty
+                            ? null
+                            : () => _sendDeleteMsg(
+                                context,
+                                widget.panelData,
+                                index + 1,
+                              ),
+                        icon: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: isEmpty
+                                ? context.tokens.muted
+                                : context.tokens.borderStrong,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            Icons.delete,
+                            color: isEmpty
+                                ? context.tokens.surface
+                                : context.tokens.danger,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );

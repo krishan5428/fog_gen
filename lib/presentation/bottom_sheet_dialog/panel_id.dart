@@ -31,7 +31,7 @@ void showPanelIdDialog(
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppPalette.surfaceMuted,
+    backgroundColor: context.tokens.surfaceMuted,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -56,7 +56,7 @@ void showPanelIdDialog(
                       height: 4,
                       width: 40,
                       decoration: BoxDecoration(
-                        color: AppPalette.borderStrong,
+                        color: context.tokens.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -106,7 +106,7 @@ void showPanelIdDialog(
                         errorText!,
                         textAlign: TextAlign.center,
                         style: AppText.body.copyWith(
-                          color: AppPalette.danger,
+                          color: context.tokens.danger,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
@@ -122,8 +122,8 @@ void showPanelIdDialog(
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppPalette.ink,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.ink,
+                          foregroundColor: context.tokens.onInk,
                         ),
                         onPressed: () async {
                           final rValue = rvalueController.text.trim();
@@ -173,10 +173,7 @@ void showPanelIdDialog(
                             }
                           } else {
                             Navigator.pop(context);
-                            ToastHelper.show(
-                              context,
-                              'Operation Cancelled',
-                            );
+                            ToastHelper.show(context, 'Operation Cancelled');
                           }
                         },
                         child: const Text("Submit"),

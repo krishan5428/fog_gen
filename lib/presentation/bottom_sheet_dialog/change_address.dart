@@ -23,7 +23,7 @@ Future<PanelData?> showChangeAddressBottomSheet(
 ) {
   return showModalBottomSheet<PanelData>(
     context: context,
-    backgroundColor: AppPalette.surfaceMuted,
+    backgroundColor: context.tokens.surfaceMuted,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -91,7 +91,7 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
                 height: 4,
                 width: 40,
                 decoration: BoxDecoration(
-                  color: AppPalette.borderStrong,
+                  color: context.tokens.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -119,7 +119,7 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
                   _errorText!,
                   textAlign: TextAlign.center,
                   style: AppText.body.copyWith(
-                    color: AppPalette.danger,
+                    color: context.tokens.danger,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                   ),
@@ -135,8 +135,8 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppPalette.ink,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tokens.ink,
+                    foregroundColor: context.tokens.onInk,
                   ),
                   onPressed: _submit,
                   child: const Text('Submit'),
@@ -190,13 +190,15 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
 
         if (response == 'S*007#0*E') {
           unawaited(
-            ref.read(panelsProvider.notifier).updatePanelData(
-              userId: panelData.usrId,
-              panelId: panelData.pnlId,
-              key: 'site_address',
-              value: newAddress,
-              flow: PanelActionFlow.changeAddress,
-            ),
+            ref
+                .read(panelsProvider.notifier)
+                .updatePanelData(
+                  userId: panelData.usrId,
+                  panelId: panelData.pnlId,
+                  key: 'site_address',
+                  value: newAddress,
+                  flow: PanelActionFlow.changeAddress,
+                ),
           );
         } else {
           await _handleIpFailure(newAddress);
@@ -243,10 +245,7 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
     final simNumber = panelData.panelSimNumber.trim();
 
     if (message.isEmpty || simNumber.isEmpty) {
-      ToastHelper.show(
-        context,
-        'Invalid address message or SIM number.',
-      );
+      ToastHelper.show(context, 'Invalid address message or SIM number.');
       return;
     }
 
@@ -258,13 +257,15 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
 
     if (isSent == true && mounted) {
       unawaited(
-        ref.read(panelsProvider.notifier).updatePanelData(
-          userId: panelData.usrId,
-          panelId: panelData.pnlId,
-          key: 'site_address',
-          value: newAddress,
-          flow: PanelActionFlow.changeAddress,
-        ),
+        ref
+            .read(panelsProvider.notifier)
+            .updatePanelData(
+              userId: panelData.usrId,
+              panelId: panelData.pnlId,
+              key: 'site_address',
+              value: newAddress,
+              flow: PanelActionFlow.changeAddress,
+            ),
       );
     }
   }

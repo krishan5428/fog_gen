@@ -40,7 +40,7 @@ void showLocalIpSettings(
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppPalette.surfaceMuted,
+    backgroundColor: context.tokens.surfaceMuted,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -96,7 +96,7 @@ void showLocalIpSettings(
                       height: 4,
                       width: 40,
                       decoration: BoxDecoration(
-                        color: AppPalette.borderStrong,
+                        color: context.tokens.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -158,7 +158,7 @@ void showLocalIpSettings(
                               (e) => Text(
                                 e,
                                 style: AppText.body.copyWith(
-                                  color: AppPalette.danger,
+                                  color: context.tokens.danger,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -177,8 +177,8 @@ void showLocalIpSettings(
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppPalette.ink,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.ink,
+                          foregroundColor: context.tokens.onInk,
                         ),
                         onPressed: () async {
                           validateFields();

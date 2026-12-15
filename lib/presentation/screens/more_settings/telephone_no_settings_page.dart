@@ -102,9 +102,7 @@ class _TelephoneNoSettingsPageState
         break;
     }
 
-    ref
-        .read(telephoneSettingsProvider(widget.panelData).notifier)
-        .resetEvent();
+    ref.read(telephoneSettingsProvider(widget.panelData).notifier).resetEvent();
   }
 
   void _showConfirm({
@@ -127,8 +125,8 @@ class _TelephoneNoSettingsPageState
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: destructive
-                  ? AppPalette.inkSoft
-                  : AppPalette.ink,
+                  ? context.tokens.inkSoft
+                  : context.tokens.ink,
             ),
             child: const Text("Yes"),
             onPressed: () {
@@ -144,8 +142,9 @@ class _TelephoneNoSettingsPageState
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(telephoneSettingsProvider(widget.panelData));
-    final notifier =
-        ref.read(telephoneSettingsProvider(widget.panelData).notifier);
+    final notifier = ref.read(
+      telephoneSettingsProvider(widget.panelData).notifier,
+    );
 
     ref.listen<TelephoneSettingsState>(
       telephoneSettingsProvider(widget.panelData),
@@ -153,7 +152,7 @@ class _TelephoneNoSettingsPageState
     );
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: CustomAppBar(
         pageName: 'Telephone Numbers',
         isFilter: false,
@@ -205,8 +204,8 @@ class _TelephoneNoSettingsPageState
                                           );
                                         },
                                   style: OutlinedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: AppPalette.ink,
+                                    backgroundColor: context.tokens.surface,
+                                    foregroundColor: context.tokens.ink,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 14,
                                     ),
@@ -233,8 +232,8 @@ class _TelephoneNoSettingsPageState
                                   icon: const Icon(Icons.upload, size: 18),
                                   label: const Text("UPDATE"),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppPalette.ink,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: context.tokens.ink,
+                                    foregroundColor: context.tokens.onInk,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 14,
                                     ),
@@ -324,9 +323,9 @@ class _TelephoneRowState extends State<_TelephoneRow> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.tokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppPalette.border),
+        border: Border.all(color: context.tokens.border),
         boxShadow: [
           BoxShadow(
             color: AppPalette.shadow,
@@ -365,7 +364,7 @@ class _TelephoneRowState extends State<_TelephoneRow> {
                       ],
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: AppPalette.page,
+                        fillColor: context.tokens.page,
                         hintText: "10-digit number",
                         suffixIcon: widget.controller.text.isNotEmpty
                             ? IconButton(
@@ -405,8 +404,8 @@ class _TelephoneRowState extends State<_TelephoneRow> {
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: _dropdownEnabled
-                            ? AppPalette.page
-                            : AppPalette.surfaceMuted,
+                            ? context.tokens.page
+                            : context.tokens.surfaceMuted,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide.none,
@@ -423,8 +422,8 @@ class _TelephoneRowState extends State<_TelephoneRow> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 _errorText!,
-                style: const TextStyle(
-                  color: AppPalette.danger,
+                style: TextStyle(
+                  color: context.tokens.danger,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),

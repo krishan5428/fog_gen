@@ -87,7 +87,7 @@ class _ChangeEmailAddressBottomSheetState
             height: spacingBwtView / 2.5,
             margin: EdgeInsets.only(bottom: spacingBwtView * 2),
             decoration: BoxDecoration(
-              color: AppPalette.borderStrong,
+              color: context.tokens.borderStrong,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -123,16 +123,18 @@ class _ChangeEmailAddressBottomSheetState
                     return;
                   }
                   unawaited(
-                    ref.read(authProvider.notifier).updateUser(
-                      userId: widget.userId,
-                      key: widget.formKey,
-                      value: address,
-                    ),
+                    ref
+                        .read(authProvider.notifier)
+                        .updateUser(
+                          userId: widget.userId,
+                          key: widget.formKey,
+                          value: address,
+                        ),
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppPalette.ink,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.ink,
+                  foregroundColor: context.tokens.onInk,
                 ),
                 child: const Text('Submit'),
               ),

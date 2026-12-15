@@ -2,15 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
-/// UI-2.4: the one control layout both panel dashboards use (SR1 over the
-/// local/IP socket, G4 over MQTT):
+/// Shared control console layout used by both SR1 and G4 dashboards:
 ///
-///   [ControlHeader]  site, panel, link state, Sounder off, Connect
-///   [ControlSection] STATUS · INPUTS · OUTPUTS (same order on both)
+///   [ControlHeader]  site, panel, link pill, Sounder off, Connect
+///   [ControlSection] STATUS · INPUTS · OUTPUTS
 ///   [ControlFooter]  LOGS · SETTINGS
-///
-/// These widgets only lay things out; every button calls back into the
-/// screen, which keeps sending exactly the commands it sent before.
 
 /// Where the dashboard's link to the panel stands.
 enum ControlLink { connected, connecting, reconnecting, waiting, disconnected }
@@ -41,21 +37,38 @@ class ControlHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final connectLabel = switch (link) {
       ControlLink.connected => 'Disconnect',
       ControlLink.waiting => 'Waiting…',
       _ => 'Connect',
     };
     final canToggle = !_busy && link != ControlLink.waiting;
+    final isConnected = link == ControlLink.connected;
 
     return AppCard(
       key: const ValueKey('control-header'),
+      borderColor: isConnected ? t.success.withValues(alpha: 0.35) : t.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: isConnected ? t.successTint : t.surfaceMuted,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(
+                  isConnected ? Icons.sensors_rounded : Icons.shield_outlined,
+                  size: 21,
+                  color: isConnected ? t.success : t.ink,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,14 +77,14 @@ class ControlHeader extends StatelessWidget {
                       siteName.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.heading,
+                      style: AppText.heading.copyWith(color: t.ink),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       panelName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.small.copyWith(color: AppPalette.muted),
+                      style: AppText.small.copyWith(color: t.muted),
                     ),
                   ],
                 ),
@@ -80,14 +93,14 @@ class ControlHeader extends StatelessWidget {
               ControlLinkBadge(link: link),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
               if (onSounderOff != null) ...[
                 Expanded(
                   child: AppButton.secondary(
                     label: 'Sounder off',
-                    icon: Icons.volume_off,
+                    icon: Icons.volume_off_rounded,
                     onPressed: onSounderOff,
                   ),
                 ),
@@ -97,9 +110,9 @@ class ControlHeader extends StatelessWidget {
                 child: AppButton.primary(
                   key: const ValueKey('connect-toggle'),
                   label: connectLabel,
-                  icon: link == ControlLink.connected
-                      ? Icons.link_off
-                      : Icons.link,
+                  icon: isConnected
+                      ? Icons.link_off_rounded
+                      : Icons.link_rounded,
                   loading: _busy,
                   onPressed: canToggle ? onConnectToggle : null,
                 ),
@@ -112,7 +125,7 @@ class ControlHeader extends StatelessWidget {
   }
 }
 
-/// Dot + word for the link: CONNECTED (green), CONNECTING / RECONNECTING
+/// Pill badge for the link: CONNECTED (green), CONNECTING / RECONNECTING
 /// (amber), WAITING (grey), DISCONNECTED (red).
 class ControlLinkBadge extends StatelessWidget {
   const ControlLinkBadge({super.key, required this.link});
@@ -121,36 +134,24 @@ class ControlLinkBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (text, color) = switch (link) {
-      ControlLink.connected => ('CONNECTED', AppPalette.success),
-      ControlLink.connecting => ('CONNECTING', AppPalette.warning),
-      ControlLink.reconnecting => ('RECONNECTING', AppPalette.warning),
-      ControlLink.waiting => ('WAITING', AppPalette.muted),
-      ControlLink.disconnected => ('DISCONNECTED', AppPalette.danger),
+    final t = context.tokens;
+    final (text, fg, bg) = switch (link) {
+      ControlLink.connected => ('CONNECTED', t.success, t.successTint),
+      ControlLink.connecting => ('CONNECTING', t.warning, t.warningTint),
+      ControlLink.reconnecting => ('RECONNECTING', t.warning, t.warningTint),
+      ControlLink.waiting => ('WAITING', t.muted, t.surfaceMuted),
+      ControlLink.disconnected => ('DISCONNECTED', t.danger, t.dangerTint),
     };
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: AppText.caption.copyWith(
-            color: color,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ],
+    return StatusPill(
+      label: text,
+      foreground: fg,
+      background: bg,
+      showDot: true,
     );
   }
 }
 
-/// A titled block of the dashboard: capital label, then a white card.
+/// A titled block of the dashboard: capital label, then an elevated card.
 class ControlSection extends StatelessWidget {
   const ControlSection({
     super.key,
@@ -195,7 +196,7 @@ class ControlFooter extends StatelessWidget {
           Expanded(
             child: AppButton.secondary(
               label: 'Logs',
-              icon: Icons.history,
+              icon: Icons.history_rounded,
               onPressed: onLogs,
             ),
           ),
@@ -213,8 +214,7 @@ class ControlFooter extends StatelessWidget {
   }
 }
 
-/// Shown under the header while the dashboard has no live data
-/// (disconnected or the link failed).
+/// Shown under the header while the dashboard has no live data.
 class ControlOffline extends StatelessWidget {
   const ControlOffline({
     super.key,
@@ -227,6 +227,7 @@ class ControlOffline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.lg),
       child: AppCard(
@@ -236,18 +237,26 @@ class ControlOffline extends StatelessWidget {
         ),
         child: Column(
           children: [
-            const Icon(
-              Icons.link_off,
-              size: 40,
-              color: AppPalette.borderStrong,
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: t.surfaceMuted,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.link_off_rounded, size: 28, color: t.muted),
             ),
             const SizedBox(height: AppSpacing.md),
-            Text(title, style: AppText.title, textAlign: TextAlign.center),
+            Text(
+              title,
+              style: AppText.title.copyWith(color: t.ink),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppText.body.copyWith(color: AppPalette.muted),
+              style: AppText.body.copyWith(color: t.muted),
             ),
           ],
         ),

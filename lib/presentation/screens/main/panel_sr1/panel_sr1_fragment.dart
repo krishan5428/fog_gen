@@ -33,32 +33,32 @@ class PanelSR1Fragment extends ConsumerWidget {
             borderRadius: BorderRadius.circular(16.0),
           ),
           elevation: 4,
-          backgroundColor: Colors.white,
+          backgroundColor: context.tokens.surface,
           title: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Montserrat',
               fontWeight: FontWeight.bold,
               fontSize: 18,
-              color: AppPalette.ink,
+              color: context.tokens.ink,
             ),
           ),
           content: Text(
             content,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Montserrat',
               fontSize: 14,
-              color: AppPalette.muted,
+              color: context.tokens.muted,
             ),
           ),
           actions: <Widget>[
             TextButton(
-              child: const Text(
+              child: Text(
                 "Cancel",
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w600,
-                  color: AppPalette.muted,
+                  color: context.tokens.muted,
                 ),
               ),
               onPressed: () {
@@ -66,7 +66,7 @@ class PanelSR1Fragment extends ConsumerWidget {
               },
             ),
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppPalette.ink),
+              style: TextButton.styleFrom(foregroundColor: context.tokens.ink),
               child: const Text(
                 "Confirm",
                 style: TextStyle(
@@ -90,7 +90,7 @@ class PanelSR1Fragment extends ConsumerWidget {
     final socketRepo = ref.watch(currentSr1SocketProvider);
     final sr1State = ref.watch(panelSR1Provider(socketRepo));
     final notifier = ref.read(panelSR1Provider(socketRepo).notifier);
-    final signalData = _getSignalData(sr1State.signalStrengthLevel);
+    final signalData = _getSignalData(context, sr1State.signalStrengthLevel);
 
     // The card and "Status" title come from ControlSection (UI-2.4).
     return Column(
@@ -110,13 +110,13 @@ class PanelSR1Fragment extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Text(
+                      Text(
                         "Signal Strength",
                         style: TextStyle(
                           fontFamily: 'Montserrat',
                           fontWeight: FontWeight.bold,
                           fontSize: 11,
-                          color: AppPalette.ink,
+                          color: context.tokens.ink,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -137,7 +137,7 @@ class PanelSR1Fragment extends ConsumerWidget {
                 Container(
                   height: LayoutConfig.headerVerticalDividerHeight,
                   width: 1,
-                  color: AppPalette.border,
+                  color: context.tokens.border,
                 ),
                 const SizedBox(width: LayoutConfig.spaceBetweenTimerAndDivider),
                 Expanded(
@@ -155,11 +155,11 @@ class PanelSR1Fragment extends ConsumerWidget {
                                 isUserEvent
                                     ? "User Status"
                                     : "Fog Machine Status",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Montserrat',
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
-                                  color: AppPalette.ink,
+                                  color: context.tokens.ink,
                                 ),
                               ),
                             ),
@@ -172,8 +172,8 @@ class PanelSR1Fragment extends ConsumerWidget {
                                       style: TextStyle(
                                         fontFamily: 'Montserrat',
                                         color: sr1State.userStatus == "ARMED"
-                                            ? AppPalette.success
-                                            : AppPalette.danger,
+                                            ? context.tokens.success
+                                            : context.tokens.danger,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
@@ -231,16 +231,16 @@ class PanelSR1Fragment extends ConsumerWidget {
         width: 120.0,
         height: 32.0,
         decoration: BoxDecoration(
-          color: AppPalette.border,
+          color: context.tokens.border,
           borderRadius: BorderRadius.circular(30.0),
         ),
-        child: const Center(
+        child: Center(
           child: SizedBox(
             width: 20,
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppPalette.ink,
+              color: context.tokens.ink,
             ),
           ),
         ),
@@ -260,9 +260,11 @@ class PanelSR1Fragment extends ConsumerWidget {
       showOnOff: true,
       activeText: "ACTIVATED",
       inactiveText: "DEACTIVATED",
-      activeTextColor: Colors.white,
-      inactiveTextColor: Colors.white,
-      activeColor: AppPalette.success,
+      activeTextColor: context.tokens.onInk,
+      inactiveTextColor: context.tokens.onInk,
+      activeColor: context.tokens.success,
+      inactiveColor: context.tokens.inkSoft,
+      toggleColor: context.tokens.surface,
       onToggle: (val) {
         final action = val ? "ACTIVATE" : "DEACTIVATE";
         _showConfirmationDialog(
@@ -291,11 +293,11 @@ class PanelSR1Fragment extends ConsumerWidget {
           children: [
             Text(
               sr1State.time,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 28,
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.bold,
-                color: AppPalette.ink,
+                color: context.tokens.ink,
                 fontFeatures: [ui.FontFeature.tabularFigures()],
               ),
             ),
@@ -308,7 +310,9 @@ class PanelSR1Fragment extends ConsumerWidget {
                     "AM",
                     style: TextStyle(
                       fontFamily: 'Montserrat',
-                      color: sr1State.isAm ? AppPalette.ink : AppPalette.muted,
+                      color: sr1State.isAm
+                          ? context.tokens.ink
+                          : context.tokens.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -318,8 +322,8 @@ class PanelSR1Fragment extends ConsumerWidget {
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       color: !sr1State.isAm
-                          ? AppPalette.ink
-                          : AppPalette.muted,
+                          ? context.tokens.ink
+                          : context.tokens.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -334,11 +338,11 @@ class PanelSR1Fragment extends ConsumerWidget {
           children: [
             Text(
               sr1State.date,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.bold,
-                color: AppPalette.inkSoft,
+                color: context.tokens.inkSoft,
               ),
             ),
             const SizedBox(width: 8),
@@ -364,8 +368,8 @@ class PanelSR1Fragment extends ConsumerWidget {
                     horizontal: 10,
                     vertical: 0,
                   ),
-                  backgroundColor: AppPalette.inkSoft,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.inkSoft,
+                  foregroundColor: context.tokens.onInk,
                   shape: const StadiumBorder(),
                   textStyle: const TextStyle(
                     fontFamily: 'Montserrat',
@@ -382,42 +386,42 @@ class PanelSR1Fragment extends ConsumerWidget {
     );
   }
 
-  _SignalDisplayData _getSignalData(int level) {
+  _SignalDisplayData _getSignalData(BuildContext context, int level) {
     switch (level) {
       case 0:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_off_outlined,
-          color: AppPalette.inkSoft,
+          color: context.tokens.inkSoft,
           text: "No SIM",
         );
       case 1:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_alt_1_bar_rounded,
-          color: AppPalette.danger,
+          color: context.tokens.danger,
           text: "Poor",
         );
       case 2:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_alt_2_bar_rounded,
-          color: AppPalette.warning,
+          color: context.tokens.warning,
           text: "Fair",
         );
       case 3:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_alt_rounded,
-          color: AppPalette.success,
+          color: context.tokens.success,
           text: "Good",
         );
       case 4:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_alt_rounded,
-          color: AppPalette.success,
+          color: context.tokens.success,
           text: "Excellent",
         );
       default:
         return _SignalDisplayData(
           icon: Icons.signal_cellular_nodata_rounded,
-          color: AppPalette.muted,
+          color: context.tokens.muted,
           text: "N/A",
         );
     }

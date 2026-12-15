@@ -1,18 +1,19 @@
 import 'dart:async';
-import 'package:fog_gen_new/app/router.dart';
-import 'package:go_router/go_router.dart';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
-import 'package:video_player/video_player.dart';
-
-import 'package:fog_gen_new/utils/auth_helper.dart';
-import '../../utils/app_info.dart';
+import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/update/app_update_checker.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/utils/auth_helper.dart';
+import 'package:go_router/go_router.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../utils/app_info.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -38,18 +39,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   void initState() {
     super.initState();
     _maxTimer = Timer(maxSplashDuration, _goNext);
-    // Start reading the login state & server min_version in parallel.
     unawaited(_isLoggedIn);
     unawaited(AppUpdateChecker.instance.check());
-
-    // 1. Initialize Firebase Listeners and Notification Channels
-    // initializeFirebaseAndNotifications(
-    //   onForegroundMessage: (title, body) {
-    //     // Logic for when a notification arrives while app is open
-    //     logger.i("Foreground notification received: $title");
-    //     // You could use a global key to show a dialog or snackbar here
-    //   },
-    // );
 
     _controller = VideoPlayerController.asset('assets/images/logo_video.mp4')
       ..initialize()
@@ -59,7 +50,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             _controller.play();
           })
           .catchError((Object e) {
-            // No video: don't keep a black screen up, move on now.
             AppLogger.w('Splash video failed to load: $e');
             if (mounted) _goNext();
           });
@@ -90,23 +80,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       return;
     }
 
-    bool isLoggedIn = await _isLoggedIn;
-
-    // 🆕 NEW: Sync Token if already logged in
+    final isLoggedIn = await _isLoggedIn;
     if (isLoggedIn) {
       _syncTokenInBackground();
     }
 
     if (!mounted) return;
-
     context.go(isLoggedIn ? AppRoutes.home : AppRoutes.login);
   }
 
   Future<void> _syncTokenInBackground() async {
     try {
-      String? freshToken = await FirebaseMessaging.instance.getToken();
-      String? lastSavedToken = await SharedPreferenceHelper.getDeviceToken();
-      int? userId = (await SharedPreferenceHelper.getUserData())?.usrId;
+      final freshToken = await FirebaseMessaging.instance.getToken();
+      final lastSavedToken = await SharedPreferenceHelper.getDeviceToken();
+      final userId = (await SharedPreferenceHelper.getUserData())?.usrId;
 
       if (freshToken != null &&
           userId != null &&
@@ -115,13 +102,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
         if (mounted) {
           unawaited(
-            ref.read(authProvider.notifier).updateUser(
+            ref
+                .read(authProvider.notifier)
+                .updateUser(
                   userId: userId.toString(),
-                  key: "device_id", // Must match the DB column name exactly
+                  key: "device_id",
                   value: freshToken,
                 ),
           );
-
           await SharedPreferenceHelper.saveDeviceToken(freshToken);
         }
       }
@@ -139,76 +127,142 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       ),
     );
 
-    return SafeArea(
-      child: Scaffold(
-        backgroundColor: AppPalette.media,
-        body: Stack(
-          children: [
-            if (_controller.value.isInitialized)
-              SizedBox.expand(
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(
-                    width: _controller.value.size.width,
-                    height: _controller.value.size.height,
-                    child: VideoPlayer(_controller),
+    return Scaffold(
+      backgroundColor: AppPalette.media,
+      body: Stack(
+        children: [
+          if (_controller.value.isInitialized)
+            SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: _controller.value.size.width,
+                  height: _controller.value.size.height,
+                  child: VideoPlayer(_controller),
+                ),
+              ),
+            )
+          else
+            Center(child: Image.asset('assets/images/logo.png', width: 140)),
+
+          // Subtle top & bottom dark vignette for crisp legibility
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppPalette.media.withValues(alpha: 0.55),
+                      Colors.transparent,
+                      Colors.transparent,
+                      AppPalette.media.withValues(alpha: 0.8),
+                    ],
+                    stops: const [0.0, 0.22, 0.72, 1.0],
                   ),
                 ),
               ),
-
-            // Version
-            Positioned(
-              top: 10,
-              right: 20,
-              child: Text(
-                'Version ${AppInfo.instance.version}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
             ),
+          ),
 
-            // Loader
-            const Positioned(
-              bottom: 50,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: CircularProgressIndicator(color: Colors.white),
+          // Top bar: version pill + Skip button
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
               ),
-            ),
-
-            // Footer
-            Positioned(
-              bottom: 10,
-              left: 0,
-              right: 0,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  Text(
-                    '2026 © All rights reserved by ',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 10,
-                      color: AppPalette.onInkMuted,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Text(
+                      'v${AppInfo.instance.version}',
+                      style: AppText.caption.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                  Text(
-                    'Securico',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 10,
-                      color: Colors.white,
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: _goNext,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.white.withValues(alpha: 0.14),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
+                    icon: const Text(
+                      'Skip',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    label: const Icon(Icons.arrow_forward_rounded, size: 15),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+
+          // Bottom loader & copyright
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  0,
+                  AppSpacing.xl,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 140,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: LinearProgressIndicator(
+                          minHeight: 3,
+                          color: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      '2026 © All rights reserved by Securico',
+                      style: AppText.caption.copyWith(
+                        color: AppPalette.onInkMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

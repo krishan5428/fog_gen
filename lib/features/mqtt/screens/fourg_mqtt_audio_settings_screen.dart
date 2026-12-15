@@ -686,8 +686,8 @@ class _FourGMqttAudioSettingsScreenState
           final isPreviewPlaying = _playingIndex == -1;
 
           return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: context.tokens.surface,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(24),
                 topRight: Radius.circular(24),
@@ -707,7 +707,7 @@ class _FourGMqttAudioSettingsScreenState
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppPalette.borderStrong,
+                      color: context.tokens.borderStrong,
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
@@ -718,13 +718,16 @@ class _FourGMqttAudioSettingsScreenState
                   style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w700,
-                    color: AppPalette.ink,
+                    color: context.tokens.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   "Audio No. $slotNo",
-                  style: TextStyle(fontSize: 13.sp, color: AppPalette.muted),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: context.tokens.muted,
+                  ),
                 ),
                 const SizedBox(height: 24),
                 GestureDetector(
@@ -739,12 +742,12 @@ class _FourGMqttAudioSettingsScreenState
                       horizontal: 16,
                     ),
                     decoration: BoxDecoration(
-                      color: AppPalette.surfaceMuted,
+                      color: context.tokens.surfaceMuted,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _selectedFilePath != null
-                            ? AppPalette.ink
-                            : AppPalette.border,
+                            ? context.tokens.ink
+                            : context.tokens.border,
                         width: _selectedFilePath != null ? 1.5 : 1,
                       ),
                     ),
@@ -755,8 +758,8 @@ class _FourGMqttAudioSettingsScreenState
                               ? Icons.audio_file_rounded
                               : Icons.folder_open_rounded,
                           color: _selectedFilePath != null
-                              ? AppPalette.ink
-                              : AppPalette.muted,
+                              ? context.tokens.ink
+                              : context.tokens.muted,
                           size: 22,
                         ),
                         const SizedBox(width: 12),
@@ -771,16 +774,16 @@ class _FourGMqttAudioSettingsScreenState
                                   ? FontWeight.w600
                                   : FontWeight.w400,
                               color: _selectedFilePath != null
-                                  ? AppPalette.ink
-                                  : AppPalette.muted,
+                                  ? context.tokens.ink
+                                  : context.tokens.muted,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (_selectedFilePath != null)
-                          const Icon(
+                          Icon(
                             Icons.check_circle_rounded,
-                            color: AppPalette.success,
+                            color: context.tokens.success,
                             size: 20,
                           ),
                       ],
@@ -795,12 +798,12 @@ class _FourGMqttAudioSettingsScreenState
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: isPreviewPlaying
-                            ? AppPalette.danger
-                            : AppPalette.ink,
+                            ? context.tokens.danger
+                            : context.tokens.ink,
                         side: BorderSide(
                           color: isPreviewPlaying
-                              ? AppPalette.danger
-                              : AppPalette.ink,
+                              ? context.tokens.danger
+                              : context.tokens.ink,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -839,9 +842,11 @@ class _FourGMqttAudioSettingsScreenState
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _selectedFilePath != null
-                          ? AppPalette.ink
-                          : AppPalette.border,
-                      foregroundColor: Colors.white,
+                          ? context.tokens.ink
+                          : context.tokens.surfaceMuted,
+                      foregroundColor: _selectedFilePath != null
+                          ? context.tokens.onInk
+                          : context.tokens.muted,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -860,8 +865,8 @@ class _FourGMqttAudioSettingsScreenState
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w600,
                         color: _selectedFilePath != null
-                            ? Colors.white
-                            : AppPalette.muted,
+                            ? context.tokens.onInk
+                            : context.tokens.muted,
                       ),
                     ),
                   ),
@@ -882,7 +887,11 @@ class _FourGMqttAudioSettingsScreenState
 
   Widget _getStatusPill(VoiceModel item, String? statusCode) {
     if (item.isDevice == 1 && item.isActive == 0) {
-      return _buildPill("Uploaded", AppPalette.successTint, AppPalette.success);
+      return _buildPill(
+        "Uploaded",
+        context.tokens.successTint,
+        context.tokens.success,
+      );
     }
     // A download/queue/failed status is only meaningful once the cloud has
     // a known copy of the file (voiceSize != "0") — a slot can't genuinely
@@ -893,23 +902,27 @@ class _FourGMqttAudioSettingsScreenState
         case "1":
           return _buildPill(
             "Downloaded",
-            AppPalette.successTint,
-            AppPalette.success,
+            context.tokens.successTint,
+            context.tokens.success,
           );
         case "2":
           return _buildPill(
             "Downloading",
-            AppPalette.warningTint,
-            AppPalette.warning,
+            context.tokens.warningTint,
+            context.tokens.warning,
           );
         case "3":
           return _buildPill(
             "In Queue",
-            AppPalette.warningTint,
-            AppPalette.warning,
+            context.tokens.warningTint,
+            context.tokens.warning,
           );
         case "9":
-          return _buildPill("Failed", AppPalette.dangerTint, AppPalette.danger);
+          return _buildPill(
+            "Failed",
+            context.tokens.dangerTint,
+            context.tokens.danger,
+          );
       }
     }
     return const SizedBox.shrink();
@@ -938,7 +951,7 @@ class _FourGMqttAudioSettingsScreenState
     final isBusy = _isLoading || _isUploading || _isDownloading;
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: CustomAppBar(
@@ -1014,7 +1027,7 @@ class _FourGMqttAudioSettingsScreenState
                                               }
                                             });
                                           },
-                                    activeColor: AppPalette.ink,
+                                    activeColor: context.tokens.ink,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(4),
                                     ),
@@ -1025,14 +1038,14 @@ class _FourGMqttAudioSettingsScreenState
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: AppPalette.surfaceMuted,
+                                    color: context.tokens.surfaceMuted,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(
                                     Icons.audiotrack_rounded,
                                     color: hasFile
-                                        ? AppPalette.ink
-                                        : AppPalette.borderStrong,
+                                        ? context.tokens.ink
+                                        : context.tokens.borderStrong,
                                     size: 20,
                                   ),
                                 ),
@@ -1049,7 +1062,7 @@ class _FourGMqttAudioSettingsScreenState
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontWeight: FontWeight.bold,
-                                          color: AppPalette.ink,
+                                          color: context.tokens.ink,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -1058,8 +1071,8 @@ class _FourGMqttAudioSettingsScreenState
                                         style: TextStyle(
                                           fontSize: 11.sp,
                                           color: hasFile
-                                              ? AppPalette.muted
-                                              : AppPalette.borderStrong,
+                                              ? context.tokens.muted
+                                              : context.tokens.borderStrong,
                                         ),
                                       ),
                                     ],
@@ -1076,7 +1089,7 @@ class _FourGMqttAudioSettingsScreenState
           ),
           SafeArea(
             child: Container(
-              color: Colors.white,
+              color: context.tokens.surface,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
@@ -1085,8 +1098,8 @@ class _FourGMqttAudioSettingsScreenState
                       height: 48,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppPalette.ink,
-                          side: const BorderSide(color: AppPalette.ink),
+                          foregroundColor: context.tokens.ink,
+                          side: BorderSide(color: context.tokens.ink),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -1106,8 +1119,8 @@ class _FourGMqttAudioSettingsScreenState
                       height: 48,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppPalette.ink,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.ink,
+                          foregroundColor: context.tokens.onInk,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),

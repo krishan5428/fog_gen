@@ -4,11 +4,8 @@ import 'package:fog_gen_new/presentation/widgets/ui/app_button.dart';
 
 enum _StateKind { loading, empty, error }
 
-/// The one loading / empty / error view every list uses (UI-2.2): Home,
+/// The one loading / empty / error view every list uses: Home,
 /// Notifications, Logs, Vendor.
-///
-/// Give [onRefresh] on lists that support pull-to-refresh: the view then
-/// scrolls so the gesture still works when there is nothing to show.
 class StateView extends StatelessWidget {
   const StateView.loading({super.key, this.message})
     : _kind = _StateKind.loading,
@@ -54,13 +51,14 @@ class StateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final content = Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xxl,
           vertical: AppSpacing.xl,
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: _children()),
+        child: Column(mainAxisSize: MainAxisSize.min, children: _children(t)),
       ),
     );
 
@@ -68,7 +66,7 @@ class StateView extends StatelessWidget {
     if (refresh == null) return content;
     return RefreshIndicator(
       onRefresh: refresh,
-      color: AppPalette.ink,
+      color: t.ink,
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -81,16 +79,16 @@ class StateView extends StatelessWidget {
     );
   }
 
-  List<Widget> _children() {
+  List<Widget> _children(AppTokens t) {
     if (_kind == _StateKind.loading) {
       return [
-        const CircularProgressIndicator(color: AppPalette.ink),
+        CircularProgressIndicator(color: t.ink, strokeWidth: 2.5),
         if (message != null) ...[
           const SizedBox(height: AppSpacing.lg),
           Text(
             message!,
             textAlign: TextAlign.center,
-            style: AppText.body.copyWith(color: AppPalette.muted),
+            style: AppText.body.copyWith(color: t.muted),
           ),
         ],
       ];
@@ -98,24 +96,32 @@ class StateView extends StatelessWidget {
     final error = _kind == _StateKind.error;
     return [
       if (icon != null) ...[
-        Icon(
-          icon,
-          size: 48,
-          color: error ? AppPalette.danger : AppPalette.borderStrong,
+        Container(
+          width: 68,
+          height: 68,
+          decoration: BoxDecoration(
+            color: error ? t.dangerTint : t.surfaceMuted,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 32, color: error ? t.danger : t.muted),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.lg),
       ],
       Text(
         title!,
         textAlign: TextAlign.center,
-        style: AppText.heading.copyWith(fontSize: 17),
+        style: AppText.heading.copyWith(fontSize: 17, color: t.ink),
       ),
       if (message != null) ...[
         const SizedBox(height: 6),
         Text(
           message!,
           textAlign: TextAlign.center,
-          style: AppText.body.copyWith(fontSize: 13, color: AppPalette.muted),
+          style: AppText.body.copyWith(
+            fontSize: 13.5,
+            height: 1.4,
+            color: t.muted,
+          ),
         ),
       ],
       if (error) ...[

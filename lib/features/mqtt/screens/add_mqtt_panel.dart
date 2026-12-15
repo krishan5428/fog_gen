@@ -74,7 +74,7 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
     });
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: CustomAppBar(
         pageName: 'Add Device Details',
         isFilter: false,
@@ -86,15 +86,15 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
       body: Column(
         children: [
           Container(
-            color: AppPalette.borderStrong,
+            color: context.tokens.borderStrong,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: Row(
               children: [
-                const Icon(Icons.info, size: 15, color: AppPalette.ink),
+                Icon(Icons.info, size: 15, color: context.tokens.ink),
                 const SizedBox(width: 5),
                 Text(
                   'Please add the device with Specific Device Details...',
-                  style: TextStyle(color: AppPalette.ink, fontSize: 11.sp),
+                  style: TextStyle(color: context.tokens.ink, fontSize: 11.sp),
                 ),
               ],
             ),
@@ -118,9 +118,9 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
                       maxLength: 15,
                       keyboardType: TextInputType.number,
                       suffixIcon: IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.qr_code_scanner,
-                          color: AppPalette.ink,
+                          color: context.tokens.ink,
                         ),
                         onPressed: () async {
                           final scannedImei = await showImeiScanner(context);
@@ -165,10 +165,7 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
                       showCounter: true,
                     ),
                     const VerticalSpace(height: 15),
-                    AppButton.primary(
-                      label: 'SAVE DEVICE',
-                      onPressed: _submit,
-                    ),
+                    AppButton.primary(label: 'SAVE DEVICE', onPressed: _submit),
                   ],
                 ),
               ),
@@ -317,39 +314,41 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
     ProgressDialog.show(context, message: 'Saving device details...');
 
     unawaited(
-      ref.read(panelsProvider.notifier).addPanel(
-        userId: userId.toString(),
-        panelType: '4GCOM',
-        panelName: widget.panelName,
-        site: siteController.text,
-        panelSimNumber: simNumberController.text.trim(),
-        adminCode: '1234',
-        adminMobileNumber: adminNumberController.text,
-        mobileNumberSubId: '0',
-        mobileNumber1: '0000000000',
-        mobileNumber2: '0000000000',
-        mobileNumber3: '0000000000',
-        mobileNumber4: '0000000000',
-        mobileNumber5: '0000000000',
-        mobileNumber6: '0000000000',
-        mobileNumber7: '0000000000',
-        mobileNumber8: '0000000000',
-        mobileNumber9: '0000000000',
-        mobileNumber10: '0000000000',
-        address: addressController.text,
-        cOn: DateTime.now().toString(),
-        password: passwordController.text,
-        imei: imeiController.text,
-        ip_address: '',
-        port_no: '',
-        static_ip_address: '',
-        static_port_no: '',
-        is_ip_panel: false,
-        is_ip_gsm_panel: false,
-        mac_id: '',
-        version: '',
-        flow: PanelActionFlow.addMqtt,
-      ),
+      ref
+          .read(panelsProvider.notifier)
+          .addPanel(
+            userId: userId.toString(),
+            panelType: '4GCOM',
+            panelName: widget.panelName,
+            site: siteController.text,
+            panelSimNumber: simNumberController.text.trim(),
+            adminCode: '1234',
+            adminMobileNumber: adminNumberController.text,
+            mobileNumberSubId: '0',
+            mobileNumber1: '0000000000',
+            mobileNumber2: '0000000000',
+            mobileNumber3: '0000000000',
+            mobileNumber4: '0000000000',
+            mobileNumber5: '0000000000',
+            mobileNumber6: '0000000000',
+            mobileNumber7: '0000000000',
+            mobileNumber8: '0000000000',
+            mobileNumber9: '0000000000',
+            mobileNumber10: '0000000000',
+            address: addressController.text,
+            cOn: DateTime.now().toString(),
+            password: passwordController.text,
+            imei: imeiController.text,
+            ip_address: '',
+            port_no: '',
+            static_ip_address: '',
+            static_port_no: '',
+            is_ip_panel: false,
+            is_ip_gsm_panel: false,
+            mac_id: '',
+            version: '',
+            flow: PanelActionFlow.addMqtt,
+          ),
     );
   }
 }

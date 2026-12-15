@@ -75,10 +75,7 @@ class _ChangeUserMobileBottomSheetState
             closeSheetAndLogInAgain(context);
           }
         } else if (next.event == AuthEvent.updateFailure) {
-          ToastHelper.show(
-            context,
-            'Error while updating mobile number',
-          );
+          ToastHelper.show(context, 'Error while updating mobile number');
         }
       }
     });
@@ -98,7 +95,7 @@ class _ChangeUserMobileBottomSheetState
             height: spacingBwtView / 2.5,
             margin: EdgeInsets.only(bottom: spacingBwtView * 2),
             decoration: BoxDecoration(
-              color: AppPalette.borderStrong,
+              color: context.tokens.borderStrong,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -135,8 +132,8 @@ class _ChangeUserMobileBottomSheetState
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppPalette.ink,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.ink,
+                  foregroundColor: context.tokens.onInk,
                 ),
                 onPressed: _handleSubmit,
                 child: const Text('Submit'),
@@ -169,11 +166,13 @@ class _ChangeUserMobileBottomSheetState
     }
 
     unawaited(
-      ref.read(authProvider.notifier).updateUser(
-        userId: widget.userId,
-        value: newNumber,
-        key: widget.formKey,
-      ),
+      ref
+          .read(authProvider.notifier)
+          .updateUser(
+            userId: widget.userId,
+            value: newNumber,
+            key: widget.formKey,
+          ),
     );
   }
 }

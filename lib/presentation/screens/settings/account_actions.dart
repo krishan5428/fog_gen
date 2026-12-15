@@ -123,7 +123,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
 
     return Dialog(
       insetPadding: EdgeInsets.all(spacing * 3),
-      backgroundColor: Colors.white,
+      backgroundColor: context.tokens.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(spacing),
       ),
@@ -165,7 +165,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
                     child: Text(
                       _errorMessage!,
                       style: AppText.body.copyWith(
-                        color: AppPalette.danger,
+                        color: context.tokens.danger,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -183,13 +183,13 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
                 SizedBox(width: spacing),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: AppPalette.ink,
+                    foregroundColor: context.tokens.onInk,
+                    backgroundColor: context.tokens.ink,
                   ),
                   child: Text(
                     _actionButtonText,
                     style: AppText.body.copyWith(
-                      color: Colors.white,
+                      color: context.tokens.onInk,
                       fontSize: fontSize,
                     ),
                   ),

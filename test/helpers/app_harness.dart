@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/app_frame.dart';
 import 'package:fog_gen_new/app/app_theme.dart';
 import 'package:fog_gen_new/app/providers/core_providers.dart';
+import 'package:fog_gen_new/app/providers/theme_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/api/api_client.dart';
 import 'package:fog_gen_new/core/data/pojo/panel_data.dart';
@@ -187,6 +188,7 @@ Widget harness(
   final pRepo = panelRepo ?? OfflinePanelRepo(panels);
   final vRepo = vendorRepo ?? NoVendorRepo();
   final nRepo = notificationRepo ?? NoNotificationRepo();
+  final router = testRouter(screen);
   return ProviderScope(
     overrides: [
       userRepoProvider.overrideWithValue(users),
@@ -200,10 +202,14 @@ Widget harness(
         designSize: kDesignSize,
         minTextAdapt: true,
         // Same frame as the app (UI-2.5): tablet column, text clamp.
-        builder: (_, __) => MaterialApp.router(
-          theme: AppTheme.lightTheme,
-          builder: (context, child) => AppFrame(child: child!),
-          routerConfig: testRouter(screen),
+        builder: (_, __) => Consumer(
+          builder: (context, ref, _) => MaterialApp.router(
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: ref.watch(themeModeProvider),
+            builder: (context, child) => AppFrame(child: child!),
+            routerConfig: router,
+          ),
         ),
       ),
     ),

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import '../../app/providers/auth_provider.dart';
-import '../../utils/responsive.dart';
 import '../bottom_sheet_dialog/change_email.dart';
 import '../bottom_sheet_dialog/change_user_mobile_number.dart';
 import '../bottom_sheet_dialog/change_user_name.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_item.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -29,30 +29,31 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   void _showMoreOptions(String userId) {
-    final fontSize = Responsive.fontSize(context);
-
+    final t = context.tokens;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
           title: Text(
-            'More Options',
+            'Edit Profile',
             style: AppText.title.copyWith(
-              fontSize: fontSize,
               fontWeight: FontWeight.w700,
+              color: t.ink,
             ),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildOption(
+                Icons.person_outline_rounded,
                 'Update Username',
                 () => _openBottomSheet(
                   ChangeUserName(userId: userId, formKey: 'name'),
                 ),
               ),
               _buildOption(
+                Icons.phone_outlined,
                 'Update Mobile Number',
                 () => _openBottomSheet(
                   ChangeUserMobileBottomSheet(
@@ -62,6 +63,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 ),
               ),
               _buildOption(
+                Icons.email_outlined,
                 'Update Email',
                 () => _openBottomSheet(
                   ChangeEmailAddressBottomSheet(
@@ -75,7 +77,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: AppText.body),
+              child: Text(
+                'Cancel',
+                style: AppText.body.copyWith(color: t.muted),
+              ),
             ),
           ],
         );
@@ -88,15 +93,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
       builder: (_) => bottomSheet,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final auth = ref.watch(authProvider);
     final user = auth.user;
     final userId = user?.usrId.toString() ?? '';
@@ -106,7 +109,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final isLoading = !auth.hydrated && user == null;
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: t.page,
       appBar: CustomAppBar(
         pageName: 'Profile',
         isFilter: false,
@@ -115,56 +118,59 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         onMoreTaps: userId.isEmpty ? null : () => _showMoreOptions(userId),
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(10),
+          ? const StateView.loading()
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SectionHeader('Personal Info'),
+                  AppCard(
+                    padding: EdgeInsets.zero,
                     child: Column(
                       children: [
                         buildContactItem(
                           context,
-                          icon: Icons.person,
+                          icon: Icons.person_outline_rounded,
+                          label: 'Full Name',
                           text: name,
                         ),
-                        const Divider(),
+                        Divider(height: 1, indent: 64, color: t.border),
                         buildContactItem(
                           context,
-                          icon: Icons.phone,
+                          icon: Icons.phone_outlined,
+                          label: 'Mobile Number',
                           text: phone,
                         ),
-                        const Divider(),
+                        Divider(height: 1, indent: 64, color: t.border),
                         buildContactItem(
                           context,
-                          icon: Icons.email,
+                          icon: Icons.email_outlined,
+                          label: 'Email Address',
                           text: email,
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
     );
   }
 
-  Widget _buildOption(String text, VoidCallback onTap) {
-    final fontSize = Responsive.fontSize(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1.0),
-      child: TextButton(
-        onPressed: onTap,
-        style: TextButton.styleFrom(
-          padding: EdgeInsets.zero,
-          alignment: Alignment.centerLeft,
-        ),
-        child: Text(
-          text,
-          style: AppText.bodyStrong.copyWith(
-            fontSize: fontSize * 1.1,
-            fontWeight: FontWeight.w800,
-          ),
+  Widget _buildOption(IconData icon, String text, VoidCallback onTap) {
+    final t = context.tokens;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: t.inkSoft),
+            const SizedBox(width: AppSpacing.md),
+            Text(text, style: AppText.bodyStrong.copyWith(color: t.ink)),
+          ],
         ),
       ),
     );

@@ -46,13 +46,13 @@ Future<void> _showPermissionDeniedDialog(BuildContext context) {
   return showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: context.tokens.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(cornerRadius),
       ),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.camera_alt_outlined, color: AppPalette.ink, size: 20),
+          Icon(Icons.camera_alt_outlined, color: context.tokens.ink, size: 20),
           SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -70,14 +70,11 @@ Future<void> _showPermissionDeniedDialog(BuildContext context) {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text(
-            'Cancel',
-            style: TextStyle(color: AppPalette.muted),
-          ),
+          child: Text('Cancel', style: TextStyle(color: context.tokens.muted)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppPalette.ink,
+            backgroundColor: context.tokens.ink,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(cornerRadius),
             ),
@@ -86,9 +83,9 @@ Future<void> _showPermissionDeniedDialog(BuildContext context) {
             Navigator.pop(ctx);
             openAppSettings();
           },
-          child: const Text(
+          child: Text(
             'Open Settings',
-            style: TextStyle(color: Colors.white, fontSize: 13),
+            style: TextStyle(color: context.tokens.onInk, fontSize: 13),
           ),
         ),
       ],
@@ -248,7 +245,7 @@ class _ImeiScannerSheetState extends State<_ImeiScannerSheet> {
                                   ? Icons.flashlight_on
                                   : Icons.flashlight_off,
                               color: torchOn
-                                  ? AppPalette.warningTint
+                                  ? context.tokens.warningTint
                                   : Colors.white,
                             ),
                             onPressed: () {

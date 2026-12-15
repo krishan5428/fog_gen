@@ -104,7 +104,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       appBar: CustomAppBar(
         pageName: 'Device Settings',
         isFilter: false,
@@ -214,7 +214,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -236,7 +236,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     height: 5,
                     width: 45,
                     decoration: BoxDecoration(
-                      color: AppPalette.border,
+                      color: context.tokens.border,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -248,7 +248,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'Montserrat',
-                    color: AppPalette.ink,
+                    color: context.tokens.ink,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -279,7 +279,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                 const SizedBox(height: 24),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppPalette.ink,
+                    backgroundColor: context.tokens.ink,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -288,12 +288,12 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                   onPressed: () {
                     Navigator.pop(ctx);
                   },
-                  child: const Text(
+                  child: Text(
                     "CLOSE",
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: context.tokens.onInk,
                     ),
                   ),
                 ),
@@ -353,7 +353,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppPalette.page,
+      backgroundColor: context.tokens.page,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -375,7 +375,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     height: 5,
                     width: 45,
                     decoration: BoxDecoration(
-                      color: AppPalette.border,
+                      color: context.tokens.border,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -387,7 +387,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'Montserrat',
-                    color: AppPalette.ink,
+                    color: context.tokens.ink,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -402,7 +402,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                 const SizedBox(height: 24),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppPalette.ink,
+                    backgroundColor: context.tokens.ink,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -463,12 +463,12 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                       );
                     }
                   },
-                  child: const Text(
+                  child: Text(
                     "UPDATE",
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: context.tokens.onInk,
                     ),
                   ),
                 ),
@@ -502,7 +502,7 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         fontFamily: 'Montserrat',
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
-        color: readOnly ? AppPalette.muted : AppPalette.ink,
+        color: readOnly ? context.tokens.muted : context.tokens.ink,
       ),
       inputFormatters: isNumber && !readOnly
           ? [
@@ -515,19 +515,17 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         labelText: label,
         counterText: "",
         filled: true,
-        fillColor: readOnly ? AppPalette.surfaceMuted : Colors.white,
+        fillColor: readOnly
+            ? context.tokens.surfaceMuted
+            : context.tokens.surface,
         labelStyle: TextStyle(
-          color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
+          color: context.tokens.muted,
           fontFamily: 'Montserrat',
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
         ),
         prefixIcon: icon != null
-            ? Icon(
-                icon,
-                color: readOnly ? AppPalette.borderStrong : AppPalette.muted,
-                size: 20,
-              )
+            ? Icon(icon, color: context.tokens.muted, size: 20)
             : null,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -535,20 +533,20 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: AppPalette.border, width: 1),
+          borderSide: BorderSide(color: context.tokens.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: AppPalette.border, width: 1),
+          borderSide: BorderSide(color: context.tokens.border, width: 1),
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: AppPalette.border, width: 1),
+          borderSide: BorderSide(color: context.tokens.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: readOnly ? AppPalette.border : AppPalette.ink,
+            color: readOnly ? context.tokens.border : context.tokens.ink,
             width: readOnly ? 1 : 1.5,
           ),
         ),
@@ -577,9 +575,9 @@ class _GridBox extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: Ink(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.tokens.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppPalette.border),
+          border: Border.all(color: context.tokens.border),
           boxShadow: [
             BoxShadow(
               color: AppPalette.shadow,
@@ -593,7 +591,7 @@ class _GridBox extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(option.icon, size: 32, color: AppPalette.ink),
+              Icon(option.icon, size: 32, color: context.tokens.ink),
               const SizedBox(height: 12),
               Text(
                 option.title,
@@ -602,7 +600,7 @@ class _GridBox extends StatelessWidget {
                   fontSize: 14.sp,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Montserrat',
-                  color: AppPalette.ink,
+                  color: context.tokens.ink,
                 ),
               ),
             ],

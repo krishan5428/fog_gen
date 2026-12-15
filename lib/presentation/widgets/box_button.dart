@@ -16,31 +16,31 @@ class GridBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: context.tokens.surface,
       borderRadius: BorderRadius.circular(12),
       elevation: 1,
       shadowColor: AppPalette.shadow,
       child: InkWell(
         onTap: option.onTap,
         borderRadius: BorderRadius.circular(12),
-        splashColor: AppPalette.ink.withValues(alpha: 0.2),
-        highlightColor: AppPalette.ink.withValues(alpha: 0.1),
+        splashColor: context.tokens.ink.withValues(alpha: 0.2),
+        highlightColor: context.tokens.ink.withValues(alpha: 0.1),
         child: Container(
           decoration: BoxDecoration(
-            border: Border.all(color: AppPalette.border, width: 1),
+            border: Border.all(color: context.tokens.border, width: 1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(option.icon, size: 40, color: AppPalette.ink),
+              Icon(option.icon, size: 40, color: context.tokens.ink),
               const SizedBox(height: 12),
               Text(
                 option.title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: AppPalette.ink,
+                  color: context.tokens.ink,
                   fontWeight: FontWeight.w600,
                 ),
               ),

@@ -7,6 +7,7 @@ class ProgressDialogWithMessage {
   static bool _isShowing = false;
 
   static Widget _buildSmsRow(
+    BuildContext context,
     int index,
     String message,
     bool sent,
@@ -23,7 +24,7 @@ class ProgressDialogWithMessage {
               textAlign: TextAlign.center,
               style: AppText.caption.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppPalette.ink,
+                color: context.tokens.ink,
               ),
             ),
           ),
@@ -43,7 +44,7 @@ class ProgressDialogWithMessage {
             width: 20,
             height: 20,
             child: sent
-                ? const Icon(Icons.check, color: AppPalette.success)
+                ? Icon(Icons.check, color: context.tokens.success)
                 : isSending
                 ? const CircularProgressIndicator(strokeWidth: 2)
                 : const SizedBox.shrink(),
@@ -102,7 +103,7 @@ class ProgressDialogWithMessage {
           return PopScope(
             canPop: false,
             child: Dialog(
-              backgroundColor: AppPalette.surfaceMuted,
+              backgroundColor: context.tokens.surfaceMuted,
               insetPadding: const EdgeInsets.all(20),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -126,6 +127,7 @@ class ProgressDialogWithMessage {
                           shrinkWrap: true,
                           itemCount: messages.length,
                           itemBuilder: (ctx, index) => _buildSmsRow(
+                            ctx,
                             index,
                             messages[index],
                             smsStatus[index],
@@ -153,8 +155,8 @@ class ProgressDialogWithMessage {
                             const SizedBox(width: 8),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppPalette.ink,
-                                foregroundColor: Colors.white,
+                                backgroundColor: context.tokens.ink,
+                                foregroundColor: context.tokens.onInk,
                               ),
                               onPressed: sendAll,
                               child: const Text("Send SMS"),

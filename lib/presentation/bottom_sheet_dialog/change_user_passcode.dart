@@ -98,7 +98,7 @@ class _ChangeUserPasswordBottomSheetState
             height: spacingBwtView / 2.5,
             margin: EdgeInsets.only(bottom: spacingBwtView * 2),
             decoration: BoxDecoration(
-              color: AppPalette.borderStrong,
+              color: context.tokens.borderStrong,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -140,8 +140,8 @@ class _ChangeUserPasswordBottomSheetState
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppPalette.ink,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.ink,
+                  foregroundColor: context.tokens.onInk,
                 ),
                 onPressed: _handleSubmit,
                 child: const Text('Submit'),
@@ -186,12 +186,14 @@ class _ChangeUserPasswordBottomSheetState
     }
 
     unawaited(
-      ref.read(authProvider.notifier).updateUser(
-        userId: widget.userId,
-        value: newCode,
-        key: widget.formKey,
-        currentPassword: current,
-      ),
+      ref
+          .read(authProvider.notifier)
+          .updateUser(
+            userId: widget.userId,
+            value: newCode,
+            key: widget.formKey,
+            currentPassword: current,
+          ),
     );
   }
 }

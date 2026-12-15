@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
-enum _ButtonKind { primary, secondary }
+enum _ButtonKind { primary, secondary, brand, tonal }
 
-/// The app's one button (UI-2.2).
+/// The app's shared button set (flagship UI kit).
 ///
-/// * [AppButton.primary]: ink fill, white text: the main action of a screen.
-/// * [AppButton.secondary]: white with an outline: Back, Cancel, Retry.
+/// * [AppButton.primary]: high-contrast primary fill (`ink` in light, crisp light in dark).
+/// * [AppButton.brand]: security crimson fill for critical actions (e.g. Trigger Fogger).
+/// * [AppButton.secondary]: outlined button for Back, Cancel, Retry.
+/// * [AppButton.tonal]: soft tinted surface button for secondary dashboard actions.
 ///
-/// Labels are shown in capitals. While [loading] is true the button shows a
-/// spinner and can't be pressed again.
+/// While [loading] is true the button shows a spinner and ignores taps.
 class AppButton extends StatelessWidget {
   const AppButton.primary({
     super.key,
@@ -29,6 +30,24 @@ class AppButton extends StatelessWidget {
     this.expand = true,
   }) : _kind = _ButtonKind.secondary;
 
+  const AppButton.brand({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.expand = true,
+  }) : _kind = _ButtonKind.brand;
+
+  const AppButton.tonal({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.expand = true,
+  }) : _kind = _ButtonKind.tonal;
+
   /// Touch height for every button (Material minimum is 48).
   static const double height = 48;
 
@@ -43,24 +62,31 @@ class AppButton extends StatelessWidget {
 
   static const _textStyle = TextStyle(
     fontFamily: 'Montserrat',
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: FontWeight.w700,
     letterSpacing: 0.4,
   );
 
   @override
   Widget build(BuildContext context) {
-    final primary = _kind == _ButtonKind.primary;
-    final foreground = primary ? Colors.white : AppPalette.ink;
+    final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
     );
     final minimumSize = Size(expand ? double.infinity : 0, height);
+    final pressed = loading ? null : onPressed;
+
+    final (Color bg, Color fg) = switch (_kind) {
+      _ButtonKind.primary => (t.ink, t.onInk),
+      _ButtonKind.brand => (t.brand, Colors.white),
+      _ButtonKind.tonal => (t.surfaceMuted, t.ink),
+      _ButtonKind.secondary => (t.surface, t.ink),
+    };
 
     final child = loading
         ? SizedBox.square(
             dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
           )
         : Row(
             mainAxisSize: MainAxisSize.min,
@@ -79,16 +105,14 @@ class AppButton extends StatelessWidget {
             ],
           );
 
-    final pressed = loading ? null : onPressed;
-
-    if (primary) {
-      return FilledButton(
+    if (_kind == _ButtonKind.secondary) {
+      return OutlinedButton(
         onPressed: pressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppPalette.ink,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: loading ? AppPalette.ink : AppPalette.border,
-          disabledForegroundColor: loading ? Colors.white : AppPalette.muted,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          disabledForegroundColor: t.muted,
+          side: BorderSide(color: t.borderStrong),
           minimumSize: minimumSize,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           shape: shape,
@@ -97,13 +121,15 @@ class AppButton extends StatelessWidget {
         child: child,
       );
     }
-    return OutlinedButton(
+
+    return FilledButton(
       onPressed: pressed,
-      style: OutlinedButton.styleFrom(
-        backgroundColor: AppPalette.surface,
-        foregroundColor: AppPalette.ink,
-        disabledForegroundColor: AppPalette.muted,
-        side: const BorderSide(color: AppPalette.borderStrong),
+      style: FilledButton.styleFrom(
+        backgroundColor: bg,
+        foregroundColor: fg,
+        disabledBackgroundColor: loading ? bg : t.border,
+        disabledForegroundColor: loading ? fg : t.muted,
+        elevation: 0,
         minimumSize: minimumSize,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         shape: shape,

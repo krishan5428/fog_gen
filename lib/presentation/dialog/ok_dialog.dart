@@ -10,7 +10,7 @@ Future<void> showInfoDialog({
     context: context,
     builder: (ctx) {
       return Dialog(
-        backgroundColor: AppPalette.surfaceMuted,
+        backgroundColor: context.tokens.surfaceMuted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(20),

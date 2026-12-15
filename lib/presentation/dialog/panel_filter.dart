@@ -22,7 +22,7 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: context.tokens.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 25),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: Padding(
@@ -75,13 +75,13 @@ class _PanelFilterDialogState extends State<PanelFilterDialog> {
   Widget _radioTile(String label) {
     return RadioListTile<String>(
       value: label,
-      activeColor: AppPalette.ink,
+      activeColor: context.tokens.ink,
       title: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 14,
-          color: AppPalette.ink,
+          color: context.tokens.ink,
         ),
       ),
     );

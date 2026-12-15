@@ -120,7 +120,7 @@ void main() {
       find.descendant(of: cards.at(1), matching: find.text('No alerts yet')),
       findsOneWidget,
     );
-    // Still the 4 buttons, no icons.
+    // Still the 4 action buttons + flagship type pills and icons.
     for (final label in [
       'ALARM RESET',
       'TRIGGER FOGGER',
@@ -130,8 +130,12 @@ void main() {
       expect(find.text(label), findsNWidgets(2));
     }
     expect(
+      find.descendant(of: cards, matching: find.text('IP/GSM')),
+      findsNWidgets(2),
+    );
+    expect(
       find.descendant(of: cards, matching: find.byType(Icon)),
-      findsNothing,
+      findsWidgets,
     );
     await _leave(tester);
   });

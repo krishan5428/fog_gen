@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
+import 'package:fog_gen_new/presentation/screens/account/account_hub_screen.dart';
 import 'package:fog_gen_new/presentation/screens/notifications/notifications_screen.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
 import 'package:fog_gen_new/presentation/widgets/panel_item.dart';
 
 import '../helpers/app_harness.dart';
-import 'package:fog_gen_new/app/design_tokens.dart';
 
 Future<void> openList(WidgetTester tester, {int panels = 2}) async {
   tester.view.physicalSize = const Size(360, 800);
@@ -39,19 +40,17 @@ Future<void> leave(WidgetTester tester) async {
 void main() {
   setUp(setUpHarness);
 
-  testWidgets('header shows Home only, no panel count', (tester) async {
+  testWidgets('header shows FogShield brand, device count, and Add button', (
+    tester,
+  ) async {
     await openList(tester);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.textContaining('panels'), findsNothing);
-    // The dark FogShield bar, full width, with the logo once.
+    expect(find.text('FogShield'), findsOneWidget);
+    expect(find.text('2 devices monitored'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
-    final header = tester.getRect(find.byKey(const ValueKey('app-bar')));
+    final header = tester.getRect(find.byKey(const ValueKey('home-header')));
     expect(header.left, 0);
     expect(header.right, 360);
-    expect(
-      tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
-      AppPalette.ink,
-    );
+    expect(find.byKey(const ValueKey('add-panel-btn')), findsOneWidget);
     for (final card in tester.widgetList(find.byType(PanelCard))) {
       expect(
         tester.getTopLeft(find.byWidget(card)).dy,
@@ -62,69 +61,74 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('Add new panel is pinned at the bottom, below the list', (
+  testWidgets('bottom NavigationBar has Panels, Alerts, and Account tabs', (
     tester,
   ) async {
     await openList(tester);
-    final add = find.text('Add new panel');
-    expect(add, findsOneWidget);
-    // Bottom bar: lower than every card, and inside the bottom area.
-    final addY = tester.getCenter(add).dy;
-    for (final card in tester.widgetList(find.byType(PanelCard))) {
-      expect(addY, greaterThan(tester.getBottomLeft(find.byWidget(card)).dy));
-    }
-    expect(addY, greaterThan(800 - 100));
+    final nav = find.byType(NavigationBar);
+    expect(nav, findsOneWidget);
+    expect(
+      find.descendant(of: nav, matching: find.text('Panels')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: nav, matching: find.text('Alerts')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: nav, matching: find.text('Account')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.descendant(of: nav, matching: find.text('Account')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(AccountHubScreen), findsOneWidget);
+    expect(find.text('Theme Mode'), findsOneWidget);
+
+    await tester.tap(find.descendant(of: nav, matching: find.text('Panels')));
+    await tester.pump();
+    expect(find.byType(PanelCard), findsNWidgets(2));
     await leave(tester);
   });
 
-  testWidgets('no panels → "No panels yet" and the bottom add button', (
+  testWidgets('no panels → "No panels yet" and Add new panel CTA', (
     tester,
   ) async {
     await openList(tester, panels: 0);
     expect(find.text('No panels yet'), findsOneWidget);
-    expect(find.text('Add new panel'), findsOneWidget);
-    expect(find.textContaining('0 panel'), findsNothing);
+    expect(find.text('ADD NEW PANEL'), findsOneWidget);
+    expect(find.text('Security Command'), findsOneWidget);
     await leave(tester);
   });
 
-  testWidgets('cards and buttons carry no icons; DETAILS is text only', (
+  testWidgets('cards carry icons, DETAILS pill, and 4G / IP/GSM badges', (
     tester,
   ) async {
     await openList(tester);
-    for (final card in tester.widgetList(find.byType(PanelCard))) {
-      expect(
-        find.descendant(of: find.byWidget(card), matching: find.byType(Icon)),
-        findsNothing,
-      );
-    }
-    expect(find.text('DETAILS'), findsNWidgets(2));
-    await leave(tester);
-  });
-
-  testWidgets('cards show site and model only, no IP / 4G tag', (tester) async {
-    await openList(tester);
     final cards = find.byType(PanelCard);
-    expect(find.descendant(of: cards, matching: find.text('IP')), findsNothing);
-    expect(find.descendant(of: cards, matching: find.text('4G')), findsNothing);
+    expect(
+      find.descendant(of: cards.at(0), matching: find.text('IP/GSM')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: cards.at(1), matching: find.text('4G')),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: cards.at(0), matching: find.text('FogShield Pro')),
       findsOneWidget,
     );
+    expect(find.text('DETAILS'), findsNWidgets(2));
+    expect(
+      find.descendant(of: cards, matching: find.byType(Icon)),
+      findsWidgets,
+    );
     await leave(tester);
   });
 
-  testWidgets('header: one AppBar, menu opens the drawer', (tester) async {
-    await openList(tester);
-    expect(find.byType(AppBar), findsOneWidget);
-    expect(find.byType(Drawer), findsNothing);
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(Drawer), findsOneWidget);
-    await leave(tester);
-  });
-
-  testWidgets('bell (top right): unread count, opens Notifications, '
-      'which marks them read', (tester) async {
+  testWidgets('bell (top right): unread count switches to Alerts tab, '
+      'Mark read clears badge', (tester) async {
     for (final (id, body) in [('a', 'Fogger triggered'), ('b', 'Panic')]) {
       await AlertInbox.save(
         AlertItem(
@@ -140,7 +144,7 @@ void main() {
     await openList(tester);
     final bell = find.byTooltip('Notifications');
     expect(bell, findsOneWidget);
-    final bar = tester.getRect(find.byKey(const ValueKey('app-bar')));
+    final bar = tester.getRect(find.byKey(const ValueKey('home-header')));
     expect(tester.getCenter(bell).dx, greaterThan(bar.center.dx));
     expect(
       find.descendant(
@@ -157,15 +161,49 @@ void main() {
     expect(find.text('Fogger triggered'), findsOneWidget);
     expect(find.text('Panic'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.text('Mark read'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Panels'),
+      ),
+    );
+    await tester.pump();
     expect(find.byKey(const ValueKey('bell-badge')), findsNothing);
     await leave(tester);
   });
 
-  testWidgets('card buttons: one accent only — TRIGGER FOGGER in brand red, '
-      'the other three the same neutral', (tester) async {
+  testWidgets('Account tab theme selector switches light and dark mode', (
+    tester,
+  ) async {
+    await openList(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Account'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    final darkScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(darkScaffold.backgroundColor, AppDarkPalette.page);
+
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    final lightScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(lightScaffold.backgroundColor, AppPalette.page);
+
+    await leave(tester);
+  });
+
+  testWidgets('card buttons: TRIGGER FOGGER in brand red, CONNECT in ink, '
+      'ALARM RESET and SOUNDER OFF in neutral surface', (tester) async {
     await openList(tester);
     final card = find.byType(PanelCard).first;
     Color bg(String label) {
@@ -179,10 +217,10 @@ void main() {
     }
 
     expect(bg('TRIGGER FOGGER'), AppPalette.brand);
+    expect(bg('CONNECT'), AppPalette.ink);
     final neutral = bg('ALARM RESET');
     expect(bg('SOUNDER OFF'), neutral);
-    expect(bg('CONNECT'), neutral);
-    expect(neutral, isNot(AppPalette.brand));
+    expect(neutral, AppPalette.surfaceMuted);
     await leave(tester);
   });
 }

@@ -23,38 +23,42 @@ Future<void> leave(WidgetTester tester) async {
 void main() {
   setUp(setUpHarness);
 
-  testWidgets('every page gets the same dark bar: logo, title, actions', (
-    tester,
-  ) async {
-    var backs = 0;
-    await show(
-      tester,
-      Scaffold(
-        appBar: CustomAppBar(
-          pageName: 'Logs',
-          isFilter: false,
-          isDash: false,
-          onBack: () => backs++,
-          extraActions: [TextButton(onPressed: () {}, child: const Text('X'))],
+  testWidgets(
+    'every page gets the adaptive surface bar: title, subtitle, actions',
+    (tester) async {
+      var backs = 0;
+      await show(
+        tester,
+        Scaffold(
+          appBar: CustomAppBar(
+            pageName: 'Logs',
+            subtitle: 'Warehouse',
+            isFilter: false,
+            isDash: false,
+            onBack: () => backs++,
+            extraActions: [
+              TextButton(onPressed: () {}, child: const Text('X')),
+            ],
+          ),
+          body: const SizedBox(),
         ),
-        body: const SizedBox(),
-      ),
-    );
-    final bar = tester.getRect(find.byKey(const ValueKey('app-bar')));
-    expect(bar.left, 0);
-    expect(bar.right, 360);
-    expect(
-      tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
-      AppPalette.ink,
-    );
-    expect(find.text('Logs'), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget); // logo tile
-    expect(find.text('X'), findsOneWidget); // page actions on the right
+      );
+      final bar = tester.getRect(find.byKey(const ValueKey('app-bar')));
+      expect(bar.left, 0);
+      expect(bar.right, 360);
+      expect(
+        tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
+        AppPalette.surface,
+      );
+      expect(find.text('Logs'), findsOneWidget);
+      expect(find.text('Warehouse'), findsOneWidget);
+      expect(find.text('X'), findsOneWidget); // page actions on the right
 
-    await tester.tap(find.byTooltip('Back'));
-    expect(backs, 1);
-    await leave(tester);
-  });
+      await tester.tap(find.byTooltip('Back'));
+      expect(backs, 1);
+      await leave(tester);
+    },
+  );
 
   testWidgets('dashboard pages show the menu instead of back', (tester) async {
     await show(
@@ -83,15 +87,17 @@ void main() {
     }
   });
 
-  testWidgets('profile menu (⋮) is white on the dark bar', (tester) async {
+  testWidgets('profile menu (⋮) matches adaptive ink on surface bar', (
+    tester,
+  ) async {
     await show(tester, const ProfilePage());
     final more = tester.widget<IconButton>(
       find.ancestor(
-        of: find.byIcon(Icons.more_vert),
+        of: find.byIcon(Icons.more_vert_rounded),
         matching: find.byType(IconButton),
       ),
     );
-    expect((more.icon as Icon).color, Colors.white);
+    expect((more.icon as Icon).color, AppPalette.ink);
     await leave(tester);
   });
 }

@@ -76,8 +76,8 @@ class _VendorUpdateBottomSheetDialogState
       child: SingleChildScrollView(
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: context.tokens.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
           ),
           child: Form(
@@ -109,8 +109,8 @@ class _VendorUpdateBottomSheetDialogState
                     ? const CircularProgressIndicator()
                     : ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppPalette.ink,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.ink,
+                          foregroundColor: context.tokens.onInk,
                         ),
                         onPressed: _save,
                         child: const Text("Save"),
