@@ -102,19 +102,16 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('cards carry icons, DETAILS pill, and 4G / IP/GSM badges', (
+  testWidgets('cards carry icons, DETAILS pill and the model, no type tag', (
     tester,
   ) async {
     await openList(tester);
     final cards = find.byType(PanelCard);
     expect(
-      find.descendant(of: cards.at(0), matching: find.text('IP/GSM')),
-      findsOneWidget,
+      find.descendant(of: cards, matching: find.text('IP/GSM')),
+      findsNothing,
     );
-    expect(
-      find.descendant(of: cards.at(1), matching: find.text('4G')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: cards, matching: find.text('4G')), findsNothing);
     expect(
       find.descendant(of: cards.at(0), matching: find.text('FogShield Pro')),
       findsOneWidget,
@@ -127,8 +124,8 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('bell (top right): unread count switches to Alerts tab, '
-      'Mark read clears badge', (tester) async {
+  testWidgets('Alerts tab badge: unread count, Mark read clears it; no '
+      'second bell in the header', (tester) async {
     for (final (id, body) in [('a', 'Fogger triggered'), ('b', 'Panic')]) {
       await AlertInbox.save(
         AlertItem(
@@ -142,19 +139,11 @@ void main() {
       );
     }
     await openList(tester);
-    final bell = find.byTooltip('Notifications');
-    expect(bell, findsOneWidget);
-    final bar = tester.getRect(find.byKey(const ValueKey('home-header')));
-    expect(tester.getCenter(bell).dx, greaterThan(bar.center.dx));
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('bell-badge')),
-        matching: find.text('2'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byTooltip('Notifications'), findsNothing);
+    final nav = find.byType(NavigationBar);
+    expect(find.descendant(of: nav, matching: find.text('2')), findsOneWidget);
 
-    await tester.tap(bell);
+    await tester.tap(find.descendant(of: nav, matching: find.text('Alerts')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NotificationsScreen), findsOneWidget);
@@ -172,7 +161,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byKey(const ValueKey('bell-badge')), findsNothing);
+    expect(find.descendant(of: nav, matching: find.text('2')), findsNothing);
     await leave(tester);
   });
 
@@ -203,7 +192,7 @@ void main() {
   });
 
   testWidgets('card buttons: TRIGGER FOGGER in brand red, CONNECT in ink, '
-      'ALARM RESET and SOUNDER OFF in neutral surface', (tester) async {
+      'ALARM RESET in green tint, SOUNDER OFF in amber tint', (tester) async {
     await openList(tester);
     final card = find.byType(PanelCard).first;
     Color bg(String label) {
@@ -218,9 +207,8 @@ void main() {
 
     expect(bg('TRIGGER FOGGER'), AppPalette.brand);
     expect(bg('CONNECT'), AppPalette.ink);
-    final neutral = bg('ALARM RESET');
-    expect(bg('SOUNDER OFF'), neutral);
-    expect(neutral, AppPalette.surfaceMuted);
+    expect(bg('ALARM RESET'), AppPalette.successTint);
+    expect(bg('SOUNDER OFF'), AppPalette.warningTint);
     await leave(tester);
   });
 }

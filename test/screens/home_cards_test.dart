@@ -47,8 +47,8 @@ Future<void> _alert(
   userId: 3,
 );
 
-/// UI-2.3 Home: "Last alert" line on cards, site chips, filtered empty
-/// state. Cards keep their 4 buttons, no icons, no type tag.
+/// Home: cards show site + model and 4 buttons; one Filter button opens a
+/// sheet (site + connection); filtered empty state.
 void main() {
   setUp(setUpHarness);
 
@@ -86,41 +86,31 @@ void main() {
     expect(latest['A']!.body, 'a-new');
   });
 
-  testWidgets('card shows the newest alert for its panel, others "No alerts '
-      'yet"; unread gets a dot', (tester) async {
-    final now = DateTime.now();
-    await _alert('1', '1001', 'Old one', now.subtract(const Duration(days: 2)));
-    await _alert(
-      '2',
-      '1001',
-      'Fogger triggered',
-      now.subtract(const Duration(hours: 2)),
-    );
+  testWidgets('card: site name, then only the model; no alert line, no '
+      'type tag, no header bell', (tester) async {
+    // Even with an alert on this phone, the card shows no alert line yet.
+    await _alert('1', '1001', 'Fogger triggered', DateTime.now());
     await _open(tester, [
       testPanel(accNo: '1001'),
       testPanel(accNo: '1002', id: 2),
     ]);
-
     final cards = find.byType(PanelCard);
-    expect(
+    expect(cards, findsNWidgets(2));
+    final model = tester.widget<Text>(
       find.descendant(
         of: cards.at(0),
-        matching: find.text('Last alert · 2 h ago · Fogger triggered'),
+        matching: find.byKey(const ValueKey('panel-model')),
       ),
-      findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: cards.at(0),
-        matching: find.byKey(const ValueKey('unread-dot')),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: cards.at(1), matching: find.text('No alerts yet')),
-      findsOneWidget,
-    );
-    // Still the 4 action buttons + flagship type pills and icons.
+    expect(model.data, testPanel().panelName);
+    for (final gone in ['No alerts yet', 'IP/GSM', '4G']) {
+      expect(
+        find.descendant(of: cards, matching: find.text(gone)),
+        findsNothing,
+      );
+    }
+    expect(find.textContaining('Last alert'), findsNothing);
+    expect(find.byTooltip('Notifications'), findsNothing);
     for (final label in [
       'ALARM RESET',
       'TRIGGER FOGGER',
@@ -129,71 +119,91 @@ void main() {
     ]) {
       expect(find.text(label), findsNWidgets(2));
     }
-    expect(
-      find.descendant(of: cards, matching: find.text('IP/GSM')),
-      findsNWidgets(2),
-    );
-    expect(
-      find.descendant(of: cards, matching: find.byType(Icon)),
-      findsWidgets,
-    );
     await _leave(tester);
   });
 
-  testWidgets('read alert: no dot', (tester) async {
-    await _alert(
-      '1',
-      '1001',
-      'Panic',
-      DateTime.now().subtract(const Duration(minutes: 5)),
-      read: true,
-    );
-    await _open(tester, [testPanel(accNo: '1001')]);
-    expect(find.text('Last alert · 5 min ago · Panic'), findsOneWidget);
-    expect(find.byKey(const ValueKey('unread-dot')), findsNothing);
-    await _leave(tester);
-  });
-
-  testWidgets('a new alert updates the card without reopening Home', (
-    tester,
-  ) async {
-    await _open(tester, [testPanel(accNo: '1001')]);
-    expect(find.text('No alerts yet'), findsOneWidget);
-    await tester.runAsync(
-      () => _alert('9', '1001', 'Low fluid', DateTime.now()),
-    );
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pump();
-    expect(find.text('Last alert · just now · Low fluid'), findsOneWidget);
-    await _leave(tester);
-  });
-
-  testWidgets('one site → no chips', (tester) async {
+  testWidgets('one site, one type → no filter button', (tester) async {
     await _open(tester, [testPanel(), testPanel(id: 2)]);
-    expect(find.byKey(const ValueKey('site-chips')), findsNothing);
+    expect(find.byKey(const ValueKey('filter-btn')), findsNothing);
+    expect(find.byKey(const ValueKey('active-filter')), findsNothing);
     await _leave(tester);
   });
 
-  testWidgets('two sites → chips filter the list; All shows both', (
-    tester,
-  ) async {
+  testWidgets('filter sheet: pick a site → Apply filters the list, shows '
+      'the active line and badge; Clear shows all', (tester) async {
     await _open(tester, [
       testPanel(site: 'Bank', accNo: '1'),
       testPanel(site: 'Office', accNo: '2', id: 2),
     ]);
-    final chips = find.byKey(const ValueKey('site-chips'));
-    expect(chips, findsOneWidget);
     expect(find.byType(PanelCard), findsNWidgets(2));
 
-    await tester.tap(find.descendant(of: chips, matching: find.text('Office')));
+    await tester.tap(find.byKey(const ValueKey('filter-btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('Filter panels'), findsOneWidget);
+    // Only one panel type → no connection choice.
+    expect(find.byKey(const ValueKey('filter-type')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('filter-site-Office')));
     await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('filter-apply')));
+    await tester.pumpAndSettle();
+
     expect(find.byType(PanelCard), findsOneWidget);
     expect(find.text('OFFICE'), findsOneWidget);
     expect(find.text('BANK'), findsNothing);
+    expect(find.text('Showing: Office'), findsOneWidget);
+    final badge = tester.widget<Badge>(
+      find.byKey(const ValueKey('filter-badge')),
+    );
+    expect(badge.isLabelVisible, isTrue);
 
-    await tester.tap(find.descendant(of: chips, matching: find.text('All')));
+    await tester.tap(find.byKey(const ValueKey('filter-clear')));
     await tester.pump();
+    expect(find.byType(PanelCard), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('active-filter')), findsNothing);
+    await _leave(tester);
+  });
+
+  testWidgets('filter sheet: connection type + Reset', (tester) async {
+    await _open(tester, [
+      testPanel(site: 'Bank', accNo: '1'),
+      testPanel(
+        site: 'Bank',
+        accNo: '2',
+        id: 2,
+        type: '4GCOM',
+        imei: '861919084418721',
+      ),
+    ]);
+    await tester.tap(find.byKey(const ValueKey('filter-btn')));
+    await tester.pumpAndSettle();
+    // One site → no site list, only the connection choice.
+    expect(find.byKey(const ValueKey('filter-site-all')), findsNothing);
+    await tester.tap(find.text('4G'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('filter-apply')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelCard), findsOneWidget);
+    expect(find.text('Showing: 4G'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('filter-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('filter-reset')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelCard), findsNWidgets(2));
+    await _leave(tester);
+  });
+
+  testWidgets('closing the sheet without Apply keeps the list', (tester) async {
+    await _open(tester, [
+      testPanel(site: 'Bank', accNo: '1'),
+      testPanel(site: 'Office', accNo: '2', id: 2),
+    ]);
+    await tester.tap(find.byKey(const ValueKey('filter-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('filter-site-Office')));
+    await tester.pump();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     expect(find.byType(PanelCard), findsNWidgets(2));
     await _leave(tester);
   });
@@ -223,7 +233,7 @@ void main() {
     await _leave(tester);
   });
 
-  testWidgets('bell alert for a panel on another site still opens its logs', (
+  testWidgets('alert for a panel on another site still opens its logs', (
     tester,
   ) async {
     await _alert('1', '2', 'Fogger triggered', DateTime.now());
@@ -231,11 +241,14 @@ void main() {
       testPanel(site: 'Bank', accNo: '1'),
       testPanel(site: 'Office', accNo: '2', id: 2),
     ]);
-    final chips = find.byKey(const ValueKey('site-chips'));
-    await tester.tap(find.descendant(of: chips, matching: find.text('Bank')));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PanelListUI)),
+      listen: false,
+    );
+    container.read(siteFilterProvider.notifier).setFilter('Bank');
     await tester.pump();
 
-    await tester.tap(find.byTooltip('Notifications'));
+    await tester.tap(find.text('Alerts'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Fogger triggered'));

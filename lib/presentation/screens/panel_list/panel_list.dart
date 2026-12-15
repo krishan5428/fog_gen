@@ -15,6 +15,7 @@ import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import '../../../core/notifications/alert_inbox.dart';
 import '../../../core/notifications/push_tap.dart';
 import '../../../utils/auth_helper.dart';
+import '../../dialog/panel_filter.dart';
 import '../../dialog/panel_type.dart';
 import '../../widgets/panel_item.dart';
 import '../add_vendor.dart';
@@ -198,7 +199,6 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     final siteFilter = ref.watch(siteFilterProvider);
     final typeFilter = ref.watch(panelTypeFilterProvider);
     final notificationsState = ref.watch(notificationsProvider);
-    final lastAlerts = AlertInbox.latestByPanel(notificationsState.items);
     final unreadCount = notificationsState.unreadCount;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -218,8 +218,6 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
               panelsState: panelsState,
               siteFilter: siteFilter,
               typeFilter: typeFilter,
-              lastAlerts: lastAlerts,
-              unreadCount: unreadCount,
             ),
             NotificationsScreen(panels: panelsState.panels, embedded: true),
             const AccountHubScreen(),
@@ -279,20 +277,34 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
     required PanelsState panelsState,
     required String? siteFilter,
     required String typeFilter,
-    required Map<String, AlertItem> lastAlerts,
-    required int unreadCount,
   }) {
+    final sites = panelsState.siteNames;
+    final site = (siteFilter != null && sites.contains(siteFilter))
+        ? siteFilter
+        : null;
+    final hasFourG = panelsState.panels.any(
+      (p) => p.panelImei.trim().isNotEmpty,
+    );
+    final hasSr1 = panelsState.panels.any((p) => p.panelImei.trim().isEmpty);
+    final showType = hasFourG && hasSr1;
+    final canFilter = sites.length > 1 || showType;
+    final current = PanelFilterChoice(site: site, type: typeFilter);
+
     return Column(
       children: [
         _HomeHeader(
           panelCount: panelsState.panels.length,
-          unreadCount: unreadCount,
-          isSyncing: panelsState.isLoading && !_isSwipeRefreshing,
+          activeFilters:
+              (site != null ? 1 : 0) + (current.type != 'ALL' ? 1 : 0),
+          onFilter: canFilter
+              ? () => _openFilter(
+                  context,
+                  sites: sites,
+                  showType: showType,
+                  current: current,
+                )
+              : null,
           onAddPanel: () => _showPanelTypeDialog(context),
-          onOpenAlerts: () {
-            setState(() => _tabIndex = 1);
-            unawaited(ref.read(notificationsProvider.notifier).loadInbox());
-          },
         ),
         if (panelsState.isLoading &&
             panelsState.panels.isNotEmpty &&
@@ -308,22 +320,39 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
             context,
             t: t,
             panelsState: panelsState,
-            siteFilter: siteFilter,
-            typeFilter: typeFilter,
-            lastAlerts: lastAlerts,
+            current: current,
           ),
         ),
       ],
     );
   }
 
+  Future<void> _openFilter(
+    BuildContext context, {
+    required List<String> sites,
+    required bool showType,
+    required PanelFilterChoice current,
+  }) async {
+    final choice = await showPanelFilterSheet(
+      context,
+      sites: sites,
+      showType: showType,
+      current: current,
+    );
+    if (choice == null || !mounted) return;
+    _applyFilter(choice);
+  }
+
+  void _applyFilter(PanelFilterChoice choice) {
+    ref.read(siteFilterProvider.notifier).setFilter(choice.site);
+    ref.read(panelTypeFilterProvider.notifier).setFilter(choice.type);
+  }
+
   Widget _buildContent(
     BuildContext context, {
     required AppTokens t,
     required PanelsState panelsState,
-    required String? siteFilter,
-    required String typeFilter,
-    required Map<String, AlertItem> lastAlerts,
+    required PanelFilterChoice current,
   }) {
     if (panelsState.isLoading && panelsState.panels.isEmpty) {
       return const StateView.loading(message: 'Syncing your panels…');
@@ -349,39 +378,17 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
       );
     }
 
-    final sites = panelsState.siteNames;
-    final effectiveSite = (siteFilter != null && sites.contains(siteFilter))
-        ? siteFilter
-        : null;
-    final hasFourG = panelsState.panels.any(
-      (p) => p.panelImei.trim().isNotEmpty,
-    );
-    final hasSr1 = panelsState.panels.any((p) => p.panelImei.trim().isEmpty);
-    final showTypeFilter = hasFourG && hasSr1;
-
     final filteredPanelList = panelsState.filtered(
-      effectiveSite,
-      typeFilter: typeFilter,
+      current.site,
+      typeFilter: current.type,
     );
 
     return Column(
       children: [
-        if (sites.length > 1 || showTypeFilter)
-          _FilterRibbon(
-            sites: sites,
-            selectedSite: effectiveSite,
-            onSiteSelected: (site) {
-              if (site == null) {
-                ref.read(siteFilterProvider.notifier).clear();
-              } else {
-                ref.read(siteFilterProvider.notifier).setFilter(site);
-              }
-            },
-            showTypeFilter: showTypeFilter,
-            selectedType: typeFilter,
-            onTypeSelected: (type) {
-              ref.read(panelTypeFilterProvider.notifier).setFilter(type);
-            },
+        if (current.isActive)
+          _ActiveFilterBar(
+            choice: current,
+            onClear: () => _applyFilter(const PanelFilterChoice()),
           ),
         Expanded(
           child: filteredPanelList.isEmpty
@@ -390,10 +397,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                   title: 'No panels here',
                   message: 'No panel matches this filter.',
                   actionLabel: 'Show all',
-                  onAction: () {
-                    ref.read(siteFilterProvider.notifier).clear();
-                    ref.read(panelTypeFilterProvider.notifier).clear();
-                  },
+                  onAction: () => _applyFilter(const PanelFilterChoice()),
                   onRefresh: _onRefresh,
                 )
               : RefreshIndicator(
@@ -409,10 +413,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                     ),
                     children: [
                       for (final panel in filteredPanelList)
-                        PanelCard(
-                          panelData: panel,
-                          lastAlert: lastAlerts[panel.pnlAccNo.trim()],
-                        ),
+                        PanelCard(panelData: panel),
                     ],
                   ),
                 ),
@@ -429,17 +430,19 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.panelCount,
-    required this.unreadCount,
-    required this.isSyncing,
+    required this.activeFilters,
+    required this.onFilter,
     required this.onAddPanel,
-    required this.onOpenAlerts,
   });
 
   final int panelCount;
-  final int unreadCount;
-  final bool isSyncing;
+
+  /// How many filters are on (0, 1 or 2): shown as a badge on the button.
+  final int activeFilters;
+
+  /// Null when there is nothing to filter (one site, one panel type).
+  final VoidCallback? onFilter;
   final VoidCallback onAddPanel;
-  final VoidCallback onOpenAlerts;
 
   @override
   Widget build(BuildContext context) {
@@ -494,12 +497,17 @@ class _HomeHeader extends StatelessWidget {
               ],
             ),
           ),
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              IconButton(
-                tooltip: 'Notifications',
-                onPressed: onOpenAlerts,
+          if (onFilter != null) ...[
+            Badge(
+              key: const ValueKey('filter-badge'),
+              isLabelVisible: activeFilters > 0,
+              backgroundColor: t.brand,
+              textColor: Colors.white,
+              label: Text('$activeFilters'),
+              child: IconButton(
+                key: const ValueKey('filter-btn'),
+                tooltip: 'Filter',
+                onPressed: onFilter,
                 style: IconButton.styleFrom(
                   backgroundColor: t.surfaceMuted,
                   fixedSize: const Size(38, 38),
@@ -508,44 +516,11 @@ class _HomeHeader extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                 ),
-                icon: Icon(
-                  Icons.notifications_none_rounded,
-                  size: 20,
-                  color: t.ink,
-                ),
+                icon: Icon(Icons.tune_rounded, size: 20, color: t.ink),
               ),
-              if (unreadCount > 0)
-                Positioned(
-                  right: 3,
-                  top: 3,
-                  child: IgnorePointer(
-                    child: Container(
-                      key: const ValueKey('bell-badge'),
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      constraints: const BoxConstraints(
-                        minWidth: 16,
-                        minHeight: 16,
-                      ),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: t.brand,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                      child: Text(
-                        unreadCount > 99 ? '99+' : '$unreadCount',
-                        style: const TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(width: AppSpacing.sm),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
           FilledButton.icon(
             key: const ValueKey('add-panel-btn'),
             onPressed: onAddPanel,
@@ -568,98 +543,50 @@ class _HomeHeader extends StatelessWidget {
   }
 }
 
-/// Site chips + optional SR1/4G filter above the panel list.
-class _FilterRibbon extends StatelessWidget {
-  const _FilterRibbon({
-    required this.sites,
-    required this.selectedSite,
-    required this.onSiteSelected,
-    required this.showTypeFilter,
-    required this.selectedType,
-    required this.onTypeSelected,
-  });
+/// One line under the header while a filter is on: what is shown + Clear.
+class _ActiveFilterBar extends StatelessWidget {
+  const _ActiveFilterBar({required this.choice, required this.onClear});
 
-  final List<String> sites;
-  final String? selectedSite;
-  final ValueChanged<String?> onSiteSelected;
-  final bool showTypeFilter;
-  final String selectedType;
-  final ValueChanged<String> onTypeSelected;
+  final PanelFilterChoice choice;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-
-    Widget chip({
-      required String label,
-      required bool selected,
-      required VoidCallback onTap,
-    }) {
-      return Padding(
-        padding: const EdgeInsets.only(right: AppSpacing.sm),
-        child: ChoiceChip(
-          label: Text(label),
-          selected: selected,
-          showCheckmark: false,
-          onSelected: (_) => onTap(),
-          labelStyle: AppText.small.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? (t.onInk) : t.inkSoft,
-          ),
-          backgroundColor: t.surface,
-          selectedColor: t.ink,
-          side: BorderSide(color: selected ? t.ink : t.borderStrong),
-          shape: const StadiumBorder(),
-        ),
-      );
-    }
-
-    return SizedBox(
-      key: const ValueKey('site-chips'),
-      height: 54,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.sm,
-          0,
-        ),
+    final parts = [
+      if (choice.site != null) choice.site!,
+      if (choice.type == 'SR1') 'IP / GSM',
+      if (choice.type == '4GCOM') '4G',
+    ];
+    return Padding(
+      key: const ValueKey('active-filter'),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.sm,
+        0,
+      ),
+      child: Row(
         children: [
-          if (sites.length > 1) ...[
-            chip(
-              label: 'All',
-              selected: selectedSite == null,
-              onTap: () => onSiteSelected(null),
-            ),
-            for (final site in sites)
-              chip(
-                label: site,
-                selected: selectedSite == site,
-                onTap: () => onSiteSelected(site),
+          Icon(Icons.filter_list_rounded, size: 16, color: t.muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Showing: ${parts.join(' · ')}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.small.copyWith(
+                color: t.inkSoft,
+                fontWeight: FontWeight.w600,
               ),
-          ],
-          if (showTypeFilter) ...[
-            if (sites.length > 1)
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.sm),
-                child: Center(
-                  child: Container(width: 1, height: 20, color: t.borderStrong),
-                ),
-              ),
-            chip(
-              label: '4G',
-              selected: selectedType == '4GCOM',
-              onTap: () =>
-                  onTypeSelected(selectedType == '4GCOM' ? 'ALL' : '4GCOM'),
             ),
-            chip(
-              label: 'IP / GSM',
-              selected: selectedType == 'SR1',
-              onTap: () =>
-                  onTypeSelected(selectedType == 'SR1' ? 'ALL' : 'SR1'),
-            ),
-          ],
+          ),
+          TextButton(
+            key: const ValueKey('filter-clear'),
+            onPressed: onClear,
+            style: TextButton.styleFrom(foregroundColor: t.brand),
+            child: const Text('Clear'),
+          ),
         ],
       ),
     );

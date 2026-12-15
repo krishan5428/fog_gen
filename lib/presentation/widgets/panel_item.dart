@@ -19,26 +19,13 @@ import '../../core/data/pojo/panel_data.dart';
 import '../../core/utils/application_class.dart';
 import '../screens/panel_details/panel_details.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/core/notifications/alert_inbox.dart';
-import 'package:fog_gen_new/core/utils/time_ago.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class PanelCard extends StatelessWidget {
   final PanelData panelData;
 
-  /// Newest alert received on this phone for this panel, if any.
-  final AlertItem? lastAlert;
-
-  /// Clock for the "Last alert" time (tests pass a fixed one).
-  final DateTime? now;
-
-  const PanelCard({
-    super.key,
-    required this.panelData,
-    this.lastAlert,
-    this.now,
-  });
+  const PanelCard({super.key, required this.panelData});
 
   bool get isGsmDialerPanel {
     final name = panelData.panelName.trim().toUpperCase();
@@ -53,12 +40,11 @@ class PanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final hasUnread = lastAlert != null && !lastAlert!.isRead;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: AppCard(
-        borderColor: hasUnread ? t.brand.withValues(alpha: 0.35) : t.border,
+        borderColor: t.border,
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,13 +56,13 @@ class PanelCard extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: hasUnread ? t.brandTint : t.surfaceMuted,
+                    color: t.surfaceMuted,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Icon(
                     _isFourG ? Icons.cell_tower_rounded : Icons.shield_outlined,
                     size: 21,
-                    color: hasUnread ? t.brand : t.ink,
+                    color: t.ink,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -96,26 +82,16 @@ class PanelCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          StatusPill(
-                            label: _isFourG ? '4G' : 'IP/GSM',
-                            foreground: _isFourG ? t.info : t.muted,
-                            background: _isFourG ? t.infoTint : t.surfaceMuted,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              panelData.panelName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.small.copyWith(
-                                color: t.muted,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
+                      // Only the product model under the site name.
+                      Text(
+                        panelData.panelName,
+                        key: const ValueKey('panel-model'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.small.copyWith(
+                          color: t.muted,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
@@ -162,9 +138,7 @@ class PanelCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            _LastAlertLine(alert: lastAlert, now: now),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
             _buildButtons(context),
           ],
         ),
@@ -709,80 +683,9 @@ class PanelCard extends StatelessWidget {
 
 enum _Tone { reset, fog, sounder, connect }
 
-/// "Last alert · 2 h ago · Fogger triggered" under the panel name; a small
-/// brand dot while it's unread. "No alerts yet" when this phone has none.
-class _LastAlertLine extends StatelessWidget {
-  const _LastAlertLine({required this.alert, this.now});
-
-  final AlertItem? alert;
-  final DateTime? now;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final a = alert;
-    final isUnread = a != null && !a.isRead;
-    final what = a == null
-        ? ''
-        : (a.body.trim().isNotEmpty ? a.body.trim() : a.title.trim());
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: isUnread ? t.brandTint : t.surfaceMuted,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Row(
-        children: [
-          if (a == null) ...[
-            Icon(Icons.check_circle_outline_rounded, size: 14, color: t.muted),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                'No alerts yet',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.small.copyWith(color: t.muted),
-              ),
-            ),
-          ] else ...[
-            if (isUnread) ...[
-              Container(
-                key: const ValueKey('unread-dot'),
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: t.brand,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-            ] else ...[
-              Icon(Icons.notifications_none_rounded, size: 14, color: t.muted),
-              const SizedBox(width: 6),
-            ],
-            Expanded(
-              child: Text(
-                'Last alert · ${timeAgo(a.time, now: now)}'
-                '${what.isEmpty ? '' : ' · $what'}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.small.copyWith(
-                  color: isUnread ? t.ink : t.muted,
-                  fontWeight: isUnread ? FontWeight.w600 : FontWeight.w400,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Card action: crisp icon + label with flagship hierarchy.
-/// TRIGGER FOGGER in brand crimson, CONNECT in primary ink, and secondary
-/// resets/sounder in tonal muted surface.
+/// TRIGGER FOGGER in brand crimson, CONNECT in primary ink, ALARM RESET in
+/// green tint and SOUNDER OFF in amber tint.
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.text,
@@ -799,10 +702,11 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final (Color bg, Color fg) = switch (tone) {
-      _Tone.fog => (t.brand, Colors.white),
-      _Tone.connect => (t.ink, t.onInk),
-      _Tone.reset || _Tone.sounder => (t.surfaceMuted, t.inkSoft),
+    final (Color bg, Color fg, Color? edge) = switch (tone) {
+      _Tone.fog => (t.brand, Colors.white, null),
+      _Tone.connect => (t.ink, t.onInk, null),
+      _Tone.reset => (t.successTint, t.success, t.success),
+      _Tone.sounder => (t.warningTint, t.warning, t.warning),
     };
 
     return FilledButton(
@@ -813,6 +717,9 @@ class _ActionButton extends StatelessWidget {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
+          side: edge == null
+              ? BorderSide.none
+              : BorderSide(color: edge.withValues(alpha: 0.35)),
         ),
         minimumSize: const Size.fromHeight(44),
         padding: const EdgeInsets.symmetric(horizontal: 8),

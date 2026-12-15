@@ -247,8 +247,13 @@ void main() {
         'CMS 1',
       ),
     ),
-    'Panel filter dialog': () => opener(
-      (c) => showDialog(context: c, builder: (_) => const PanelFilterDialog()),
+    'Panel filter sheet': () => opener(
+      (c) => showPanelFilterSheet(
+        c,
+        sites: const ['Home', 'Office'],
+        showType: true,
+        current: const PanelFilterChoice(site: 'Home', type: '4GCOM'),
+      ),
     ),
   };
 

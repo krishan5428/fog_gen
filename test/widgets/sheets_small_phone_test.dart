@@ -78,8 +78,11 @@ void main() {
       const ChangeUserPasswordBottomSheet(userId: '1', formKey: 'pass'),
     ),
     'Forgot password': forgotPasswordDialog,
-    'Panel filter': (c) =>
-        showDialog<void>(context: c, builder: (_) => const PanelFilterDialog()),
+    'Panel filter': (c) => showPanelFilterSheet(
+      c,
+      sites: const ['Home', 'Office', 'Warehouse', 'Shop'],
+      showType: true,
+    ),
   };
 
   for (final size in const [Size(320, 568), Size(360, 640)]) {
