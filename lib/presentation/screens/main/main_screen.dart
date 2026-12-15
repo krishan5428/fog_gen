@@ -31,6 +31,16 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> {
   final log = Logger();
 
+  /// The open "Session Timeout" dialog, so it can be closed when the panel
+  /// disconnects (it must not stay saying "disconnected in 1 minute").
+  BuildContext? _inactivityDialog;
+
+  void _closeInactivityDialog() {
+    final dialog = _inactivityDialog;
+    _inactivityDialog = null;
+    if (dialog != null && dialog.mounted) Navigator.of(dialog).pop();
+  }
+
   void _showToast(ToastSpec? spec) {
     if (spec == null || !mounted) return;
     ToastHelper.show(
@@ -51,9 +61,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
     switch (next.event) {
       case MainViewEvent.dismissInactivityDialog:
-        if (next.isConnected && Navigator.canPop(context)) {
-          Navigator.pop(context);
-        }
+        _closeInactivityDialog();
         break;
       case MainViewEvent.showInactivityWarningDialog:
         _showInactivityWarningDialog();
@@ -83,21 +91,24 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   }
 
   void _showInactivityWarningDialog() {
-    if (!mounted) return;
+    if (!mounted || _inactivityDialog != null) return;
 
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => ControlChoiceDialog(
-        title: "Session Timeout",
-        message:
-            "You were inactive for 3 minutes.\n\n"
-            "You will be disconnected in 1 minute unless you stay connected.",
-        actionLabel: "Stay Connected",
-        onAction: () =>
-            ref.read(mainProvider(widget.panelData).notifier).stayConnected(),
-      ),
-    );
+      builder: (dialogContext) {
+        _inactivityDialog = dialogContext;
+        return ControlChoiceDialog(
+          title: "Session Timeout",
+          message:
+              "You were inactive for 3 minutes.\n\n"
+              "You will be disconnected in 1 minute unless you stay connected.",
+          actionLabel: "Stay Connected",
+          onAction: () =>
+              ref.read(mainProvider(widget.panelData).notifier).stayConnected(),
+        );
+      },
+    ).whenComplete(() => _inactivityDialog = null);
   }
 
   /// Closes the panel connection, then goes back to the screen that opened
@@ -113,6 +124,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final notifier = ref.read(mainProvider(widget.panelData).notifier);
 
     ref.listen<MainState>(mainProvider(widget.panelData), (prev, next) {
+      // Disconnected (timeout or any other reason): the warning is over.
+      if (prev?.isConnected == true && !next.isConnected) {
+        _closeInactivityDialog();
+      }
       if (next.eventSeq != prev?.eventSeq && next.event != MainViewEvent.none) {
         _handleMainEvent(next);
       }
