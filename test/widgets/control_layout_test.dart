@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/providers/core_providers.dart';
@@ -118,6 +119,38 @@ void main() {
           ),
         ),
       );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('SOUNDER OFF and DISCONNECT show in full on a small phone '
+        'with big text (no "…")', (tester) async {
+      _size(tester, const Size(320, 568));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 568),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: _plain(
+            ControlHeader(
+              siteName: 'TEST',
+              panelName: 'FogShield Edge',
+              link: ControlLink.connected,
+              onConnectToggle: () {},
+              onSounderOff: () {},
+            ),
+          ),
+        ),
+      );
+      for (final label in ['SOUNDER OFF', 'DISCONNECT']) {
+        final p = tester.renderObject<RenderParagraph>(find.text(label));
+        expect(p.didExceedMaxLines, isFalse, reason: label);
+        expect(
+          tester.getRect(find.text(label)).right,
+          lessThanOrEqualTo(320),
+          reason: label,
+        );
+      }
       expect(tester.takeException(), isNull);
     });
   });

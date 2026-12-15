@@ -749,16 +749,18 @@ class _ActionButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(44),
         padding: const EdgeInsets.symmetric(horizontal: 8),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 16),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
+      // A long label shrinks a little to fit instead of ending in "…".
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16),
+            const SizedBox(width: 6),
+            Text(
               text,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              softWrap: false,
               style: const TextStyle(
                 fontFamily: 'Montserrat',
                 fontSize: 11.5,
@@ -766,8 +768,8 @@ class _ActionButton extends StatelessWidget {
                 letterSpacing: 0.3,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

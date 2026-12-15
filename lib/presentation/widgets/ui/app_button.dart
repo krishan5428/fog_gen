@@ -88,21 +88,24 @@ class AppButton extends StatelessWidget {
             dimension: 20,
             child: CircularProgressIndicator(strokeWidth: 2, color: fg),
           )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 18),
-                const SizedBox(width: AppSpacing.sm),
-              ],
-              Flexible(
-                child: Text(
+        // A long label shrinks a little to fit instead of ending in "…".
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                Text(
                   label.toUpperCase(),
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  softWrap: false,
                   textAlign: TextAlign.center,
                 ),
-              ),
-            ],
+              ],
+            ),
           );
 
     if (_kind == _ButtonKind.secondary) {
