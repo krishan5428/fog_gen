@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fog_gen_new/core/repo/mqtt_repository.dart';
 import 'package:fog_gen_new/features/mqtt/screens/mqtt_control_screen.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_commands.dart';
@@ -244,27 +243,13 @@ class PanelCard extends StatelessWidget {
       ),
     );
     if (result == "disconnected" && context.mounted) {
-      toastification.show(
-        context: context,
+      ToastHelper.show(
+        context,
+        'Device Disconnected',
         type: ToastificationType.info,
-        style: ToastificationStyle.fillColored,
-        alignment: Alignment.bottomCenter,
-        title: Text(
-          "Disconnected",
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            fontWeight: FontWeight.bold,
-            fontSize: 14.sp,
-          ),
-        ),
-        description: Text(
-          "Device Disconnected",
-          style: TextStyle(fontFamily: 'Montserrat', fontSize: 12.sp),
-        ),
-        autoCloseDuration: const Duration(seconds: 3),
-        showProgressBar: false,
-        primaryColor: AppPalette.inkSoft, // same in both themes
-        icon: const Icon(Icons.link_off, color: Colors.white),
+        title: 'Disconnected',
+        color: AppPalette.inkSoft, // same in both themes
+        icon: Icons.link_off,
       );
     }
   }
@@ -404,30 +389,11 @@ class PanelCard extends StatelessWidget {
     required String message,
   }) {
     if (!context.mounted) return;
-    toastification.show(
-      context: context,
+    ToastHelper.show(
+      context,
+      message,
       type: success ? ToastificationType.success : ToastificationType.error,
-      style: ToastificationStyle.fillColored,
-      alignment: Alignment.bottomCenter,
-      title: Text(
-        title,
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.bold,
-          fontSize: 14.sp,
-        ),
-      ),
-      description: Text(
-        message,
-        style: TextStyle(fontFamily: 'Montserrat', fontSize: 12.sp),
-      ),
-      autoCloseDuration: const Duration(seconds: 3),
-      showProgressBar: false,
-      primaryColor: success ? AppPalette.success : AppPalette.danger,
-      icon: Icon(
-        success ? Icons.check_circle_outline : Icons.error_outline,
-        color: Colors.white,
-      ),
+      title: title,
     );
   }
 

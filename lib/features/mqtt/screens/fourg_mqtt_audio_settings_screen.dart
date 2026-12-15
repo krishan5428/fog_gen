@@ -6,6 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:logger/logger.dart';
 import 'package:toastification/toastification.dart';
@@ -93,23 +94,11 @@ class _FourGMqttAudioSettingsScreenState
     ToastificationType type = ToastificationType.info,
   }) {
     if (!mounted) return;
-    toastification.show(
-      context: context,
+    ToastHelper.show(
+      context,
+      message,
       type: type,
-      style: ToastificationStyle.fillColored,
-      alignment: Alignment.bottomCenter,
-      title: Text(
-        type == ToastificationType.success ? 'Success' : 'Notification',
-        style: const TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      description: Text(
-        message,
-        style: const TextStyle(fontFamily: 'Montserrat'),
-      ),
-      autoCloseDuration: const Duration(seconds: 3),
+      title: type == ToastificationType.success ? 'Success' : 'Notification',
     );
   }
 

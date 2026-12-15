@@ -2,6 +2,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
 import 'package:fog_gen_new/features/mqtt/repository/fourg_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_service.dart';
 import 'package:fog_gen_new/features/mqtt/services/fourg_mqtt_parser.dart';
@@ -1033,34 +1034,13 @@ class _MqttControlScreenState extends State<MqttControlScreen>
       toastIcon = Icons.volume_off;
     }
 
-    toastification.show(
-      context: context,
+    ToastHelper.show(
+      context,
+      message,
       type: toastType,
-      style: ToastificationStyle.fillColored,
-      alignment: Alignment.bottomCenter,
-      title: Text(
-        toastTitle,
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.bold,
-          fontSize: 14.sp,
-          color: Colors.white,
-        ),
-      ),
-      description: Text(
-        message,
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w500,
-          fontSize: 12.sp,
-          color: Colors.white,
-        ),
-      ),
-      autoCloseDuration: const Duration(seconds: 3),
-      showProgressBar: false,
-      primaryColor: toastColor,
-      foregroundColor: Colors.white,
-      icon: Icon(toastIcon, color: Colors.white),
+      title: toastTitle,
+      color: toastColor,
+      icon: toastIcon,
     );
   }
 
@@ -1289,29 +1269,12 @@ class _MqttControlScreenState extends State<MqttControlScreen>
   Future<void> _openSettings() async {
     final isGuest = widget.panelData?.shareStatus.toLowerCase() == 'accepted';
     if (isGuest) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.warning,
-        style: ToastificationStyle.fillColored,
-        alignment: Alignment.bottomCenter,
-        title: Text(
-          'Permission Denied',
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            fontWeight: FontWeight.bold,
-            fontSize: 14.sp,
-            color: Colors.white,
-          ),
-        ),
-        description: Text(
-          'You do not have permission to view device settings. Please contact the owner/admin.',
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            fontSize: 12.sp,
-            color: Colors.white,
-          ),
-        ),
-        autoCloseDuration: const Duration(seconds: 4),
+      ToastHelper.warning(
+        context,
+        'You do not have permission to view device settings. '
+        'Please contact the owner/admin.',
+        title: 'Permission Denied',
+        duration: const Duration(seconds: 4),
       );
       return;
     }

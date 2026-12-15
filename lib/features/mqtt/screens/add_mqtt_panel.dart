@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -190,24 +191,11 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
       cleanMessage = cleanMessage[0].toUpperCase() + cleanMessage.substring(1);
     }
 
-    toastification.show(
-      context: context,
+    ToastHelper.show(
+      context,
+      cleanMessage,
       type: type,
-      style: ToastificationStyle.fillColored,
-      alignment: Alignment.bottomCenter,
-      title: Text(
-        type == ToastificationType.success ? 'Success' : 'Error',
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.bold,
-          fontSize: 14.sp,
-        ),
-      ),
-      description: Text(
-        cleanMessage,
-        style: TextStyle(fontFamily: 'Montserrat', fontSize: 12.sp),
-      ),
-      autoCloseDuration: const Duration(seconds: 3),
+      title: type == ToastificationType.success ? 'Success' : 'Error',
     );
   }
 

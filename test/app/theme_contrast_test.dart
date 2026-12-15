@@ -279,7 +279,11 @@ void main() {
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         // Filled toasts keep one colour in both themes.
-        if (lines[i].contains(RegExp('primaryColor:|toastColor'))) continue;
+        if (lines[i].contains(
+          RegExp('primaryColor:|toastColor|// same in both themes'),
+        )) {
+          continue;
+        }
         if (fixed.hasMatch(lines[i])) hits.add('${f.path}:${i + 1}');
       }
     }

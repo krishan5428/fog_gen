@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -90,30 +91,7 @@ class _MqttPanelDetailsScreenState
       }
     }
 
-    toastification.show(
-      context: context,
-      type: type,
-      style: ToastificationStyle.fillColored,
-      alignment: Alignment.bottomCenter,
-      title: Text(
-        resolvedTitle,
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.bold,
-          fontSize: 14.sp,
-          color: Colors.white,
-        ),
-      ),
-      description: Text(
-        message,
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontSize: 12.sp,
-          color: Colors.white,
-        ),
-      ),
-      autoCloseDuration: const Duration(seconds: 3),
-    );
+    ToastHelper.show(context, message, type: type, title: resolvedTitle);
   }
 
   bool _validateFields() {

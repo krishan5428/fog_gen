@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -227,24 +228,11 @@ class _FourGMqttTelephoneSettingsScreenState
     ToastificationType type = ToastificationType.error,
   }) {
     if (!mounted) return;
-    toastification.show(
-      context: context,
+    ToastHelper.show(
+      context,
+      message,
       type: type,
-      style: ToastificationStyle.fillColored,
-      alignment: Alignment.bottomCenter,
-      title: Text(
-        type == ToastificationType.success ? 'Success' : 'Error',
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.bold,
-          fontSize: 14.sp,
-        ),
-      ),
-      description: Text(
-        message,
-        style: TextStyle(fontFamily: 'Montserrat', fontSize: 12.sp),
-      ),
-      autoCloseDuration: const Duration(seconds: 3),
+      title: type == ToastificationType.success ? 'Success' : 'Error',
     );
   }
 

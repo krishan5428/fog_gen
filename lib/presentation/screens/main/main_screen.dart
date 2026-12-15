@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -13,7 +14,6 @@ import 'package:fog_gen_new/presentation/screens/main/widgets/output_controls_wi
 import 'package:fog_gen_new/presentation/screens/more_settings/more_settings.dart';
 import 'package:fog_gen_new/presentation/widgets/control/control_layout.dart';
 import 'package:logger/logger.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../widgets/app_bar.dart';
 import 'control_choice_dialog.dart';
@@ -33,30 +33,14 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   void _showToast(ToastSpec? spec) {
     if (spec == null || !mounted) return;
-    toastification.show(
-      context: context,
+    ToastHelper.show(
+      context,
+      spec.description,
       type: spec.type,
-      style: ToastificationStyle.fillColored,
-      alignment: Alignment.center,
-      title: Text(
-        spec.title,
-        style: const TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w700,
-          fontSize: 16,
-        ),
-      ),
-      description: Text(
-        spec.description,
-        style: const TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-      autoCloseDuration: const Duration(seconds: 4),
-      showProgressBar: false,
-      primaryColor: spec.primaryColor,
-      icon: spec.icon != null ? Icon(spec.icon, color: Colors.white) : null,
+      title: spec.title,
+      color: spec.primaryColor,
+      icon: spec.icon,
+      duration: const Duration(seconds: 4),
     );
   }
 

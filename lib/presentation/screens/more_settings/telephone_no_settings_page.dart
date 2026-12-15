@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/presentation/screens/more_settings/telephone_no_settings_viewmodel.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../../core/data/pojo/panel_data.dart';
 import '../../widgets/app_bar.dart';
@@ -64,38 +64,20 @@ class _TelephoneNoSettingsPageState
         break;
 
       case TelephoneSettingsEvent.showUpdateSuccessToast:
-        toastification.show(
-          context: context,
-          type: ToastificationType.success,
-          style: ToastificationStyle.fillColored,
-          title: const Text('Success'),
-          description: Text(next.lastUpdateMessage),
-          alignment: Alignment.center,
-          autoCloseDuration: const Duration(seconds: 3),
-        );
+        ToastHelper.success(context, next.lastUpdateMessage, title: 'Success');
         _syncControllers(next.settings);
         break;
 
       case TelephoneSettingsEvent.showUpdateFailedToast:
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          style: ToastificationStyle.fillColored,
-          title: const Text('Failed'),
-          description: const Text('Could not update settings.'),
-          alignment: Alignment.center,
+        ToastHelper.error(
+          context,
+          'Could not update settings.',
+          title: 'Failed',
         );
         break;
 
       case TelephoneSettingsEvent.showFetchFailedToast:
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          style: ToastificationStyle.fillColored,
-          title: const Text('Error'),
-          description: const Text('Could not fetch settings.'),
-          alignment: Alignment.center,
-        );
+        ToastHelper.error(context, 'Could not fetch settings.', title: 'Error');
         break;
 
       case TelephoneSettingsEvent.none:

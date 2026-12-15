@@ -17,6 +17,9 @@ class ToastHelper {
     String message, {
     ToastificationType? type,
     String? title,
+    Color? color,
+    IconData? icon,
+    Duration duration = const Duration(seconds: 3),
   }) {
     if (!context.mounted) return;
 
@@ -25,7 +28,8 @@ class ToastHelper {
         : _infer(message, title);
 
     // Same look as Securico X: one toast at a time (a new one replaces the
-    // old), filled colour, bottom centre, 3 s, no progress bar.
+    // old), filled colour, bottom centre, 3 s, no progress bar. A screen may
+    // pick its own [color] / [icon] (SR1 events) or a longer [duration].
     toastification.dismissAll(delayForAnimation: false);
     toastification.show(
       context: context,
@@ -52,27 +56,67 @@ class ToastHelper {
                 color: Colors.white,
               ),
             ),
-      autoCloseDuration: const Duration(seconds: 3),
+      autoCloseDuration: duration,
       showProgressBar: false,
       margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       borderRadius: BorderRadius.circular(12),
-      primaryColor: resolved.color,
+      primaryColor: color ?? resolved.color,
       foregroundColor: Colors.white,
-      icon: Icon(resolved.icon, color: Colors.white),
+      icon: Icon(icon ?? resolved.icon, color: Colors.white),
     );
   }
 
-  static void success(BuildContext context, String message, {String? title}) =>
-      show(context, message, type: ToastificationType.success, title: title);
+  static void success(
+    BuildContext context,
+    String message, {
+    String? title,
+    Duration duration = const Duration(seconds: 3),
+  }) => show(
+    context,
+    message,
+    type: ToastificationType.success,
+    title: title,
+    duration: duration,
+  );
 
-  static void error(BuildContext context, String message, {String? title}) =>
-      show(context, message, type: ToastificationType.error, title: title);
+  static void error(
+    BuildContext context,
+    String message, {
+    String? title,
+    Duration duration = const Duration(seconds: 3),
+  }) => show(
+    context,
+    message,
+    type: ToastificationType.error,
+    title: title,
+    duration: duration,
+  );
 
-  static void warning(BuildContext context, String message, {String? title}) =>
-      show(context, message, type: ToastificationType.warning, title: title);
+  static void warning(
+    BuildContext context,
+    String message, {
+    String? title,
+    Duration duration = const Duration(seconds: 3),
+  }) => show(
+    context,
+    message,
+    type: ToastificationType.warning,
+    title: title,
+    duration: duration,
+  );
 
-  static void info(BuildContext context, String message, {String? title}) =>
-      show(context, message, type: ToastificationType.info, title: title);
+  static void info(
+    BuildContext context,
+    String message, {
+    String? title,
+    Duration duration = const Duration(seconds: 3),
+  }) => show(
+    context,
+    message,
+    type: ToastificationType.info,
+    title: title,
+    duration: duration,
+  );
 
   static _Resolved _forType(ToastificationType type, String? title) {
     switch (type) {
