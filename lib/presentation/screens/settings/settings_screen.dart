@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
-import 'package:fog_gen_new/app/providers/theme_provider.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -103,7 +102,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Widget build(BuildContext context) {
     final t = context.tokens;
     final info = AppInfo.instance;
-    final themeMode = ref.watch(themeModeProvider);
     final status = switch (_notificationsOn) {
       true => 'On',
       false => 'Off',
@@ -133,28 +131,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   key: const ValueKey('settings-password'),
                   title: 'Change password',
                   onTap: _changePassword,
-                ),
-              ],
-            ),
-            const SectionHeader('Appearance'),
-            _SettingsGroup(
-              children: [
-                _SettingsRow(
-                  key: const ValueKey('settings-theme'),
-                  title: 'Theme',
-                  value: switch (themeMode) {
-                    ThemeMode.light => 'Light',
-                    ThemeMode.dark => 'Dark',
-                    ThemeMode.system => 'System',
-                  },
-                  onTap: () {
-                    final next = switch (themeMode) {
-                      ThemeMode.light => ThemeMode.dark,
-                      ThemeMode.dark => ThemeMode.system,
-                      ThemeMode.system => ThemeMode.light,
-                    };
-                    ref.read(themeModeProvider.notifier).setMode(next);
-                  },
                 ),
               ],
             ),
