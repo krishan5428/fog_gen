@@ -209,6 +209,22 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
       ),
       child: Scaffold(
         backgroundColor: t.page,
+        // Add device: bottom-right on the Panels tab, in thumb reach. Hidden
+        // while the list is empty (the empty state has its own button).
+        floatingActionButton: _tabIndex == 0 && panelsState.panels.isNotEmpty
+            ? FloatingActionButton.extended(
+                key: const ValueKey('add-panel-btn'),
+                onPressed: () => _showPanelTypeDialog(context),
+                backgroundColor: t.ink,
+                foregroundColor: t.onInk,
+                elevation: 2,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(
+                  'Add device',
+                  style: AppText.small.copyWith(fontWeight: FontWeight.w700),
+                ),
+              )
+            : null,
         body: IndexedStack(
           index: _tabIndex,
           children: [
@@ -304,7 +320,6 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                   current: current,
                 )
               : null,
-          onAddPanel: () => _showPanelTypeDialog(context),
         ),
         if (panelsState.isLoading &&
             panelsState.panels.isNotEmpty &&
@@ -409,7 +424,9 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
                       AppSpacing.lg,
                       AppSpacing.md,
                       AppSpacing.lg,
-                      AppSpacing.xl,
+                      // Room so the Add device button never hides the last
+                      // card's buttons.
+                      96,
                     ),
                     children: [
                       for (final panel in filteredPanelList)
@@ -432,7 +449,6 @@ class _HomeHeader extends StatelessWidget {
     required this.panelCount,
     required this.activeFilters,
     required this.onFilter,
-    required this.onAddPanel,
   });
 
   final int panelCount;
@@ -442,7 +458,6 @@ class _HomeHeader extends StatelessWidget {
 
   /// Null when there is nothing to filter (one site, one panel type).
   final VoidCallback? onFilter;
-  final VoidCallback onAddPanel;
 
   @override
   Widget build(BuildContext context) {
@@ -519,24 +534,7 @@ class _HomeHeader extends StatelessWidget {
                 icon: Icon(Icons.tune_rounded, size: 20, color: t.ink),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
           ],
-          FilledButton.icon(
-            key: const ValueKey('add-panel-btn'),
-            onPressed: onAddPanel,
-            style: FilledButton.styleFrom(
-              backgroundColor: t.ink,
-              foregroundColor: t.onInk,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-              minimumSize: const Size(0, 38),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              textStyle: AppText.small.copyWith(fontWeight: FontWeight.w700),
-            ),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Add'),
-          ),
         ],
       ),
     );

@@ -40,26 +40,41 @@ Future<void> leave(WidgetTester tester) async {
 void main() {
   setUp(setUpHarness);
 
-  testWidgets('header shows FogShield brand, device count, and Add button', (
-    tester,
-  ) async {
-    await openList(tester);
-    expect(find.text('FogShield'), findsOneWidget);
-    expect(find.text('2 devices monitored'), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
-    final header = tester.getRect(find.byKey(const ValueKey('home-header')));
-    expect(header.left, 0);
-    expect(header.right, 360);
-    expect(find.byKey(const ValueKey('add-panel-btn')), findsOneWidget);
-    for (final card in tester.widgetList(find.byType(PanelCard))) {
+  testWidgets(
+    'header shows FogShield brand and device count; Add device floats '
+    'bottom-right',
+    (tester) async {
+      await openList(tester);
+      expect(find.text('FogShield'), findsOneWidget);
+      expect(find.text('2 devices monitored'), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
+      final header = tester.getRect(find.byKey(const ValueKey('home-header')));
+      expect(header.left, 0);
+      expect(header.right, 360);
+      // Add device sits bottom-right (not in the header) and opens the type
+      // picker.
+      final add = find.byKey(const ValueKey('add-panel-btn'));
+      expect(add, findsOneWidget);
       expect(
-        tester.getTopLeft(find.byWidget(card)).dy,
-        greaterThan(header.bottom),
+        find.descendant(
+          of: find.byKey(const ValueKey('home-header')),
+          matching: add,
+        ),
+        findsNothing,
       );
-    }
-    expect(find.byType(PanelCard), findsNWidgets(2));
-    await leave(tester);
-  });
+      expect(tester.getCenter(add).dx, greaterThan(180));
+      expect(tester.getCenter(add).dy, greaterThan(header.bottom + 300));
+      expect(find.text('Add device'), findsOneWidget);
+      for (final card in tester.widgetList(find.byType(PanelCard))) {
+        expect(
+          tester.getTopLeft(find.byWidget(card)).dy,
+          greaterThan(header.bottom),
+        );
+      }
+      expect(find.byType(PanelCard), findsNWidgets(2));
+      await leave(tester);
+    },
+  );
 
   testWidgets('bottom NavigationBar has Panels, Alerts, and Account tabs', (
     tester,
@@ -99,6 +114,8 @@ void main() {
     expect(find.text('No panels yet'), findsOneWidget);
     expect(find.text('ADD NEW PANEL'), findsOneWidget);
     expect(find.text('Security Command'), findsOneWidget);
+    // Empty list: only the big empty-state button, no floating one.
+    expect(find.byKey(const ValueKey('add-panel-btn')), findsNothing);
     await leave(tester);
   });
 
