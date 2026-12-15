@@ -303,9 +303,9 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
           children: [
             Container(
               decoration: BoxDecoration(
-                // Dark: the header sits on the page, so only the cards
-                // stand out (a lighter band looked like another card).
-                color: t.isDark ? t.page : t.surface,
+                // Same colour as the header below it, so the status bar
+                // and the header read as one bar.
+                color: t.surface,
                 border: Border(bottom: BorderSide(color: t.border)),
               ),
               child: SafeArea(

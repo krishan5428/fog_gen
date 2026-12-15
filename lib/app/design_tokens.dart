@@ -81,34 +81,31 @@ abstract final class AppPalette {
 }
 
 /// Adaptive dark-mode tokens used by [AppTheme.darkTheme] and [AppTokens].
-/// Dark mode is a soft grey (page #18191A, cards #232425), not black:
-/// neutral greys (no blue cast), cards clearly lighter than the page.
-/// Text is off-white and accents are muted, so nothing glares.
 abstract final class AppDarkPalette {
-  static const Color page = Color(0xFF18191A);
-  static const Color surface = Color(0xFF232425);
-  static const Color surfaceElevated = Color(0xFF2C2D2E);
-  static const Color surfaceMuted = Color(0xFF2B2C2D);
-  static const Color ink = Color(0xFFE8E8E8);
-  static const Color inkSoft = Color(0xFFC6C7C8);
-  static const Color muted = Color(0xFF9D9E9F);
-  static const Color border = Color(0xFF323334);
-  static const Color borderStrong = Color(0xFF454647);
+  static const Color page = Color(0xFF0B1120);
+  static const Color surface = Color(0xFF111827);
+  static const Color surfaceElevated = Color(0xFF1E293B);
+  static const Color surfaceMuted = Color(0xFF1E293B);
+  static const Color ink = Color(0xFFF8FAFC);
+  static const Color inkSoft = Color(0xFFCBD5E1);
+  static const Color muted = Color(0xFF94A3B8);
+  static const Color border = Color(0xFF1E293B);
+  static const Color borderStrong = Color(0xFF334155);
 
-  static const Color brand = Color(0xFFD9534F);
+  static const Color brand = Color(0xFFEF4444);
   static const Color brandTint = Color(0x33EF4444);
-  static const Color info = Color(0xFF7FA8DC);
-  static const Color infoTint = Color(0x1F7FA8DC);
+  static const Color info = Color(0xFF60A5FA);
+  static const Color infoTint = Color(0x263B82F6);
 
-  static const Color success = Color(0xFF5DB87A);
-  static const Color successTint = Color(0x1F5DB87A);
-  static const Color warning = Color(0xFFD9A54A);
-  static const Color warningTint = Color(0x1FD9A54A);
-  static const Color danger = Color(0xFFE07A7A);
+  static const Color success = Color(0xFF22C55E);
+  static const Color successTint = Color(0x2622C55E);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color warningTint = Color(0x26F59E0B);
+  static const Color danger = Color(0xFFF87171);
   static const Color dangerTint = Color(0x26EF4444);
 
-  static const Color heroStart = Color(0xFF1C1D1E);
-  static const Color heroEnd = Color(0xFF2C2D2E);
+  static const Color heroStart = Color(0xFF090D16);
+  static const Color heroEnd = Color(0xFF162033);
 }
 
 /// Theme-aware surface & semantic palette accessed via `context.tokens`.

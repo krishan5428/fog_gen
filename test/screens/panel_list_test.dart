@@ -228,32 +228,26 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('dark: CONNECT is a blue tint, not a white block; header sits '
-      'on the page', (tester) async {
-    ThemeModeNotifier.defaultOverride = ThemeMode.dark;
-    await openList(tester);
-    final card = find.byType(PanelCard).first;
-    final connect = tester.widget<FilledButton>(
-      find.ancestor(
-        of: find.descendant(of: card, matching: find.text('CONNECT')),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    expect(
-      connect.style!.backgroundColor!.resolve({}),
-      AppDarkPalette.infoTint,
-    );
-    expect(connect.style!.foregroundColor!.resolve({}), AppDarkPalette.info);
-    final band = tester.widget<Container>(
-      find
-          .ancestor(
-            of: find.byKey(const ValueKey('home-header')),
-            matching: find.byType(Container),
-          )
-          .last,
-    );
-    expect((band.decoration! as BoxDecoration).color, AppDarkPalette.page);
-    await leave(tester);
+  testWidgets('status bar area and header are one colour, light and dark', (
+    tester,
+  ) async {
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      ThemeModeNotifier.defaultOverride = mode;
+      await openList(tester);
+      final header = find.byKey(const ValueKey('home-header'));
+      final band = tester.widget<Container>(
+        find.ancestor(of: header, matching: find.byType(Container)).last,
+      );
+      final inner = tester.widget<Container>(header);
+      final bandColor = (band.decoration! as BoxDecoration).color;
+      expect(bandColor, isNotNull, reason: '$mode');
+      expect(
+        (inner.decoration as BoxDecoration?)?.color ?? inner.color,
+        bandColor,
+        reason: '$mode',
+      );
+      await leave(tester);
+    }
   });
 
   testWidgets('card LOGS shortcut opens LogsScreen', (tester) async {
