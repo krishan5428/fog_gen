@@ -42,8 +42,8 @@ void main() {
   setUp(setUpHarness);
 
   testWidgets(
-    'header shows FogShield brand and device count; Add device floats '
-    'bottom-right',
+    'header shows FogShield brand and device count; Add new device white card '
+    'sits fixed at the bottom',
     (tester) async {
       await openList(tester);
       expect(find.text('FogShield'), findsOneWidget);
@@ -52,20 +52,7 @@ void main() {
       final header = tester.getRect(find.byKey(const ValueKey('home-header')));
       expect(header.left, 0);
       expect(header.right, 360);
-      // Add device sits bottom-right (not in the header) and opens the type
-      // picker.
-      final add = find.byKey(const ValueKey('add-panel-btn'));
-      expect(add, findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('home-header')),
-          matching: add,
-        ),
-        findsNothing,
-      );
-      expect(tester.getCenter(add).dx, greaterThan(180));
-      expect(tester.getCenter(add).dy, greaterThan(header.bottom + 300));
-      expect(find.text('Add device'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
       for (final card in tester.widgetList(find.byType(PanelCard))) {
         expect(
           tester.getTopLeft(find.byWidget(card)).dy,
@@ -73,6 +60,15 @@ void main() {
         );
       }
       expect(find.byType(PanelCard), findsNWidgets(2));
+
+      final add = find.byKey(const ValueKey('add-panel-btn'));
+      expect(add, findsOneWidget);
+      expect(find.text('Add new device'), findsOneWidget);
+      final addMaterial = tester.widget<Material>(
+        find.descendant(of: add, matching: find.byType(Material)).first,
+      );
+      expect(addMaterial.color, AppPalette.surface);
+      expect(tester.getRect(add).top, greaterThan(680));
       await leave(tester);
     },
   );
@@ -283,10 +279,7 @@ void main() {
       await tester.tap(find.text('SHOW ALL'));
       await tester.pump();
       expect(find.text('ALPHA BANK'), findsOneWidget);
-      expect(
-        tester.widget<TextField>(searchField).controller!.text,
-        isEmpty,
-      );
+      expect(tester.widget<TextField>(searchField).controller!.text, isEmpty);
       await tester.scrollUntilVisible(
         find.text('DELTA VAULT'),
         200,
@@ -297,20 +290,22 @@ void main() {
     },
   );
 
-  testWidgets('header floats off screen on scroll down and snaps back up', (
-    tester,
-  ) async {
-    await openList(tester, panels: 6);
-    final header = find.byKey(const ValueKey('home-header'));
-    expect(header, findsOneWidget);
+  testWidgets(
+    'header and Add new device card stay static while list scrolls',
+    (tester) async {
+      await openList(tester, panels: 6);
+      final header = find.byKey(const ValueKey('home-header'));
+      final add = find.byKey(const ValueKey('add-panel-btn'));
+      final beforeHeader = tester.getRect(header);
+      final beforeAdd = tester.getRect(add);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
-    await tester.pumpAndSettle();
-    expect(header, findsNothing);
-
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 120));
-    await tester.pumpAndSettle();
-    expect(header, findsOneWidget);
-    await leave(tester);
-  });
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(header, findsOneWidget);
+      expect(add, findsOneWidget);
+      expect(tester.getRect(header), beforeHeader);
+      expect(tester.getRect(add), beforeAdd);
+      await leave(tester);
+    },
+  );
 }

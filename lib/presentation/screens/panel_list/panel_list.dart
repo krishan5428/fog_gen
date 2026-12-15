@@ -282,107 +282,108 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
       ),
       child: Scaffold(
         backgroundColor: t.page,
-        // Add device: bottom-right on Home, in thumb reach. Hidden while the
-        // list is empty (the empty state has its own button).
-        floatingActionButton: panelsState.panels.isNotEmpty
-            ? FloatingActionButton.extended(
-                key: const ValueKey('add-panel-btn'),
-                onPressed: () => _showPanelTypeDialog(context),
-                backgroundColor: t.ink,
-                foregroundColor: t.onInk,
-                elevation: 2,
-                icon: const Icon(Icons.add_rounded),
-                label: Text(
-                  'Add device',
-                  style: AppText.small.copyWith(fontWeight: FontWeight.w700),
+        body: Column(
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: t.surface,
+                border: Border(bottom: BorderSide(color: t.border)),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: _HomeHeader(
+                  panelCount: panelsState.panels.length,
+                  unreadCount: unreadCount,
+                  initials: initials,
+                  onNotifications: () =>
+                      _openNotifications(panelsState.panels),
+                  onAccount: _openAccount,
                 ),
-              )
-            : null,
-        body: SafeArea(
-          top: false,
-          child: RefreshIndicator(
-            onRefresh: _onRefresh,
-            color: t.ink,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverAppBar(
-                  primary: true,
-                  pinned: false,
-                  floating: true,
-                  snap: true,
-                  automaticallyImplyLeading: false,
-                  backgroundColor: t.surface,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  toolbarHeight: 70,
-                  titleSpacing: 0,
-                  title: _HomeHeader(
-                    panelCount: panelsState.panels.length,
-                    unreadCount: unreadCount,
-                    initials: initials,
-                    onNotifications: () =>
-                        _openNotifications(panelsState.panels),
-                    onAccount: _openAccount,
-                  ),
-                  bottom: PreferredSize(
-                    preferredSize: const Size.fromHeight(1),
-                    child: Container(height: 1, color: t.border),
-                  ),
-                ),
-                if (panelsState.isLoading &&
-                    panelsState.panels.isNotEmpty &&
-                    !_isSwipeRefreshing)
-                  SliverToBoxAdapter(
-                    child: LinearProgressIndicator(
-                      minHeight: 2,
-                      color: t.brand,
-                      backgroundColor: t.surfaceMuted,
-                    ),
-                  ),
-                if (_needsVendor)
-                  SliverToBoxAdapter(
-                    child: _VendorBanner(onTap: _openAddVendor),
-                  ),
-                if (showSearch)
-                  SliverToBoxAdapter(
-                    child: _SearchBar(
-                      controller: _searchController,
-                      query: _searchQuery,
-                      onChanged: (v) => setState(() => _searchQuery = v.trim()),
-                      onClear: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                    ),
-                  ),
-                if (canFilter || current.isActive)
-                  SliverToBoxAdapter(
-                    child: _FilterBar(
-                      siteCount: sites.length,
-                      showType: showType,
-                      choice: current,
-                      activeFilters: activeFilters,
-                      onOpenFilter: () => _openFilter(
-                        context,
-                        sites: sites,
-                        showType: showType,
-                        current: current,
-                      ),
-                      onClear: () => _applyFilter(const PanelFilterChoice()),
-                    ),
-                  ),
-                ..._buildContentSlivers(
-                  context,
-                  t: t,
-                  panelsState: panelsState,
-                  current: current,
-                ),
-              ],
+              ),
             ),
-          ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _onRefresh,
+                color: t.ink,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    if (panelsState.isLoading &&
+                        panelsState.panels.isNotEmpty &&
+                        !_isSwipeRefreshing)
+                      SliverToBoxAdapter(
+                        child: LinearProgressIndicator(
+                          minHeight: 2,
+                          color: t.brand,
+                          backgroundColor: t.surfaceMuted,
+                        ),
+                      ),
+                    if (_needsVendor)
+                      SliverToBoxAdapter(
+                        child: _VendorBanner(onTap: _openAddVendor),
+                      ),
+                    if (showSearch)
+                      SliverToBoxAdapter(
+                        child: _SearchBar(
+                          controller: _searchController,
+                          query: _searchQuery,
+                          onChanged: (v) =>
+                              setState(() => _searchQuery = v.trim()),
+                          onClear: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        ),
+                      ),
+                    if (canFilter || current.isActive)
+                      SliverToBoxAdapter(
+                        child: _FilterBar(
+                          siteCount: sites.length,
+                          showType: showType,
+                          choice: current,
+                          activeFilters: activeFilters,
+                          onOpenFilter: () => _openFilter(
+                            context,
+                            sites: sites,
+                            showType: showType,
+                            current: current,
+                          ),
+                          onClear: () =>
+                              _applyFilter(const PanelFilterChoice()),
+                        ),
+                      ),
+                    ..._buildContentSlivers(
+                      context,
+                      t: t,
+                      panelsState: panelsState,
+                      current: current,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
+        bottomNavigationBar: panelsState.panels.isEmpty
+            ? null
+            : Container(
+                decoration: BoxDecoration(
+                  color: t.page,
+                  border: Border(top: BorderSide(color: t.border)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
+                  child: _AddDeviceCard(
+                    onTap: () => _showPanelTypeDialog(context),
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -487,9 +488,7 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
           AppSpacing.lg,
           AppSpacing.md,
           AppSpacing.lg,
-          // Room so the Add device button never hides the last
-          // card's buttons.
-          96,
+          AppSpacing.md,
         ),
         sliver: SliverList.builder(
           itemCount: filteredPanelList.length,
@@ -701,7 +700,7 @@ class _SearchBar extends StatelessWidget {
   }
 }
 
-/// Inline filter toolbar positioned above the panel cards list.
+/// Subtle inline bar positioned above the panel cards list.
 class _FilterBar extends StatelessWidget {
   const _FilterBar({
     required this.siteCount,
@@ -846,6 +845,69 @@ class _FilterBar extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fixed bottom card for adding another device.
+class _AddDeviceCard extends StatelessWidget {
+  const _AddDeviceCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return AppCard(
+      key: const ValueKey('add-panel-btn'),
+      onTap: onTap,
+      color: t.surface,
+      borderColor: t.borderStrong,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 12,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: t.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Icon(Icons.add_rounded, size: 20, color: t.ink),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Add new device',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.title.copyWith(
+                    color: t.ink,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Pair a 4G or IP/GSM FogShield panel',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption.copyWith(color: t.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Icon(Icons.chevron_right_rounded, size: 20, color: t.muted),
         ],
       ),
     );
