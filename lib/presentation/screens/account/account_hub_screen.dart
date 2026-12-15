@@ -17,10 +17,7 @@ import 'package:fog_gen_new/utils/app_info.dart';
 
 /// Flagship Account & Settings hub (opened from the Home top-right avatar).
 class AccountHubScreen extends ConsumerStatefulWidget {
-  const AccountHubScreen({super.key, this.standalone = false});
-
-  /// When true, wraps the hub in a [Scaffold] with a [CustomAppBar] back bar.
-  final bool standalone;
+  const AccountHubScreen({super.key});
 
   @override
   ConsumerState<AccountHubScreen> createState() => _AccountHubScreenState();
@@ -112,88 +109,88 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.25),
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  _initials(name),
-                  style: AppText.heading.copyWith(
-                    color: Colors.white,
-                    fontSize: 18,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.title.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _initials(name),
+                        style: AppText.heading.copyWith(
+                          color: Colors.white,
+                          fontSize: 18,
+                        ),
                       ),
                     ),
-                    if (mobile.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        mobile,
-                        style: AppText.small.copyWith(
-                          color: AppPalette.onInkMuted,
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.title.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (mobile.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              mobile,
+                              style: AppText.small.copyWith(
+                                color: AppPalette.onInkMuted,
+                              ),
+                            ),
+                          ],
+                          if (email.isNotEmpty) ...[
+                            const SizedBox(height: 1),
+                            Text(
+                              email,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption.copyWith(
+                                color: AppPalette.onInkMuted,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    TextButton(
+                      onPressed: openProfile,
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Profile',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ],
-                    if (email.isNotEmpty) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.caption.copyWith(
-                          color: AppPalette.onInkMuted,
-                        ),
-                      ),
-                    ],
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              TextButton(
-                onPressed: openProfile,
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  foregroundColor: Colors.white,
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'Profile',
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
               ),
             ),
           ),
@@ -291,78 +288,26 @@ class _AccountHubScreenState extends ConsumerState<AccountHubScreen> {
       ],
     );
 
-    if (widget.standalone) {
-      return Scaffold(
-        backgroundColor: t.page,
-        appBar: CustomAppBar(
-          pageName: 'Account',
-          isFilter: false,
-          extraActions: [
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.md),
-              child: Center(
-                child: StatusPill(
-                  label: versionLabel,
-                  foreground: t.muted,
-                  background: t.surfaceMuted,
-                  uppercase: false,
-                ),
+    return Scaffold(
+      backgroundColor: t.page,
+      appBar: CustomAppBar(
+        pageName: 'Account',
+        isFilter: false,
+        extraActions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.md),
+            child: Center(
+              child: StatusPill(
+                label: versionLabel,
+                foreground: t.muted,
+                background: t.surfaceMuted,
+                uppercase: false,
               ),
             ),
-          ],
-        ),
-        body: SafeArea(top: false, child: content),
-      );
-    }
-
-    return ColoredBox(
-      color: t.page,
-      child: Column(
-        children: [
-          _HubHeader(title: 'Account', versionLabel: versionLabel),
-          Expanded(child: content),
-        ],
-      ),
-    );
-  }
-}
-
-class _HubHeader extends StatelessWidget {
-  const _HubHeader({required this.title, required this.versionLabel});
-
-  final String title;
-  final String versionLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        MediaQuery.paddingOf(context).top + AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: t.surface,
-        border: Border(bottom: BorderSide(color: t.border)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: AppText.display.copyWith(fontSize: 22, color: t.ink),
-            ),
-          ),
-          StatusPill(
-            label: versionLabel,
-            foreground: t.muted,
-            background: t.surfaceMuted,
-            uppercase: false,
           ),
         ],
       ),
+      body: SafeArea(top: false, child: content),
     );
   }
 }

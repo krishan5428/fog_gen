@@ -14,20 +14,12 @@ import '../../widgets/app_bar.dart';
 import '../logs/logs_screen.dart';
 
 /// Server-backed notifications for the signed-in user (falls back to local
-/// [AlertInbox] when offline). Supports standalone pushed mode and
-/// [embedded] mode inside the Home shell's Alerts tab.
+/// [AlertInbox] when offline). Opened from the bell on Home.
 class NotificationsScreen extends ConsumerStatefulWidget {
-  const NotificationsScreen({
-    super.key,
-    required this.panels,
-    this.embedded = false,
-  });
+  const NotificationsScreen({super.key, required this.panels});
 
   /// The user's panels, to open an alert's event history.
   final List<PanelData> panels;
-
-  /// When true, renders with an inline tab header instead of a back-bar Scaffold.
-  final bool embedded;
 
   @override
   ConsumerState<NotificationsScreen> createState() =>
@@ -63,10 +55,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final snapshot = await ref.read(notificationsProvider.notifier).loadInbox();
     if (!mounted) return;
     setState(() => _items = snapshot.items);
-    // In embedded tab mode, only mark read on explicit user action or tap
-    // unless already visiting the tab directly.
-    if (!widget.embedded &&
-        markReadOnLoad &&
+    if (markReadOnLoad &&
         (snapshot.unreadCount > 0 ||
             snapshot.items.any((item) => !item.isRead))) {
       await ref.read(notificationsProvider.notifier).markAllRead();
@@ -109,11 +98,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final items = widget.embedded
-        ? (ref.watch(notificationsProvider).items.isNotEmpty || _items != null
-              ? ref.watch(notificationsProvider).items
-              : _items)
-        : _items;
+    final items = _items;
     final hasUnread = items?.any((e) => !e.isRead) ?? false;
     final visibleItems = items == null
         ? null
@@ -121,7 +106,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     final body = Column(
       children: [
-        if (widget.embedded) _embeddedHeader(context, items, hasUnread),
         if (items != null && items.isNotEmpty) _filterBar(t, items),
         Expanded(
           child: visibleItems == null
@@ -162,10 +146,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ],
     );
 
-    if (widget.embedded) {
-      return ColoredBox(color: t.page, child: body);
-    }
-
     return Scaffold(
       backgroundColor: t.page,
       appBar: CustomAppBar(
@@ -199,58 +179,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ],
       ),
       body: body,
-    );
-  }
-
-  Widget _embeddedHeader(
-    BuildContext context,
-    List<AlertItem>? items,
-    bool hasUnread,
-  ) {
-    final t = context.tokens;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        MediaQuery.paddingOf(context).top + AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: t.surface,
-        border: Border(bottom: BorderSide(color: t.border)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Alerts',
-              style: AppText.display.copyWith(fontSize: 22, color: t.ink),
-            ),
-          ),
-          if (items != null && hasUnread)
-            TextButton(
-              onPressed: _markAllRead,
-              child: Text(
-                'Mark read',
-                style: AppText.small.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: t.ink,
-                ),
-              ),
-            ),
-          if (items != null && items.isNotEmpty)
-            TextButton(
-              onPressed: _clearAll,
-              child: Text(
-                'Clear all',
-                style: AppText.small.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: t.brand,
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 
