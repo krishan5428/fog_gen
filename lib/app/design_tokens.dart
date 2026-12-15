@@ -81,19 +81,19 @@ abstract final class AppPalette {
 }
 
 /// Adaptive dark-mode tokens used by [AppTheme.darkTheme] and [AppTokens].
-/// Dark mode is a soft charcoal (#121212, the Material dark base), not pure
-/// black: neutral greys (no blue cast), cards a step lighter than the page.
+/// Dark mode is a soft grey (page #18191A, cards #232425), not black:
+/// neutral greys (no blue cast), cards clearly lighter than the page.
 /// Text is off-white and accents are muted, so nothing glares.
 abstract final class AppDarkPalette {
-  static const Color page = Color(0xFF121212);
-  static const Color surface = Color(0xFF1E1E1E);
-  static const Color surfaceElevated = Color(0xFF2A2A2A);
-  static const Color surfaceMuted = Color(0xFF262626);
-  static const Color ink = Color(0xFFE6E6E6);
-  static const Color inkSoft = Color(0xFFC4C4C4);
-  static const Color muted = Color(0xFF999999);
-  static const Color border = Color(0xFF333333);
-  static const Color borderStrong = Color(0xFF4A4A4A);
+  static const Color page = Color(0xFF18191A);
+  static const Color surface = Color(0xFF232425);
+  static const Color surfaceElevated = Color(0xFF2C2D2E);
+  static const Color surfaceMuted = Color(0xFF2B2C2D);
+  static const Color ink = Color(0xFFE8E8E8);
+  static const Color inkSoft = Color(0xFFC6C7C8);
+  static const Color muted = Color(0xFF9D9E9F);
+  static const Color border = Color(0xFF323334);
+  static const Color borderStrong = Color(0xFF454647);
 
   static const Color brand = Color(0xFFD9534F);
   static const Color brandTint = Color(0x33EF4444);
@@ -107,8 +107,8 @@ abstract final class AppDarkPalette {
   static const Color danger = Color(0xFFE07A7A);
   static const Color dangerTint = Color(0x26EF4444);
 
-  static const Color heroStart = Color(0xFF1A1A1A);
-  static const Color heroEnd = Color(0xFF2C2C2C);
+  static const Color heroStart = Color(0xFF1C1D1E);
+  static const Color heroEnd = Color(0xFF2C2D2E);
 }
 
 /// Theme-aware surface & semantic palette accessed via `context.tokens`.

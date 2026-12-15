@@ -3,10 +3,10 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 
-/// Dark mode is a soft charcoal with neutral greys: not pure black, no blue cast.
+/// Dark mode is a soft grey with neutral greys: not black, no blue cast.
 void main() {
-  test('page is soft charcoal, not pure black', () {
-    expect(AppDarkPalette.page.toARGB32(), 0xFF121212);
+  test('page is soft grey, not black', () {
+    expect(AppDarkPalette.page.toARGB32(), 0xFF18191A);
   });
 
   test('surfaces, borders and text greys are neutral (R = G = B)', () {
