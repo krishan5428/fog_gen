@@ -12,6 +12,7 @@ import '../../utils/responsive.dart';
 import '../dialog/progress.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_item.dart';
+import 'add_vendor.dart';
 
 class VendorProfilePage extends ConsumerStatefulWidget {
   const VendorProfilePage({super.key});
@@ -48,10 +49,15 @@ class _VendorProfilePageState extends ConsumerState<VendorProfilePage> {
       body: !vendorState.hasLoaded
           ? const StateView.loading()
           : vendor == null
-          ? const StateView.empty(
+          ? StateView.empty(
+              key: const ValueKey('vendor-empty'),
               icon: Icons.storefront_outlined,
               title: 'No vendor added',
-              message: 'Vendor details will appear here once added.',
+              message: 'Add your installer or service partner.',
+              actionLabel: 'Add vendor',
+              onAction: () => Navigator.of(context).push<bool>(
+                MaterialPageRoute(builder: (_) => const AddVendorPage()),
+              ),
             )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -96,26 +102,30 @@ class _VendorProfilePageState extends ConsumerState<VendorProfilePage> {
                 ],
               ),
             ),
-      bottomNavigationBar: Padding(
-        padding: EdgeInsets.only(bottom: spacingBwtView),
-        child: SafeArea(
-          minimum: EdgeInsets.fromLTRB(
-            spacingBwtView * 2,
-            0,
-            spacingBwtView * 2,
-            spacingBwtView,
-          ),
-          child: AppButton.primary(
-            label: 'Delete Vendor',
-            onPressed: () {
-              final currentVendor = ref.read(vendorProvider).vendor;
-              if (currentVendor != null && context.mounted) {
-                _confirmDelete(context, currentVendor.vendor_mobile);
-              }
-            },
-          ),
-        ),
-      ),
+      // Delete only when there is a vendor to delete.
+      bottomNavigationBar: vendor == null
+          ? null
+          : Padding(
+              padding: EdgeInsets.only(bottom: spacingBwtView),
+              child: SafeArea(
+                minimum: EdgeInsets.fromLTRB(
+                  spacingBwtView * 2,
+                  0,
+                  spacingBwtView * 2,
+                  spacingBwtView,
+                ),
+                child: AppButton.primary(
+                  key: const ValueKey('vendor-delete'),
+                  label: 'Delete Vendor',
+                  onPressed: () {
+                    final currentVendor = ref.read(vendorProvider).vendor;
+                    if (currentVendor != null && context.mounted) {
+                      _confirmDelete(context, currentVendor.vendor_mobile);
+                    }
+                  },
+                ),
+              ),
+            ),
     );
   }
 

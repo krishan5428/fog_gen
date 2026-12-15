@@ -6,6 +6,7 @@ import 'package:fog_gen_new/core/responses/add_vendor_response.dart';
 import 'package:fog_gen_new/core/responses/get_vendor_response.dart';
 import 'package:fog_gen_new/presentation/screens/add_vendor.dart';
 import 'package:fog_gen_new/presentation/screens/panel_list/panel_list.dart';
+import 'package:fog_gen_new/presentation/screens/vendor_profile.dart';
 import 'package:fog_gen_new/utils/auth_helper.dart';
 
 import '../helpers/app_harness.dart';
@@ -45,8 +46,7 @@ class ServerVendorRepo extends Fake implements VendorRepo {
     String vendorMobile,
     String vendorAddress,
     String createdAt,
-  ) async =>
-      AddVendorResponse(status: true, msg: 'Vendor added', vendorId: 1);
+  ) async => AddVendorResponse(status: true, msg: 'Vendor added', vendorId: 1);
 }
 
 void phone(WidgetTester tester) {
@@ -215,6 +215,64 @@ void main() {
       for (var i = 0; i < 3; i++) {
         await tester.pump(const Duration(seconds: 5));
       }
+      await leave(tester);
+    });
+  });
+
+  group('Vendor profile', () {
+    Future<void> fillVendorForm(WidgetTester tester) async {
+      for (final (value, button) in const [
+        ('Acme', 'NEXT'),
+        ('9000000000', 'NEXT'),
+        ('a@acme.in', 'NEXT'),
+        ('Delhi', 'SUBMIT'),
+      ]) {
+        await tester.enterText(find.byType(TextField), value);
+        await tester.tap(find.text(button));
+        await settle(tester);
+      }
+      await tester.tap(find.text('YES'));
+      await settle(tester);
+    }
+
+    testWidgets('no vendor: Add vendor button, no Delete; adding one shows '
+        'it with Delete', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        harness(
+          const VendorProfilePage(),
+          vendorRepo: ServerVendorRepo(const []),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('No vendor added'), findsOneWidget);
+      expect(find.byKey(const ValueKey('vendor-delete')), findsNothing);
+
+      await tester.tap(find.text('ADD VENDOR'));
+      await settle(tester);
+      expect(find.byType(AddVendorPage), findsOneWidget);
+      await fillVendorForm(tester);
+
+      expect(find.byType(AddVendorPage), findsNothing);
+      expect(find.byType(VendorProfilePage), findsOneWidget);
+      expect(find.text('Acme'), findsOneWidget);
+      expect(find.byKey(const ValueKey('vendor-delete')), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 5));
+      }
+      await leave(tester);
+    });
+
+    testWidgets('a vendor saved on the phone: details and Delete, no Add', (
+      tester,
+    ) async {
+      phone(tester);
+      await SharedPreferenceHelper.saveVendorData(vendor());
+      await tester.pumpWidget(harness(const VendorProfilePage()));
+      await settle(tester);
+      expect(find.text('Acme'), findsOneWidget);
+      expect(find.byKey(const ValueKey('vendor-delete')), findsOneWidget);
+      expect(find.text('ADD VENDOR'), findsNothing);
       await leave(tester);
     });
   });

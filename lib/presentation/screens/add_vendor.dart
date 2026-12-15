@@ -89,7 +89,7 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
     final value = controller.text.trim();
 
     if (value.isEmpty) {
-      ToastHelper.show(context, 'Please fill is $label');
+      ToastHelper.error(context, 'Please fill in $label');
       return;
     }
 
