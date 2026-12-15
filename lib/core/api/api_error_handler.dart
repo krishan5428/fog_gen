@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/logging/log_redact.dart';
@@ -31,3 +34,17 @@ bool isTimeout(DioException error) => const {
   DioExceptionType.sendTimeout,
   DioExceptionType.receiveTimeout,
 }.contains(error.type);
+
+/// The phone could not reach the server at all (no internet, DNS, refused,
+/// timed out). Only then may a change be kept on the phone and sent later;
+/// any other error (bad reply, server bug) is a real failure.
+bool isNetworkError(Object error) {
+  if (error is SocketException || error is TimeoutException) return true;
+  if (error is DioException) {
+    return error.type == DioExceptionType.connectionError ||
+        isTimeout(error) ||
+        (error.type == DioExceptionType.unknown &&
+            error.error is SocketException);
+  }
+  return false;
+}

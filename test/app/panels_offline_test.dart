@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/providers/core_providers.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
@@ -25,8 +26,16 @@ class FakeServer extends Fake implements PanelRepo {
   UpdatePanelResponse? updateReply;
   bool serverUpdatedNoData = false;
 
+  /// Reachable, but answers with something that isn't JSON (PHP error).
+  bool brokenReply = false;
+
   void _net() {
-    if (!online) throw Exception('SocketException: no network');
+    if (!online) {
+      throw DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionError,
+      );
+    }
   }
 
   @override
@@ -99,6 +108,9 @@ class FakeServer extends Fake implements PanelRepo {
     _net();
     if (serverUpdatedNoData) {
       throw const FormatException('SERVER_UPDATED_BUT_NO_DATA');
+    }
+    if (brokenReply) {
+      throw const FormatException('Unexpected updatePanelData response format');
     }
     return updateReply ??
         UpdatePanelResponse(status: true, msg: 'ok', panelData: panel(panelId));
@@ -320,6 +332,26 @@ void main() {
     );
     expect((await bad).eventMessage, 'Denied');
     expect(await pending(PanelsNotifier.PENDING_UPDATES_KEY), isEmpty);
+  });
+
+  test('broken server reply → "Update failed", not "Updated Offline", '
+      'nothing queued, cache unchanged', () async {
+    final f = shows(['One']);
+    await notifier().getPanels(userId: '3');
+    await f;
+    server.brokenReply = true;
+    final bad = nextEvent(PanelEvent.updateFailure);
+    unawaited(
+      notifier().updatePanelData(
+        userId: '3',
+        panelId: 1,
+        key: 'site_name',
+        value: 'X',
+      ),
+    );
+    expect((await bad).eventMessage, 'Update failed. Please try again.');
+    expect(await pending(PanelsNotifier.PENDING_UPDATES_KEY), isEmpty);
+    expect(notifier().state.panels.single.siteName, 'One');
   });
 
   test('two refreshes at once send a queued offline add only once', () async {

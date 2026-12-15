@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../constants/strings.dart';
+import '../../core/api/api_error_handler.dart';
 import '../../core/data/pojo/panel_data.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/notifications/notification_manager.dart';
@@ -966,6 +967,11 @@ class PanelsNotifier extends Notifier<PanelsState> {
         return;
       }
 
+      if (!isNetworkError(e)) {
+        _failUpdate(flow, e);
+        return;
+      }
+
       final updated = await _updateLocalPanel(panelId, {key: value});
       if (updated != null) {
         if (panelId > 0) {
@@ -1088,6 +1094,11 @@ class PanelsNotifier extends Notifier<PanelsState> {
         return;
       }
 
+      if (!isNetworkError(e)) {
+        _failUpdate(flow, e);
+        return;
+      }
+
       try {
         final updated = await _updateLocalPanel(panelId, changes);
         if (updated != null) {
@@ -1134,6 +1145,21 @@ class PanelsNotifier extends Notifier<PanelsState> {
         );
       }
     }
+  }
+
+  /// The server could be reached but the update failed (bad reply, server
+  /// error): show it as a failure, and don't keep it to resend later.
+  void _failUpdate(PanelActionFlow flow, Object error) {
+    AppLogger.w('Panel update failed: $error');
+    _setState(
+      state.copyWith(
+        isMutating: false,
+        actionFlow: flow,
+        event: PanelEvent.updateFailure,
+        eventMessage: 'Update failed. Please try again.',
+        eventSeq: state.eventSeq + 1,
+      ),
+    );
   }
 
   Future<void> _syncPendingOnce(String userId) {

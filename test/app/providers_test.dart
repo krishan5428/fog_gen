@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/providers/core_providers.dart';
@@ -221,7 +222,12 @@ class _FakePanelRepo extends Fake implements PanelRepo {
     required String version,
     String imei = '',
   }) async {
-    if (throwOnMutate) throw Exception('offline');
+    if (throwOnMutate) {
+      throw DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionError,
+      );
+    }
     final created = testPanel(
       id: addedPnlId ?? 42,
       name: panelName,
@@ -245,7 +251,12 @@ class _FakePanelRepo extends Fake implements PanelRepo {
     int panelId, {
     bool permanent = false,
   }) async {
-    if (throwOnMutate) throw Exception('offline');
+    if (throwOnMutate) {
+      throw DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionError,
+      );
+    }
     lastDeletedId = panelId;
     lastDeletePermanent = permanent;
     panels = panels.where((p) => p.pnlId != panelId).toList();
@@ -262,7 +273,12 @@ class _FakePanelRepo extends Fake implements PanelRepo {
     if (throwServerUpdatedNoData) {
       throw Exception('SERVER_UPDATED_BUT_NO_DATA');
     }
-    if (throwOnMutate) throw Exception('offline');
+    if (throwOnMutate) {
+      throw DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionError,
+      );
+    }
     if (returnStatusTrueWithNullData) {
       return UpdatePanelResponse(status: true, msg: 'Updated', panelData: null);
     }
@@ -287,7 +303,12 @@ class _FakePanelRepo extends Fake implements PanelRepo {
     List<String> keys,
     List<dynamic> values,
   ) async {
-    if (throwOnMutate) throw Exception('offline');
+    if (throwOnMutate) {
+      throw DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionError,
+      );
+    }
     if (returnStatusTrueWithNullData) {
       return UpdatePanelResponse(
         status: true,
