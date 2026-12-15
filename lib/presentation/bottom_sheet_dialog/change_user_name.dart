@@ -10,6 +10,7 @@ import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import '../../utils/responsive.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
+import 'package:fog_gen_new/core/utils/field_validators.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class ChangeUserName extends ConsumerStatefulWidget {
@@ -105,6 +106,8 @@ class _ChangeUserNameBottomSheetState extends ConsumerState<ChangeUserName> {
           AppTextField(
             label: 'Enter Name',
             controller: _nameController,
+            keyboardType: TextInputType.name,
+            maxLength: kNameMaxLength,
             errorText: _errorText,
           ),
           SizedBox(height: spacingBwtView * 2),
@@ -118,10 +121,12 @@ class _ChangeUserNameBottomSheetState extends ConsumerState<ChangeUserName> {
               ElevatedButton(
                 onPressed: () {
                   final name = _nameController.text.trim();
-                  if (name.isEmpty) {
-                    setState(() => _errorText = 'Name cannot be empty');
+                  final err = nameError(name);
+                  if (err != null) {
+                    setState(() => _errorText = err);
                     return;
                   }
+                  setState(() => _errorText = null);
 
                   unawaited(
                     ref

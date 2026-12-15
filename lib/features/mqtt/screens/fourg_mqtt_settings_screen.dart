@@ -8,6 +8,7 @@ import 'package:fog_gen_new/features/mqtt/screens/fourg_mqtt_audio_settings_scre
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fog_gen_new/core/utils/ip_checker.dart';
 import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
@@ -391,11 +392,25 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 20),
-                _buildField("Server IP", ipController, isNumber: false),
+                _buildField(
+                  "Server IP",
+                  ipController,
+                  isNumber: false,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [IpInputFormatter()],
+                  maxLength: 15,
+                ),
                 const SizedBox(height: 12),
                 _buildField("Port Number", portController, maxLength: 5),
                 const SizedBox(height: 12),
-                _buildField("Backup Server IP", ip2Controller, isNumber: false),
+                _buildField(
+                  "Backup Server IP",
+                  ip2Controller,
+                  isNumber: false,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [IpInputFormatter()],
+                  maxLength: 15,
+                ),
                 const SizedBox(height: 12),
                 _buildField("Backup Port", port2Controller, maxLength: 5),
                 const SizedBox(height: 24),
@@ -413,16 +428,12 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
                     final ip2 = ip2Controller.text.trim();
                     final port2 = port2Controller.text.trim();
 
-                    final ipRegex = RegExp(r'^(\d{1,3}\.){3}\d{1,3}$');
-                    if (!ipRegex.hasMatch(ip) || !ipRegex.hasMatch(ip2)) {
+                    if (!isValidIpv4(ip) || !isValidIpv4(ip2)) {
                       _showFeedback(ctx, "Please enter valid IP addresses.");
                       return;
                     }
-                    final portNum = int.tryParse(port);
                     final port2Num = int.tryParse(port2);
-                    if (portNum == null ||
-                        portNum < 1 ||
-                        portNum > 65535 ||
+                    if (!isValidPort(port) ||
                         port2Num == null ||
                         port2Num < 0 ||
                         port2Num > 65535) {
@@ -500,13 +511,16 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
     bool isNumber = true,
     bool readOnly = false,
     IconData? icon,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextFormField(
       controller: controller,
       readOnly: readOnly,
       enabled: true,
       showCursor: !readOnly,
-      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+      keyboardType:
+          keyboardType ?? (isNumber ? TextInputType.number : TextInputType.text),
       maxLength: maxLength,
       style: TextStyle(
         fontFamily: 'Montserrat',
@@ -514,13 +528,16 @@ class _FourGMqttSettingsScreenState extends State<FourGMqttSettingsScreen> {
         fontWeight: FontWeight.w600,
         color: readOnly ? context.tokens.muted : context.tokens.ink,
       ),
-      inputFormatters: isNumber && !readOnly
-          ? [
-              FilteringTextInputFormatter.digitsOnly,
-              if (maxLength != null)
-                LengthLimitingTextInputFormatter(maxLength),
-            ]
-          : null,
+      inputFormatters: readOnly
+          ? null
+          : (inputFormatters ??
+                (isNumber
+                    ? [
+                        FilteringTextInputFormatter.digitsOnly,
+                        if (maxLength != null)
+                          LengthLimitingTextInputFormatter(maxLength),
+                      ]
+                    : null)),
       decoration: InputDecoration(
         labelText: label,
         counterText: "",

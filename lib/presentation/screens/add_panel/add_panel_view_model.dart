@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/application_class.dart';
+import 'package:fog_gen_new/core/utils/ip_checker.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
+import 'package:fog_gen_new/core/utils/site_address_rules.dart';
 import 'package:intl/intl.dart';
 
 import '../../../utils/auth_helper.dart';
@@ -55,11 +57,11 @@ class AddPanelViewModel extends ChangeNotifier {
     final staticPort = staticPortController.text.trim();
     final pass = passwordController.text.trim();
 
-    const ipPattern = r'^(\d{1,3}\.){3}\d{1,3}$';
-    final ipRegex = RegExp(ipPattern);
-
     if (siteName.isEmpty) return 'Site Name cannot be empty';
     if (address.isEmpty) return 'Site Address cannot be empty';
+    if (address.length > kSiteAddressMaxLength) {
+      return 'Site Address must be at most $kSiteAddressMaxLength characters';
+    }
     if (existingSiteNames.contains(siteName)) {
       return 'Site name "$siteName" already exists.';
     }
@@ -67,28 +69,31 @@ class AddPanelViewModel extends ChangeNotifier {
       return 'Panel sim number already exists.';
     }
 
-    if (ip.isEmpty || !ipRegex.hasMatch(ip)) {
+    if (ip.isEmpty || !isValidIpv4(ip)) {
       return 'Enter a valid IP Address (e.g., 192.168.1.1)';
     }
-    if (staticIp.isNotEmpty && !ipRegex.hasMatch(staticIp)) {
+    if (staticIp.isNotEmpty && !isValidIpv4(staticIp)) {
       return 'Enter a valid Static IP Address';
     }
 
     if (panelSim.isEmpty) return 'Panel SIM Number cannot be empty';
-    if (panelSim.length != 10 && panelSim.length != 13) {
+    if ((panelSim.length != 10 && panelSim.length != 13) ||
+        int.tryParse(panelSim) == null) {
       return 'Panel SIM Number must be 10 or 13 digits';
     }
 
     if (adminNum.isEmpty) return 'Admin SIM Number cannot be empty';
+    if (adminNum.length != 10 || int.tryParse(adminNum) == null) {
+      return 'Admin SIM Number must be 10 digits';
+    }
+    if (adminNum == panelSim) {
+      return 'Admin SIM Number and Panel SIM Number must be different';
+    }
 
-    final portInt = int.tryParse(port);
-    if (portInt == null || portInt <= 0) return 'Enter a valid Port Number';
+    if (!isValidPort(port)) return 'Enter a valid Port Number';
 
-    if (staticPort.isNotEmpty) {
-      final staticPortInt = int.tryParse(staticPort);
-      if (staticPortInt == null || staticPortInt <= 0) {
-        return 'Enter a valid Static Port Number';
-      }
+    if (staticPort.isNotEmpty && !isValidPort(staticPort)) {
+      return 'Enter a valid Static Port Number';
     }
 
     if (pass.length != 4 || int.tryParse(pass) == null) {

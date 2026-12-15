@@ -1,6 +1,8 @@
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
+import 'package:fog_gen_new/core/utils/ip_checker.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
@@ -57,23 +59,19 @@ void showLocalIpSettings(
             final dns2 = dns2Controller.text.trim();
             final port = portController.text.trim();
 
-            // Simple IP regex
-            final ipRegex = RegExp(r'^(\d{1,3}\.){3}\d{1,3}$');
-
-            if (!ipRegex.hasMatch(deviceIP)) {
+            if (!isValidIpv4(deviceIP)) {
               errorMessages.add('Invalid Device IP');
             }
-            if (!ipRegex.hasMatch(subnetMask)) {
+            if (!isValidIpv4(subnetMask)) {
               errorMessages.add('Invalid Subnet Mask');
             }
-            if (!ipRegex.hasMatch(defaultGateway)) {
+            if (!isValidIpv4(defaultGateway)) {
               errorMessages.add('Invalid Default Gateway');
             }
-            if (!ipRegex.hasMatch(dns1)) errorMessages.add('Invalid DNS 1');
-            if (!ipRegex.hasMatch(dns2)) errorMessages.add('Invalid DNS 2');
+            if (!isValidIpv4(dns1)) errorMessages.add('Invalid DNS 1');
+            if (!isValidIpv4(dns2)) errorMessages.add('Invalid DNS 2');
 
-            final portNumber = int.tryParse(port);
-            if (portNumber == null || portNumber < 1 || portNumber > 65535) {
+            if (!isValidPort(port)) {
               errorMessages.add('Invalid Port Number');
             }
           }
@@ -111,6 +109,7 @@ void showLocalIpSettings(
                     label: 'Device IP',
                     controller: deviceIPController,
                     keyboardType: AppTextField.numeric,
+                    inputFormatters: [IpInputFormatter()],
                     maxLength: 15,
                   ),
                   VerticalSpace(),
@@ -119,12 +118,14 @@ void showLocalIpSettings(
                     controller: subnetMaskController,
                     maxLength: 15,
                     keyboardType: AppTextField.numeric,
+                    inputFormatters: [IpInputFormatter()],
                   ),
                   VerticalSpace(),
                   AppTextField(
                     label: 'Default Gateway',
                     controller: defaultGatewayController,
                     keyboardType: AppTextField.numeric,
+                    inputFormatters: [IpInputFormatter()],
                     maxLength: 15,
                   ),
                   VerticalSpace(),
@@ -132,6 +133,7 @@ void showLocalIpSettings(
                     label: 'DNS 1',
                     controller: dns1Controller,
                     keyboardType: AppTextField.numeric,
+                    inputFormatters: [IpInputFormatter()],
                     maxLength: 15,
                   ),
                   VerticalSpace(),
@@ -139,6 +141,7 @@ void showLocalIpSettings(
                     label: 'DNS 2',
                     controller: dns2Controller,
                     keyboardType: AppTextField.numeric,
+                    inputFormatters: [IpInputFormatter()],
                     maxLength: 15,
                   ),
                   VerticalSpace(),
@@ -146,6 +149,7 @@ void showLocalIpSettings(
                     label: 'Port Number',
                     controller: portController,
                     keyboardType: AppTextField.numeric,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     maxLength: 5,
                   ),
                   // Error display at bottom

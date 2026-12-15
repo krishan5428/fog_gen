@@ -1,6 +1,7 @@
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
@@ -71,10 +72,12 @@ void showPanelIdDialog(
                     label: 'R Value',
                     controller: rvalueController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     maxLength: 6,
-                    validator: (value) => value == null || value.length < 6
-                        ? 'Enter valid R Value'
-                        : null,
+                    validator: (value) =>
+                        !RegExp(r'^\d{6}$').hasMatch((value ?? '').trim())
+                            ? 'Enter valid 6-digit R Value'
+                            : null,
                     showCounter: true,
                   ),
                   VerticalSpace(),
@@ -82,10 +85,12 @@ void showPanelIdDialog(
                     label: 'L Value',
                     controller: lvalueController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     maxLength: 6,
-                    validator: (value) => value == null || value.length < 6
-                        ? 'Enter valid L Value'
-                        : null,
+                    validator: (value) =>
+                        !RegExp(r'^\d{6}$').hasMatch((value ?? '').trim())
+                            ? 'Enter valid 6-digit L Value'
+                            : null,
                     showCounter: true,
                   ),
                   VerticalSpace(),
@@ -93,10 +98,12 @@ void showPanelIdDialog(
                     label: 'Panel ID',
                     controller: panelIdController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     maxLength: 6,
-                    validator: (value) => value == null || value.length < 6
-                        ? 'Enter valid Panel ID'
-                        : null,
+                    validator: (value) =>
+                        !RegExp(r'^\d{6}$').hasMatch((value ?? '').trim())
+                            ? 'Enter valid 6-digit Panel ID'
+                            : null,
                     showCounter: true,
                   ),
                   if (errorText != null)
@@ -138,6 +145,18 @@ void showPanelIdDialog(
                             });
                             return;
                           }
+                          final sixDigits = RegExp(r'^\d{6}$');
+                          if (!sixDigits.hasMatch(rValue) ||
+                              !sixDigits.hasMatch(lValue) ||
+                              !sixDigits.hasMatch(panelId)) {
+                            setState(() {
+                              errorText = 'All fields must be 6 digits';
+                            });
+                            return;
+                          }
+                          setState(() {
+                            errorText = null;
+                          });
 
                           final result = await showConfirmationDialog(
                             context: context,

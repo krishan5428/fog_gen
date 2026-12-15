@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:fog_gen_new/core/utils/site_address_rules.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -129,16 +131,10 @@ class _MqttPanelDetailsScreenState
       return false;
     }
 
-    if (siteAddress.isEmpty) {
+    final addressErr = siteAddressError(siteAddress);
+    if (addressErr != null) {
       _showToast(
-        message: "Site Address cannot be empty",
-        type: ToastificationType.error,
-      );
-      return false;
-    }
-    if (siteAddress.length > 40) {
-      _showToast(
-        message: "Site Address cannot exceed 40 characters",
+        message: addressErr,
         type: ToastificationType.error,
       );
       return false;
@@ -502,7 +498,7 @@ class _MqttPanelDetailsScreenState
               label: "Site Address",
               controller: siteAddressController,
               icon: Icons.business_outlined,
-              maxLength: 40,
+              maxLength: kSiteAddressMaxLength,
               readOnly: isGuest,
             ),
             const SizedBox(height: 24),
@@ -535,6 +531,7 @@ class _MqttPanelDetailsScreenState
               controller: panelSimController,
               icon: Icons.sim_card_outlined,
               keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 13,
               readOnly: isGuest,
             ),
@@ -545,6 +542,7 @@ class _MqttPanelDetailsScreenState
               controller: adminSimController,
               icon: Icons.sim_card_outlined,
               keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 10,
               readOnly: isGuest,
             ),
@@ -616,12 +614,14 @@ class _MqttPanelDetailsScreenState
     required IconData icon,
     bool readOnly = false,
     TextInputType keyboardType = TextInputType.text,
+    List<TextInputFormatter>? inputFormatters,
     int? maxLength,
   }) {
     return TextField(
       controller: controller,
       readOnly: readOnly,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       maxLength: maxLength,
       style: TextStyle(
         fontFamily: 'Montserrat',

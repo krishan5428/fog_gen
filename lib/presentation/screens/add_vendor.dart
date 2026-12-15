@@ -5,6 +5,7 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/utils/field_validators.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/presentation/widgets/app_bar.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
@@ -40,8 +41,6 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
   String? _emailError;
   String? _addressError;
   String? _submitError;
-
-  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   @override
   void initState() {
@@ -79,17 +78,23 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
       return;
     }
     setState(() {
-      if (_nameError != null && _nameController.text.trim().isNotEmpty) {
+      if (_nameError != null &&
+          nameError(
+                _nameController.text,
+                label: 'Vendor Name',
+                maxLength: kVendorNameMaxLength,
+              ) ==
+              null) {
         _nameError = null;
       }
-      if (_mobileError != null && _mobileController.text.trim().length == 10) {
+      if (_mobileError != null && mobileError(_mobileController.text) == null) {
         _mobileError = null;
       }
-      if (_emailError != null &&
-          _emailRegex.hasMatch(_emailController.text.trim())) {
+      if (_emailError != null && emailError(_emailController.text) == null) {
         _emailError = null;
       }
-      if (_addressError != null && _addressController.text.trim().isNotEmpty) {
+      if (_addressError != null &&
+          requiredError(_addressController.text, 'Address') == null) {
         _addressError = null;
       }
       _submitError = null;
@@ -97,21 +102,14 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
   }
 
   bool _validateFields() {
-    final name = _nameController.text.trim();
-    final mobile = _mobileController.text.trim();
-    final email = _emailController.text.trim();
-    final address = _addressController.text.trim();
-
-    final nameErr = name.isEmpty ? 'Enter vendor name' : null;
-    final mobileErr = mobile.isEmpty
-        ? 'Enter vendor mobile number'
-        : (mobile.length != 10
-              ? 'Mobile number must be exactly 10 digits'
-              : null);
-    final emailErr = email.isEmpty
-        ? 'Enter vendor email address'
-        : (!_emailRegex.hasMatch(email) ? 'Enter a valid email address' : null);
-    final addressErr = address.isEmpty ? 'Enter vendor address' : null;
+    final nameErr = nameError(
+      _nameController.text,
+      label: 'Vendor Name',
+      maxLength: kVendorNameMaxLength,
+    );
+    final mobileErr = mobileError(_mobileController.text);
+    final emailErr = emailError(_emailController.text);
+    final addressErr = requiredError(_addressController.text, 'Address');
 
     setState(() {
       _nameError = nameErr;
@@ -294,7 +292,7 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
                         label: 'Vendor Name',
                         controller: _nameController,
                         keyboardType: TextInputType.name,
-                        maxLength: 60,
+                        maxLength: kVendorNameMaxLength,
                         prefixIcon: Icons.person_outline_rounded,
                         errorText: _nameError,
                         enabled: !isSaving,
@@ -322,7 +320,7 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
                         label: 'Email',
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        maxLength: 80,
+                        maxLength: kEmailMaxLength,
                         prefixIcon: Icons.email_outlined,
                         errorText: _emailError,
                         enabled: !isSaving,

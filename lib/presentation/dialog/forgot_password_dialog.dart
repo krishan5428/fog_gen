@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
@@ -6,6 +7,8 @@ import 'package:fog_gen_new/presentation/dialog/progress.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
 import 'otp_code.dart';
+import 'package:fog_gen_new/core/utils/field_validators.dart';
+import 'package:fog_gen_new/core/utils/password_rules.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 void forgotPasswordDialog(BuildContext context) {
@@ -43,15 +46,6 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
     _newPassController.dispose();
     _confirmPassController.dispose();
     super.dispose();
-  }
-
-  bool _isValidIdentifier(String raw) {
-    final v = raw.trim();
-    if (v.contains('@')) {
-      return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v);
-    }
-    final digits = v.replaceAll(RegExp(r'\D+'), '');
-    return digits.length >= 10 && digits.length <= 15;
   }
 
   void _sendOtp() {
@@ -147,12 +141,8 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
             label: 'Mobile Number or Email',
             controller: _identifierController,
             keyboardType: TextInputType.emailAddress,
-            validator: (value) {
-              if (value == null || !_isValidIdentifier(value)) {
-                return 'Enter a valid 10-digit mobile or email';
-              }
-              return null;
-            },
+            maxLength: kEmailMaxLength,
+            validator: emailOrMobileError,
           ),
           const SizedBox(height: AppSpacing.lg),
           Wrap(
@@ -200,6 +190,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
             label: '6-digit Code',
             controller: _otpController,
             keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             maxLength: 6,
             showCounter: true,
             validator: (value) {
@@ -215,6 +206,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
             key: const ValueKey('forgot-new-password'),
             label: 'New Password',
             controller: _newPassController,
+            maxLength: kPasswordMaxLength,
             obscureText: _obscureNew,
             suffixIcon: IconButton(
               icon: Icon(
@@ -223,21 +215,18 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
               ),
               onPressed: () => setState(() => _obscureNew = !_obscureNew),
             ),
-            validator: (value) {
-              if (value == null || value.trim().length < 6) {
-                return 'Password must be at least 6 characters';
-              }
-              return null;
-            },
+            validator: (value) =>
+                newPasswordError(value, label: 'New password'),
           ),
           const SizedBox(height: AppSpacing.md),
           AppTextField(
             key: const ValueKey('forgot-confirm-password'),
             label: 'Confirm Password',
             controller: _confirmPassController,
+            maxLength: kPasswordMaxLength,
             obscureText: true,
             validator: (value) {
-              if (value?.trim() != _newPassController.text.trim()) {
+              if ((value ?? '').trim() != _newPassController.text.trim()) {
                 return 'Passwords do not match';
               }
               return null;

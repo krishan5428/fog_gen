@@ -8,6 +8,8 @@ import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/utils/field_validators.dart';
+import 'package:fog_gen_new/core/utils/password_rules.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/presentation/dialog/url_dialog.dart';
 import 'package:fog_gen_new/presentation/screens/signup.dart';
@@ -27,6 +29,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
   final TextEditingController _mobileController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -40,40 +43,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _handleLogin(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_formKey.currentState?.validate() != true) return;
+
     final mobile = _mobileController.text.trim();
     final pass = _passwordController.text.trim();
 
-    if (mobile.isNotEmpty && pass.isNotEmpty) {
-      String? fcmToken;
-      try {
-        final messaging = FirebaseMessaging.instance;
-        final settings = await messaging.requestPermission(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
+    String? fcmToken;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
 
-        if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-          fcmToken = await messaging.getToken();
-          AppLogger.d("FCM token received (${fcmToken?.length ?? 0} chars)");
-        } else {
-          AppLogger.d("User declined or has not accepted permission");
-        }
-      } catch (e) {
-        AppLogger.w("Failed to get FCM token: $e");
+      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+        fcmToken = await messaging.getToken();
+        AppLogger.d("FCM token received (${fcmToken?.length ?? 0} chars)");
+      } else {
+        AppLogger.d("User declined or has not accepted permission");
       }
-      if (context.mounted) {
-        ref
-            .read(authProvider.notifier)
-            .login(
-              mobile: mobile,
-              password: pass,
-              deviceToken: fcmToken ?? '',
-              deviceType: getDeviceType(),
-            );
-      }
-    } else {
-      ToastHelper.show(context, 'Please enter credentials');
+    } catch (e) {
+      AppLogger.w("Failed to get FCM token: $e");
+    }
+    if (context.mounted) {
+      ref
+          .read(authProvider.notifier)
+          .login(
+            mobile: mobile,
+            password: pass,
+            deviceToken: fcmToken ?? '',
+            deviceType: getDeviceType(),
+          );
     }
   }
 
@@ -117,218 +119,190 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: t.isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: t.isDark ? Brightness.dark : Brightness.light,
       ),
       child: Scaffold(
         backgroundColor: t.page,
-        body: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Flagship Hero Header ──
-              Container(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  MediaQuery.paddingOf(context).top + 32,
-                  AppSpacing.xl,
-                  48,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final minHeight = (constraints.maxHeight - AppSpacing.xl * 2)
+                  .clamp(0.0, double.infinity);
+              return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xl,
                 ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [t.heroStart, t.heroEnd],
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(28),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: minHeight),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 52,
+                          height: 52,
+                          padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            color: t.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            border: Border.all(color: t.border),
                           ),
                           child: Image.asset(
                             'assets/images/logo.png',
-                            height: 28,
                             fit: BoxFit.contain,
                           ),
                         ),
-                        const Spacer(),
-                        StatusPill(
-                          label: 'FogShield',
-                          icon: Icons.shield_outlined,
-                          foreground: Colors.white,
-                          background: Colors.white.withValues(alpha: 0.12),
-                          uppercase: false,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Sign in to FogShield',
+                        textAlign: TextAlign.center,
+                        style: AppText.display.copyWith(color: t.ink),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Monitor and control your security panels.',
+                        textAlign: TextAlign.center,
+                        style: AppText.body.copyWith(
+                          color: t.muted,
+                          height: 1.4,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 28),
-                    Text(
-                      'Welcome back',
-                      style: AppText.display.copyWith(
-                        fontSize: 26,
-                        color: Colors.white,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Sign in to monitor and control your security panels.',
-                      style: AppText.body.copyWith(
-                        color: AppPalette.onInkMuted,
-                        height: 1.4,
+                      const SizedBox(height: AppSpacing.xl),
+                      AppCard(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppTextField(
+                                label: 'Mobile Number',
+                                controller: _mobileController,
+                                keyboardType: TextInputType.phone,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                maxLength: 10,
+                                prefixIcon: Icons.phone_outlined,
+                                textInputAction: TextInputAction.next,
+                                validator: loginMobileError,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              AppTextField(
+                                label: 'Password',
+                                controller: _passwordController,
+                                obscureText: _obscureText,
+                                prefixIcon: Icons.lock_outline_rounded,
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _handleLogin(context),
+                                validator: loginPasswordError,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscureText
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    color: t.muted,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscureText = !_obscureText;
+                                    });
+                                  },
+                                ),
+                              ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () => forgotPasswordDialog(context),
+                                child: Text(
+                                  'Forgot Password?',
+                                  style: AppText.small.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: t.ink,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            AppButton.primary(
+                              label: 'Login',
+                              loading: isLoggingIn,
+                              onPressed: () => _handleLogin(context),
+                            ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ── Form Card ──
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.xl,
-                  AppSpacing.lg,
-                  AppSpacing.xl,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppCard(
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      const SizedBox(height: AppSpacing.lg),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
-                            'Login',
-                            style: AppText.heading.copyWith(color: t.ink),
+                            'New user?',
+                            style: AppText.small.copyWith(color: t.muted),
                           ),
-                          const SizedBox(height: AppSpacing.lg),
-                          AppTextField(
-                            label: 'Mobile Number',
-                            controller: _mobileController,
-                            keyboardType: TextInputType.phone,
-                            maxLength: 10,
-                            prefixIcon: Icons.phone_outlined,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            label: 'Password',
-                            controller: _passwordController,
-                            obscureText: _obscureText,
-                            prefixIcon: Icons.lock_outline_rounded,
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) => _handleLogin(context),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscureText
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                color: t.muted,
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  _obscureText = !_obscureText;
-                                });
-                              },
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: () => forgotPasswordDialog(context),
-                              child: Text(
-                                'Forgot Password?',
-                                style: AppText.small.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: t.ink,
+                          TextButton(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const SignUpScreen(),
                                 ),
+                              );
+                            },
+                            child: Text(
+                              'Sign up',
+                              style: AppText.small.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: t.ink,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          AppButton.primary(
-                            label: 'Login',
-                            loading: isLoggingIn,
-                            onPressed: () => _handleLogin(context),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                'By continuing, you accept our ',
-                                style: AppText.caption.copyWith(color: t.muted),
-                              ),
-                              RichText(
-                                text: TextSpan(
-                                  text: 'Terms & Privacy Policy',
-                                  style: AppText.caption.copyWith(
-                                    color: t.ink,
-                                    fontWeight: FontWeight.w600,
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                  recognizer: TapGestureRecognizer()
-                                    ..onTap = () {
-                                      showUrlDialog(
-                                        context,
-                                        policyUrl,
-                                        'Terms & Privacy Policy',
-                                      );
-                                    },
-                                ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'New User?',
-                          style: AppText.small.copyWith(color: t.muted),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const SignUpScreen(),
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'By continuing, you accept our ',
+                            style: AppText.caption.copyWith(color: t.muted),
+                          ),
+                          RichText(
+                            text: TextSpan(
+                              text: 'Terms & Privacy Policy',
+                              style: AppText.caption.copyWith(
+                                color: t.ink,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
                               ),
-                            );
-                          },
-                          child: Text(
-                            'Sign up here!',
-                            style: AppText.small.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: t.ink,
+                              recognizer: TapGestureRecognizer()
+                                ..onTap = () {
+                                  showUrlDialog(
+                                    context,
+                                    policyUrl,
+                                    'Terms & Privacy Policy',
+                                  );
+                                },
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),

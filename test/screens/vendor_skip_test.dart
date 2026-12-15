@@ -228,13 +228,13 @@ void main() {
       await settle(tester);
 
       expect(repo.addCalls, 0);
-      expect(find.text('Enter vendor name'), findsOneWidget);
-      expect(find.text('Enter vendor mobile number'), findsOneWidget);
-      expect(find.text('Enter vendor email address'), findsOneWidget);
-      expect(find.text('Enter vendor address'), findsOneWidget);
+      expect(find.text('Vendor Name is required'), findsOneWidget);
+      expect(find.text('Mobile number is required'), findsOneWidget);
+      expect(find.text('Email is required'), findsOneWidget);
+      expect(find.text('Address is required'), findsOneWidget);
 
-      // Invalid mobile length and invalid email show specific hints.
-      await tester.enterText(find.byKey(const ValueKey('vendor-name')), 'Acme');
+      // Invalid mobile length, non-6-9 start, short name, and invalid email show specific hints.
+      await tester.enterText(find.byKey(const ValueKey('vendor-name')), 'A');
       await tester.enterText(
         find.byKey(const ValueKey('vendor-mobile')),
         '12345',
@@ -248,9 +248,30 @@ void main() {
       await settle(tester);
 
       expect(repo.addCalls, 0);
-      expect(find.text('Enter vendor name'), findsNothing);
       expect(
-        find.text('Mobile number must be exactly 10 digits'),
+        find.text('Vendor Name must be at least 2 characters'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Enter a valid 10-digit mobile number'),
+        findsOneWidget,
+      );
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+
+      // 10 digits not starting 6-9 is rejected too.
+      await tester.enterText(find.byKey(const ValueKey('vendor-name')), 'Acme');
+      await tester.enterText(
+        find.byKey(const ValueKey('vendor-mobile')),
+        '5899446573',
+      );
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await settle(tester);
+
+      expect(repo.addCalls, 0);
+      expect(find.text('Vendor Name is required'), findsNothing);
+      expect(
+        find.text('Mobile number must start with 6, 7, 8 or 9'),
         findsOneWidget,
       );
       expect(find.text('Enter a valid email address'), findsOneWidget);

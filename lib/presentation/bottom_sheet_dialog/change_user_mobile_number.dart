@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/utils/field_validators.dart';
 import 'package:fog_gen_new/presentation/screens/settings/account_actions.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 
@@ -114,7 +116,8 @@ class _ChangeUserMobileBottomSheetState
           AppTextField(
             label: 'New Number',
             controller: newController,
-            keyboardType: AppTextField.numeric,
+            keyboardType: TextInputType.phone,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             maxLength: 10,
             errorText: newError,
           ),
@@ -122,7 +125,8 @@ class _ChangeUserMobileBottomSheetState
           AppTextField(
             label: 'Re-enter Number',
             controller: reenterController,
-            keyboardType: AppTextField.numeric,
+            keyboardType: TextInputType.phone,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             maxLength: 10,
             errorText: newError,
           ),
@@ -159,8 +163,9 @@ class _ChangeUserMobileBottomSheetState
     final newNumber = newController.text.trim();
     final reentered = reenterController.text.trim();
 
-    if (newNumber.length != 10) {
-      setState(() => newError = 'Enter valid 10-digit number');
+    final mobileErr = mobileError(newNumber);
+    if (mobileErr != null) {
+      setState(() => newError = mobileErr);
       return;
     }
 

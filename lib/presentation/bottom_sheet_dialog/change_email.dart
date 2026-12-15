@@ -10,6 +10,7 @@ import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import '../../utils/responsive.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
+import 'package:fog_gen_new/core/utils/field_validators.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class ChangeEmailAddressBottomSheet extends ConsumerStatefulWidget {
@@ -107,6 +108,7 @@ class _ChangeEmailAddressBottomSheetState
             label: 'Enter new email address',
             controller: _addressController,
             keyboardType: TextInputType.emailAddress,
+            maxLength: kEmailMaxLength,
             errorText: _errorText,
           ),
           SizedBox(height: spacingBwtView * 2),
@@ -120,12 +122,12 @@ class _ChangeEmailAddressBottomSheetState
               ElevatedButton(
                 onPressed: () {
                   final address = _addressController.text.trim();
-                  if (address.isEmpty) {
-                    setState(
-                      () => _errorText = 'Email Address cannot be empty',
-                    );
+                  final err = emailError(address);
+                  if (err != null) {
+                    setState(() => _errorText = err);
                     return;
                   }
+                  setState(() => _errorText = null);
                   unawaited(
                     ref
                         .read(authProvider.notifier)

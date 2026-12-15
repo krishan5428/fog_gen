@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:fog_gen_new/core/utils/site_address_rules.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -117,6 +119,7 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
                       controller: imeiController,
                       maxLength: 15,
                       keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       suffixIcon: IconButton(
                         icon: Icon(
                           Icons.qr_code_scanner,
@@ -139,6 +142,7 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
                       controller: passwordController,
                       maxLength: 4,
                       keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       showCounter: true,
                     ),
                     const VerticalSpace(height: 10),
@@ -147,6 +151,7 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
                       controller: adminNumberController,
                       maxLength: 10,
                       keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       showCounter: true,
                     ),
                     const VerticalSpace(height: 10),
@@ -155,13 +160,14 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
                       controller: simNumberController,
                       maxLength: 13,
                       keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       showCounter: true,
                     ),
                     const VerticalSpace(height: 10),
                     AppTextField(
                       label: 'Address',
                       controller: addressController,
-                      maxLength: 40,
+                      maxLength: kSiteAddressMaxLength,
                       showCounter: true,
                     ),
                     const VerticalSpace(height: 15),
@@ -286,12 +292,9 @@ class _AddMqttPanelPageState extends ConsumerState<AddMqttPanelPage> {
     }
 
     // 6. Address Validation
-    if (address.isEmpty) {
-      _showToast('Address cannot be empty.');
-      return;
-    }
-    if (address.length > 40) {
-      _showToast('Address cannot exceed 40 characters.');
+    final addressErr = siteAddressError(address);
+    if (addressErr != null) {
+      _showToast(addressErr);
       return;
     }
 

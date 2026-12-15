@@ -65,18 +65,34 @@ void main() {
     final cases = <String, AddPanelViewModel Function()>{
       'Site Name cannot be empty': () => filled(site: ' '),
       'Site Address cannot be empty': () => filled(address: ''),
+      'Site Address must be at most 39 characters': () =>
+          filled(address: 'a' * 40),
       'Panel sim number already exists.': () => filled(sim: '1111111111'),
       'Enter a valid IP Address (e.g., 192.168.1.1)': () => filled(ip: 'abc'),
       'Enter a valid Static IP Address': () => filled(staticIp: '1.2.3'),
       'Panel SIM Number cannot be empty': () => filled(sim: ''),
       'Panel SIM Number must be 10 or 13 digits': () => filled(sim: '12345'),
       'Admin SIM Number cannot be empty': () => filled(admin: ''),
+      'Admin SIM Number must be 10 digits': () => filled(admin: '12345'),
+      'Admin SIM Number and Panel SIM Number must be different': () =>
+          filled(sim: '9876543210', admin: '9876543210'),
       'Enter a valid Port Number': () => filled(port: '0'),
       'Enter a valid Static Port Number': () => filled(staticPort: 'x'),
       'Password must be 4 digits': () => filled(pass: '12a4'),
     };
     cases.forEach((msg, make) {
       test(msg, () => expect(validate(make()), msg));
+    });
+
+    test('rejects IP octet > 255 and port > 65535', () {
+      expect(
+        validate(filled(ip: '999.168.1.1')),
+        'Enter a valid IP Address (e.g., 192.168.1.1)',
+      );
+      expect(
+        validate(filled(port: '70000')),
+        'Enter a valid Port Number',
+      );
     });
 
     test('duplicate site name', () {

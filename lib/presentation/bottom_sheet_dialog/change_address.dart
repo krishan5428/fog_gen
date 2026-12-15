@@ -15,6 +15,7 @@ import '../dialog/ok_dialog.dart';
 import '../dialog/progress.dart';
 import '../dialog/progress_with_message.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/utils/site_address_rules.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 /// Whether the panel accepted a site address write (packet 021).
@@ -117,10 +118,8 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
               label: 'New Address',
               controller: _newAddressController,
               keyboardType: TextInputType.text,
-              maxLength: 40,
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Enter a valid address'
-                  : null,
+              maxLength: kSiteAddressMaxLength,
+              validator: (value) => siteAddressError(value),
               showCounter: true,
             ),
             if (_errorText != null)
@@ -165,12 +164,16 @@ class _ChangeAddressSheetState extends ConsumerState<_ChangeAddressSheet> {
     final panelData = widget.panelData;
     final newAddress = _newAddressController.text.trim();
 
-    if (newAddress.isEmpty) {
+    final addressErr = siteAddressError(newAddress);
+    if (addressErr != null) {
       setState(() {
-        _errorText = 'Address field must be filled!';
+        _errorText = addressErr;
       });
       return;
     }
+    setState(() {
+      _errorText = null;
+    });
 
     final confirm = await showConfirmationDialog(
       context: context,

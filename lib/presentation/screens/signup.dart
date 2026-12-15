@@ -7,6 +7,8 @@ import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/auth_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/utils/field_validators.dart';
+import 'package:fog_gen_new/core/utils/password_rules.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 import 'package:fog_gen_new/presentation/dialog/otp_code.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
@@ -25,6 +27,7 @@ class SignUpScreen extends ConsumerStatefulWidget {
 }
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _mobileController = TextEditingController();
   final _emailController = TextEditingController();
@@ -46,37 +49,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   }
 
   Future<void> _handleSignUp() async {
-    final name = _nameController.text.trim();
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_formKey.currentState?.validate() != true) return;
+
     final mobile = _mobileController.text.trim();
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
-    final confirmPassword = _rePasswordController.text.trim();
-
-    if (name.isEmpty || mobile.isEmpty || email.isEmpty || password.isEmpty) {
-      ToastHelper.show(context, 'Please fill in all fields.');
-      return;
-    }
-
-    final digits = mobile.replaceAll(RegExp(r'\D+'), '');
-    if (digits.length < 10 || digits.length > 15) {
-      ToastHelper.show(context, 'Enter a valid mobile number.');
-      return;
-    }
-
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      ToastHelper.show(context, 'Enter a valid email address.');
-      return;
-    }
-
-    if (password.length < 6) {
-      ToastHelper.show(context, 'Password must be at least 6 characters.');
-      return;
-    }
-
-    if (password != confirmPassword) {
-      ToastHelper.show(context, 'Passwords do not match.');
-      return;
-    }
 
     await ref
         .read(authProvider.notifier)
@@ -193,245 +170,255 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       }
     });
 
+    final canPop = Navigator.of(context).canPop();
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: t.isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: t.isDark ? Brightness.dark : Brightness.light,
       ),
       child: Scaffold(
         backgroundColor: t.page,
-        body: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Hero Header ──
-              Container(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  MediaQuery.paddingOf(context).top + 12,
-                  AppSpacing.xl,
-                  32,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final minHeight = (constraints.maxHeight - AppSpacing.xl * 2)
+                  .clamp(0.0, double.infinity);
+              return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xl,
                 ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [t.heroStart, t.heroEnd],
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(28),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (Navigator.of(context).canPop())
-                          IconButton(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: minHeight),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (canPop) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
                             tooltip: 'Back',
                             onPressed: () => Navigator.of(context).pop(),
                             style: IconButton.styleFrom(
-                              backgroundColor: Colors.white.withValues(
-                                alpha: 0.12,
-                              ),
+                              backgroundColor: t.surface,
+                              foregroundColor: t.ink,
                               fixedSize: const Size(38, 38),
+                              padding: EdgeInsets.zero,
+                              side: BorderSide(color: t.border),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.sm,
                                 ),
                               ),
                             ),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 17,
-                              color: Colors.white,
-                            ),
-                          ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                          ),
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            height: 24,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Create account',
-                            style: AppText.display.copyWith(
-                              fontSize: 24,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Set up your FogShield monitoring profile.',
-                            style: AppText.body.copyWith(
-                              color: AppPalette.onInkMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ── Form Card ──
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppCard(
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AppTextField(
-                            label: 'Enter Name',
-                            controller: _nameController,
-                            prefixIcon: Icons.person_outline_rounded,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            label: 'Enter Mobile Number',
-                            controller: _mobileController,
-                            prefixIcon: Icons.phone_outlined,
-                            keyboardType: TextInputType.phone,
-                            maxLength: 10,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            label: 'Enter Email',
-                            controller: _emailController,
-                            prefixIcon: Icons.email_outlined,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            label: 'Enter Password',
-                            controller: _passwordController,
-                            prefixIcon: Icons.lock_outline_rounded,
-                            obscureText: _obscurePass,
-                            textInputAction: TextInputAction.next,
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePass
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                color: t.muted,
-                              ),
-                              onPressed: () =>
-                                  setState(() => _obscurePass = !_obscurePass),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            label: 'Re-enter Password',
-                            controller: _rePasswordController,
-                            prefixIcon: Icons.lock_outline_rounded,
-                            obscureText: _obscureConfirm,
-                            textInputAction: TextInputAction.done,
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscureConfirm
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                color: t.muted,
-                              ),
-                              onPressed: () => setState(
-                                () => _obscureConfirm = !_obscureConfirm,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            children: [
-                              Text(
-                                'By continuing, you accept our ',
-                                style: AppText.caption.copyWith(color: t.muted),
-                              ),
-                              RichText(
-                                text: TextSpan(
-                                  text: 'Terms & Privacy Policy',
-                                  style: AppText.caption.copyWith(
-                                    color: t.ink,
-                                    fontWeight: FontWeight.w600,
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                  recognizer: TapGestureRecognizer()
-                                    ..onTap = () {
-                                      showUrlDialog(
-                                        context,
-                                        policyUrl,
-                                        'Terms & Privacy Policy',
-                                      );
-                                    },
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          AppButton.primary(
-                            label: 'Sign up',
-                            onPressed: _handleSignUp,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Existing User?',
-                          style: AppText.small.copyWith(color: t.muted),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            final nav = Navigator.of(context);
-                            if (nav.canPop()) {
-                              nav.pop();
-                            } else {
-                              context.go(AppRoutes.login);
-                            }
-                          },
-                          child: Text(
-                            'Login here!',
-                            style: AppText.small.copyWith(
-                              fontWeight: FontWeight.w700,
                               color: t.ink,
                             ),
                           ),
                         ),
+                        const SizedBox(height: AppSpacing.sm),
                       ],
-                    ),
-                  ],
+                      Center(
+                        child: Container(
+                          width: 52,
+                          height: 52,
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: t.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            border: Border.all(color: t.border),
+                          ),
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Create FogShield account',
+                        textAlign: TextAlign.center,
+                        style: AppText.display.copyWith(color: t.ink),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Set up your monitoring profile in a minute.',
+                        textAlign: TextAlign.center,
+                        style: AppText.body.copyWith(
+                          color: t.muted,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      AppCard(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppTextField(
+                                label: 'Full Name',
+                                controller: _nameController,
+                                keyboardType: TextInputType.name,
+                                maxLength: kNameMaxLength,
+                                prefixIcon: Icons.person_outline_rounded,
+                                textInputAction: TextInputAction.next,
+                                validator: nameError,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              AppTextField(
+                                label: 'Mobile Number',
+                                controller: _mobileController,
+                                prefixIcon: Icons.phone_outlined,
+                                keyboardType: TextInputType.phone,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                maxLength: 10,
+                                textInputAction: TextInputAction.next,
+                                validator: mobileError,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              AppTextField(
+                                label: 'Email',
+                                controller: _emailController,
+                                prefixIcon: Icons.email_outlined,
+                                keyboardType: TextInputType.emailAddress,
+                                maxLength: kEmailMaxLength,
+                                textInputAction: TextInputAction.next,
+                                validator: emailError,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              AppTextField(
+                                label: 'Password ($kPasswordHint)',
+                                controller: _passwordController,
+                                prefixIcon: Icons.lock_outline_rounded,
+                                maxLength: kPasswordMaxLength,
+                                obscureText: _obscurePass,
+                                textInputAction: TextInputAction.next,
+                                validator: newPasswordError,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePass
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    color: t.muted,
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscurePass = !_obscurePass,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              AppTextField(
+                                label: 'Confirm Password',
+                                controller: _rePasswordController,
+                                prefixIcon: Icons.lock_outline_rounded,
+                                maxLength: kPasswordMaxLength,
+                                obscureText: _obscureConfirm,
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _handleSignUp(),
+                                validator: (value) {
+                                  final v = (value ?? '').trim();
+                                  if (v.isEmpty) {
+                                    return 'Confirm password is required';
+                                  }
+                                  if (v != _passwordController.text.trim()) {
+                                    return 'Passwords do not match';
+                                  }
+                                  return null;
+                                },
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscureConfirm
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    color: t.muted,
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscureConfirm = !_obscureConfirm,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                              AppButton.primary(
+                                label: 'Sign up',
+                                onPressed: _handleSignUp,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Already have an account?',
+                            style: AppText.small.copyWith(color: t.muted),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              final nav = Navigator.of(context);
+                              if (nav.canPop()) {
+                                nav.pop();
+                              } else {
+                                context.go(AppRoutes.login);
+                              }
+                            },
+                            child: Text(
+                              'Login',
+                              style: AppText.small.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: t.ink,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'By continuing, you accept our ',
+                            style: AppText.caption.copyWith(color: t.muted),
+                          ),
+                          RichText(
+                            text: TextSpan(
+                              text: 'Terms & Privacy Policy',
+                              style: AppText.caption.copyWith(
+                                color: t.ink,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                              ),
+                              recognizer: TapGestureRecognizer()
+                                ..onTap = () {
+                                  showUrlDialog(
+                                    context,
+                                    policyUrl,
+                                    'Terms & Privacy Policy',
+                                  );
+                                },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),
@@ -501,6 +488,7 @@ class _SignupOtpDialogState extends ConsumerState<_SignupOtpDialog> {
                   label: '6-digit Code',
                   controller: _otpController,
                   keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   maxLength: 6,
                   showCounter: true,
                   validator: (value) {

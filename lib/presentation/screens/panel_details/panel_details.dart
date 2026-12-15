@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fog_gen_new/core/utils/ip_checker.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
@@ -95,20 +97,22 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
       error = 'Panel sim number "$simNumber" already exists.';
     } else if (!panel.isIpPanel && simNumber.isEmpty) {
       error = "Panel SIM Number cannot be empty";
+    } else if (!panel.isIpPanel &&
+        ((simNumber.length != 10 && simNumber.length != 13) ||
+            int.tryParse(simNumber) == null)) {
+      error = "Panel SIM Number must be 10 or 13 digits";
     } else if (panel.isIpPanel) {
-      final ipRegex = RegExp(r'^(\d{1,3}\.){3}\d{1,3}$');
       final port = portController.text.trim();
       final staticIp = staticIpController.text.trim();
       final staticPort = staticPortController.text.trim();
       final password = passwordController.text.trim();
-      if (!ipRegex.hasMatch(ipController.text.trim())) {
+      if (!isValidIpv4(ipController.text.trim())) {
         error = "Enter a valid IP Address (e.g., 192.168.1.1)";
-      } else if ((int.tryParse(port) ?? 0) <= 0) {
+      } else if (!isValidPort(port)) {
         error = "Enter a valid Port Number";
-      } else if (staticIp.isNotEmpty && !ipRegex.hasMatch(staticIp)) {
+      } else if (staticIp.isNotEmpty && !isValidIpv4(staticIp)) {
         error = "Enter a valid Static IP Address";
-      } else if (staticPort.isNotEmpty &&
-          (int.tryParse(staticPort) ?? 0) <= 0) {
+      } else if (staticPort.isNotEmpty && !isValidPort(staticPort)) {
         error = "Enter a valid Static Port Number";
       } else if (password.length != 4 || int.tryParse(password) == null) {
         error = "Password must be 4 digits";
@@ -302,6 +306,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
               controller: panelSimController,
               icon: Icons.sim_card_outlined,
               keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 13,
             ),
             const SizedBox(height: 16),
@@ -322,6 +327,8 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
               controller: ipController,
               icon: Icons.lan_outlined,
               keyboardType: TextInputType.number,
+              inputFormatters: [IpInputFormatter()],
+              maxLength: 15,
             ),
             const SizedBox(height: 16),
             _buildTextField(
@@ -329,6 +336,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
               controller: portController,
               icon: Icons.settings_ethernet,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 5,
             ),
             const SizedBox(height: 16),
@@ -337,6 +345,8 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
               controller: staticIpController,
               icon: Icons.public,
               keyboardType: TextInputType.number,
+              inputFormatters: [IpInputFormatter()],
+              maxLength: 15,
             ),
             const SizedBox(height: 16),
             _buildTextField(
@@ -344,6 +354,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
               controller: staticPortController,
               icon: Icons.settings_ethernet,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 5,
             ),
             const SizedBox(height: 16),
@@ -352,6 +363,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
               controller: passwordController,
               icon: Icons.lock_outline,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 4,
             ),
             const SizedBox(height: 28),
@@ -463,6 +475,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
     required IconData icon,
     bool readOnly = false,
     TextInputType keyboardType = TextInputType.text,
+    List<TextInputFormatter>? inputFormatters,
     int? maxLength,
     Key? editKey,
     VoidCallback? onEdit,
@@ -471,6 +484,7 @@ class _PanelDetailsScreenState extends ConsumerState<PanelDetailsScreen> {
       controller: controller,
       readOnly: readOnly,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       maxLength: maxLength,
       style: TextStyle(
         fontFamily: 'Montserrat',

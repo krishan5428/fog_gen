@@ -1,6 +1,8 @@
 import 'package:fog_gen_new/core/responses/socket_repository.dart';
+import 'package:fog_gen_new/core/utils/ip_checker.dart';
 import 'package:fog_gen_new/core/utils/packets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
@@ -61,12 +63,10 @@ void showDestinationIPUpdateData(
 
             final ip = ip1Controller.text.trim();
             final port = port1Controller.text.trim();
-            final ipRegex = RegExp(r'^(\d{1,3}\.){3}\d{1,3}$');
 
-            if (!ipRegex.hasMatch(ip)) errorMessages.add('Invalid IP address');
+            if (!isValidIpv4(ip)) errorMessages.add('Invalid IP address');
 
-            final portNumber = int.tryParse(port);
-            if (portNumber == null || portNumber < 1 || portNumber > 65535) {
+            if (!isValidPort(port)) {
               errorMessages.add('Invalid port number');
             }
 
@@ -141,12 +141,14 @@ void showDestinationIPUpdateData(
                     controller: ip1Controller,
                     maxLength: 15,
                     keyboardType: AppTextField.numeric,
+                    inputFormatters: [IpInputFormatter()],
                   ),
                   VerticalSpace(),
                   AppTextField(
                     label: '$title Port Number',
                     controller: port1Controller,
                     keyboardType: AppTextField.numeric,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     maxLength: 5,
                   ),
                   VerticalSpace(),

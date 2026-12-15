@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
+import 'package:fog_gen_new/core/utils/field_validators.dart';
 import 'package:fog_gen_new/presentation/widgets/ui/ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -110,33 +112,35 @@ class _ChangeAdminMobileSheetState
             AppTextField(
               label: 'Current Admin Mobile Number',
               controller: _currentController,
-              keyboardType: TextInputType.number,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 10,
-              validator: (value) => value == null || value.length < 10
-                  ? 'Enter valid current admin mobile number'
-                  : null,
+              validator: (value) => loginMobileError(
+                value,
+                label: 'Current admin mobile number',
+              ),
               showCounter: true,
             ),
             const VerticalSpace(),
             AppTextField(
               label: 'New Admin Mobile Number',
               controller: _newController,
-              keyboardType: TextInputType.number,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 10,
-              validator: (value) => value == null || value.length < 10
-                  ? 'Enter valid new admin mobile number'
-                  : null,
+              validator: (value) =>
+                  mobileError(value, label: 'New admin mobile number'),
               showCounter: true,
             ),
             const VerticalSpace(),
             AppTextField(
               label: 'Re-enter Admin Mobile Number',
               controller: _reenterController,
-              keyboardType: TextInputType.number,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 10,
-              validator: (value) => value == null || value.length < 10
-                  ? 'Enter valid re-entered admin mobile number'
-                  : null,
+              validator: (value) =>
+                  mobileError(value, label: 'Re-entered admin mobile number'),
               showCounter: true,
             ),
             if (_errorText != null)
@@ -192,17 +196,44 @@ class _ChangeAdminMobileSheetState
       return;
     }
 
+    final currentErr = loginMobileError(
+      currentAdminMobileNumber,
+      label: 'Current admin mobile number',
+    );
+    if (currentErr != null) {
+      setState(() {
+        _errorText = currentErr;
+      });
+      return;
+    }
+
     if (panel.adminMobileNumber != currentAdminMobileNumber) {
       setState(() {
         _errorText = 'Current admin number is incorrect';
       });
       return;
-    } else if (newAdminMobileNumber != reenteredAdminMobileNumber) {
+    }
+
+    final newErr = mobileError(
+      newAdminMobileNumber,
+      label: 'New admin mobile number',
+    );
+    if (newErr != null) {
+      setState(() {
+        _errorText = newErr;
+      });
+      return;
+    }
+
+    if (newAdminMobileNumber != reenteredAdminMobileNumber) {
       setState(() {
         _errorText = 'New numbers do not match';
       });
       return;
     }
+    setState(() {
+      _errorText = null;
+    });
 
     final result = await showConfirmationDialog(
       context: context,

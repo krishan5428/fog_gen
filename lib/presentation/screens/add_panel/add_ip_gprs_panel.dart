@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
+import 'package:fog_gen_new/core/utils/ip_checker.dart';
+import 'package:fog_gen_new/core/utils/site_address_rules.dart';
 import 'package:fog_gen_new/app/providers/panels_provider.dart';
 import 'package:fog_gen_new/presentation/dialog/confirmation_dialog.dart';
 import 'package:fog_gen_new/presentation/dialog/ok_dialog.dart';
@@ -345,7 +348,8 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
           AppTextField(
             label: 'Site Address',
             controller: vm.addressController,
-            maxLength: 40,
+            maxLength: kSiteAddressMaxLength,
+            showCounter: true,
           ),
         ],
       ),
@@ -366,6 +370,7 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
           label: 'Panel SIM Number',
           controller: vm.panelSimNumberController,
           keyboardType: AppTextField.numeric,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           maxLength: 13,
         ),
         SizedBox(height: spacing),
@@ -373,6 +378,7 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
           label: 'Admin SIM Number',
           controller: vm.adminNumberController,
           keyboardType: AppTextField.numeric,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           maxLength: 10,
         ),
         SizedBox(height: spacing),
@@ -393,6 +399,7 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
         AppTextField(
           label: 'IP Address',
           keyboardType: AppTextField.numeric,
+          inputFormatters: [IpInputFormatter()],
           controller: vm.ipAddressController,
           maxLength: 15,
         ),
@@ -402,11 +409,13 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
           controller: vm.portNumberController,
           maxLength: 5,
           keyboardType: AppTextField.numeric,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         ),
         SizedBox(height: spacing),
         AppTextField(
           label: 'Static IP Address',
           keyboardType: AppTextField.numeric,
+          inputFormatters: [IpInputFormatter()],
           controller: vm.staticIpController,
           maxLength: 15,
         ),
@@ -416,6 +425,7 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
           controller: vm.staticPortController,
           maxLength: 5,
           keyboardType: AppTextField.numeric,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         ),
         SizedBox(height: spacing),
         AppTextField(
@@ -423,6 +433,7 @@ class _AddPanelFormScreenState extends ConsumerState<AddPanelFormScreen> {
           controller: vm.passwordController,
           maxLength: 4,
           keyboardType: AppTextField.numeric,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         ),
         SizedBox(height: spacing),
       ],

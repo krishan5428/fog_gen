@@ -11,6 +11,7 @@ import '../../utils/responsive.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/progress.dart';
 import '../widgets/vertical_gap.dart';
+import 'package:fog_gen_new/core/utils/password_rules.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
 
 class ChangeUserPasswordBottomSheet extends ConsumerStatefulWidget {
@@ -118,8 +119,9 @@ class _ChangeUserPasswordBottomSheetState
           ),
           const VerticalSpace(),
           AppTextField(
-            label: 'New Password',
+            label: 'New Password ($kPasswordHint)',
             controller: newCodeController,
+            maxLength: kPasswordMaxLength,
             obscureText: true,
             errorText: newCodeError,
           ),
@@ -127,6 +129,7 @@ class _ChangeUserPasswordBottomSheetState
           AppTextField(
             label: 'Re-enter Password',
             controller: reenterCodeController,
+            maxLength: kPasswordMaxLength,
             obscureText: true,
             errorText: newCodeError,
           ),
@@ -166,21 +169,29 @@ class _ChangeUserPasswordBottomSheetState
 
     if (current.isEmpty) {
       setState(() {
-        currentCodeError = 'Enter your current password';
+        currentCodeError = 'Current password is required';
       });
       return;
     }
 
-    if (newCode.length < 6) {
+    final passErr = newPasswordError(newCode, label: 'New password');
+    if (passErr != null) {
       setState(() {
-        newCodeError = 'Password must be at least 6 characters';
+        newCodeError = passErr;
+      });
+      return;
+    }
+
+    if (current == newCode) {
+      setState(() {
+        newCodeError = 'New password must differ from current password';
       });
       return;
     }
 
     if (newCode != reentered) {
       setState(() {
-        newCodeError = 'Codes do not match';
+        newCodeError = 'Passwords do not match';
       });
       return;
     }

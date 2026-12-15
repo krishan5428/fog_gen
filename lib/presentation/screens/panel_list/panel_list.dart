@@ -176,11 +176,9 @@ class _PanelListUIState extends ConsumerState<PanelListUI>
   }
 
   void _openAccount() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => const AccountHubScreen(),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const AccountHubScreen()));
   }
 
   String _initials(String? name) {

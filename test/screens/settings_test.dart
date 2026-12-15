@@ -361,7 +361,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(harness(const Scaffold(body: AccountHubScreen())));
+      await tester.pumpWidget(
+        harness(const Scaffold(body: AccountHubScreen())),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Profile details'), findsNothing);
       expect(find.text('Not added yet'), findsOneWidget);
