@@ -20,7 +20,39 @@ class VendorRepoImpl implements VendorRepo {
     String vendorMobile,
     String vendorAddress,
     String createdAt,
-  ) async {
+  ) => _saveVendor(
+    action: 'addVendor',
+    userId: userId,
+    vendorName: vendorName,
+    vendorEmail: vendorEmail,
+    vendorMobile: vendorMobile,
+    vendorAddress: vendorAddress,
+  );
+
+  @override
+  Future<AddVendorResponse> updateVendor(
+    String userId,
+    String vendorName,
+    String vendorEmail,
+    String vendorMobile,
+    String vendorAddress,
+  ) => _saveVendor(
+    action: 'updateVendor',
+    userId: userId,
+    vendorName: vendorName,
+    vendorEmail: vendorEmail,
+    vendorMobile: vendorMobile,
+    vendorAddress: vendorAddress,
+  );
+
+  Future<AddVendorResponse> _saveVendor({
+    required String action,
+    required String userId,
+    required String vendorName,
+    required String vendorEmail,
+    required String vendorMobile,
+    required String vendorAddress,
+  }) async {
     try {
       final response = await _dio.post(
         WebUrlConstants.addVendor,
@@ -42,7 +74,7 @@ class VendorRepoImpl implements VendorRepo {
       }
       return AddVendorResponse.fromJson(Map<String, dynamic>.from(data));
     } on DioException catch (e) {
-      logDioError('addVendor', e);
+      logDioError(action, e);
       return AddVendorResponse(
         status: false,
         msg: extractErrorMessage(e, WebUrlConstants.networkError),

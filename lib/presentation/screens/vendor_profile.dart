@@ -99,7 +99,7 @@ class _VendorProfilePageState extends ConsumerState<VendorProfilePage> {
                 ],
               ),
             ),
-      // Delete only when there is a vendor to delete.
+      // Edit & delete only when there is a vendor.
       bottomNavigationBar: vendor == null
           ? null
           : Padding(
@@ -111,15 +111,38 @@ class _VendorProfilePageState extends ConsumerState<VendorProfilePage> {
                   spacingBwtView * 2,
                   spacingBwtView,
                 ),
-                child: AppButton.primary(
-                  key: const ValueKey('vendor-delete'),
-                  label: 'Delete Vendor',
-                  onPressed: () {
-                    final currentVendor = ref.read(vendorProvider).vendor;
-                    if (currentVendor != null && context.mounted) {
-                      _confirmDelete(context, currentVendor.vendor_mobile);
-                    }
-                  },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppButton.primary(
+                      key: const ValueKey('vendor-edit'),
+                      label: 'Edit Vendor',
+                      icon: Icons.edit_outlined,
+                      onPressed: () {
+                        final currentVendor = ref.read(vendorProvider).vendor;
+                        if (currentVendor == null || !context.mounted) return;
+                        Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                AddVendorPage(initialVendor: currentVendor),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppButton.secondary(
+                      key: const ValueKey('vendor-delete'),
+                      label: 'Delete Vendor',
+                      icon: Icons.delete_outline_rounded,
+                      onPressed: () {
+                        final currentVendor = ref.read(vendorProvider).vendor;
+                        if (currentVendor != null && context.mounted) {
+                          _confirmDelete(context, currentVendor.vendor_mobile);
+                        }
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fog_gen_new/app/design_tokens.dart';
 import 'package:fog_gen_new/app/providers/vendor_provider.dart';
 import 'package:fog_gen_new/app/router.dart';
+import 'package:fog_gen_new/core/data/pojo/vendor_data.dart';
 import 'package:fog_gen_new/core/logging/app_logger.dart';
 import 'package:fog_gen_new/core/utils/field_validators.dart';
 import 'package:fog_gen_new/core/utils/toast_helper.dart';
@@ -15,16 +16,20 @@ import 'package:intl/intl.dart';
 import '../../utils/auth_helper.dart';
 
 class AddVendorPage extends StatelessWidget {
-  const AddVendorPage({super.key});
+  const AddVendorPage({super.key, this.initialVendor});
+
+  final VendorData? initialVendor;
 
   @override
   Widget build(BuildContext context) {
-    return const AddVendorUI();
+    return AddVendorUI(initialVendor: initialVendor);
   }
 }
 
 class AddVendorUI extends ConsumerStatefulWidget {
-  const AddVendorUI({super.key});
+  const AddVendorUI({super.key, this.initialVendor});
+
+  final VendorData? initialVendor;
 
   @override
   ConsumerState<AddVendorUI> createState() => _AddVendorPageState();
@@ -42,9 +47,27 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
   String? _addressError;
   String? _submitError;
 
+  bool get _isEditing => widget.initialVendor != null;
+
+  bool get _hasChanges {
+    final initial = widget.initialVendor;
+    if (initial == null) return true;
+    return _nameController.text.trim() != initial.vendor_name.trim() ||
+        _mobileController.text.trim() != initial.vendor_mobile.trim() ||
+        _emailController.text.trim() != initial.vendor_email.trim() ||
+        _addressController.text.trim() != initial.vendor_address.trim();
+  }
+
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialVendor;
+    if (initial != null) {
+      _nameController.text = initial.vendor_name;
+      _mobileController.text = initial.vendor_mobile;
+      _emailController.text = initial.vendor_email;
+      _addressController.text = initial.vendor_address;
+    }
     _nameController.addListener(_onFieldChanged);
     _mobileController.addListener(_onFieldChanged);
     _emailController.addListener(_onFieldChanged);
@@ -70,13 +93,14 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
 
   void _onFieldChanged() {
     if (!mounted) return;
-    if (_nameError == null &&
-        _mobileError == null &&
-        _emailError == null &&
-        _addressError == null &&
-        _submitError == null) {
-      return;
-    }
+    final hasError =
+        _nameError != null ||
+        _mobileError != null ||
+        _emailError != null ||
+        _addressError != null ||
+        _submitError != null;
+    if (!hasError && !_isEditing) return;
+
     setState(() {
       if (_nameError != null &&
           nameError(
@@ -127,6 +151,7 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
 
   Future<void> _submitVendor() async {
     FocusScope.of(context).unfocus();
+    if (_isEditing && !_hasChanges) return;
     if (!_validateFields()) return;
 
     final vendorName = _nameController.text.trim();
@@ -134,12 +159,16 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
     final vendorEmailAddress = _emailController.text.trim();
     final vendorAddress = _addressController.text.trim();
 
-    final userId = await SharedPreferenceHelper.getUserId();
+    final storedUserId = await SharedPreferenceHelper.getUserId();
+    final fallbackUserId = widget.initialVendor?.user_id.trim() ?? '';
+    final userId =
+        storedUserId?.toString() ??
+        (fallbackUserId.isNotEmpty ? fallbackUserId : null);
     final currentTime = DateFormat(
       'yyyy-MM-dd HH:mm:ss',
     ).format(DateTime.now());
 
-    AppLogger.d('Add Vendor Params:');
+    AppLogger.d('${_isEditing ? 'Update' : 'Add'} Vendor Params:');
     AppLogger.d('userId: $userId');
     AppLogger.d('vendorName: $vendorName');
     AppLogger.d('vendorMobile: $vendorMobileNumber');
@@ -157,16 +186,25 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
       return;
     }
 
-    await ref
-        .read(vendorProvider.notifier)
-        .addVendor(
-          userId: userId.toString(),
-          vendorName: vendorName,
-          vendorEmail: vendorEmailAddress,
-          vendorMobile: vendorMobileNumber,
-          vendorAddress: vendorAddress,
-          createdAt: currentTime,
-        );
+    final notifier = ref.read(vendorProvider.notifier);
+    if (_isEditing) {
+      await notifier.updateVendor(
+        userId: userId,
+        vendorName: vendorName,
+        vendorEmail: vendorEmailAddress,
+        vendorMobile: vendorMobileNumber,
+        vendorAddress: vendorAddress,
+      );
+    } else {
+      await notifier.addVendor(
+        userId: userId,
+        vendorName: vendorName,
+        vendorEmail: vendorEmailAddress,
+        vendorMobile: vendorMobileNumber,
+        vendorAddress: vendorAddress,
+        createdAt: currentTime,
+      );
+    }
   }
 
   /// Leaves the vendor step. Opened from Home's banner or Vendor Profile →
@@ -196,10 +234,20 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
             : 'Vendor added successfully';
         ToastHelper.show(context, message);
         _leave(context, added: true);
-      } else if (next.event == VendorEvent.addFailure) {
+      } else if (next.event == VendorEvent.updateSuccess) {
+        final message = next.message.trim().isNotEmpty
+            ? next.message.trim()
+            : 'Vendor details updated successfully';
+        ToastHelper.success(context, message);
+        _leave(context, added: true);
+      } else if (next.event == VendorEvent.addFailure ||
+          next.event == VendorEvent.updateFailure) {
+        final fallback = _isEditing
+            ? 'Error while updating Vendor'
+            : 'Error while adding Vendor';
         final error = next.message.trim().isNotEmpty
             ? next.message.trim()
-            : 'Error while adding Vendor';
+            : fallback;
         setState(() => _submitError = error);
         ToastHelper.error(context, error);
       }
@@ -210,8 +258,10 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
       child: Scaffold(
         backgroundColor: t.page,
         appBar: CustomAppBar(
-          pageName: 'Add Vendor',
-          subtitle: 'Installer & service partner',
+          pageName: _isEditing ? 'Edit Vendor' : 'Add Vendor',
+          subtitle: _isEditing
+              ? 'Update installer & service partner'
+              : 'Installer & service partner',
           isFilter: false,
           showBack: canPop,
           onBack: isSaving ? null : () => _leave(context, added: false),
@@ -229,29 +279,34 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppCard(
-                  color: t.infoTint,
-                  borderColor: t.info.withValues(alpha: 0.25),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.storefront_outlined, size: 17, color: t.info),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'Add who installs and services your panels. You can skip now and add this later.',
-                          style: AppText.small.copyWith(
-                            color: t.ink,
-                            fontWeight: FontWeight.w500,
+                if (!_isEditing)
+                  AppCard(
+                    color: t.infoTint,
+                    borderColor: t.info.withValues(alpha: 0.25),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.storefront_outlined,
+                          size: 17,
+                          color: t.info,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            'Add who installs and services your panels. You can skip now and add this later.',
+                            style: AppText.small.copyWith(
+                              color: t.ink,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 const SectionHeader('Vendor Details'),
                 AppCard(
                   padding: const EdgeInsets.all(AppSpacing.lg),
@@ -346,25 +401,29 @@ class _AddVendorPageState extends ConsumerState<AddVendorUI> {
                 const SizedBox(height: AppSpacing.xl),
                 AppButton.primary(
                   key: const ValueKey('vendor-submit'),
-                  label: 'Save Vendor',
+                  label: _isEditing ? 'Update Vendor' : 'Save Vendor',
                   loading: isSaving,
-                  onPressed: _submitVendor,
+                  onPressed: (_isEditing && !_hasChanges)
+                      ? null
+                      : _submitVendor,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Center(
-                  child: TextButton(
-                    key: const ValueKey('vendor-skip'),
-                    onPressed: isSaving
-                        ? null
-                        : () => _leave(context, added: false),
-                    child: Text(
-                      'Skip for now',
-                      style: AppText.bodyStrong.copyWith(
-                        color: isSaving ? t.muted : t.inkSoft,
+                if (!_isEditing) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Center(
+                    child: TextButton(
+                      key: const ValueKey('vendor-skip'),
+                      onPressed: isSaving
+                          ? null
+                          : () => _leave(context, added: false),
+                      child: Text(
+                        'Skip for now',
+                        style: AppText.bodyStrong.copyWith(
+                          color: isSaving ? t.muted : t.inkSoft,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

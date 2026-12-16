@@ -125,6 +125,16 @@ class FakeVendorRepo extends Fake implements VendorRepo {
   }
 
   @override
+  Future<AddVendorResponse> updateVendor(a, b, c, d, e) async {
+    if (fail) throw Exception('x');
+    return AddVendorResponse(
+      status: ok,
+      msg: ok ? 'updated' : 'bad vendor',
+      vendorId: 1,
+    );
+  }
+
+  @override
   Future<DeleteVendorResponse> deleteVendor(String m) async {
     if (fail) throw Exception('x');
     return DeleteVendorResponse(status: ok, msg: ok ? 'gone' : 'missing');
@@ -409,6 +419,42 @@ void main() {
       s = await vendor().deleteVendor(mobile: '1');
       expect(s.event, VendorEvent.deleteFailure);
       expect(s.message, 'missing');
+    });
+
+    test('updateVendor: success, rejection and network error', () async {
+      var s = await vendor().updateVendor(
+        userId: '3',
+        vendorName: 'New V',
+        vendorEmail: 'new@v.in',
+        vendorMobile: '9888888888',
+        vendorAddress: 'Mumbai',
+      );
+      expect(s.event, VendorEvent.updateSuccess);
+      expect(s.message, 'updated');
+      expect(s.vendor?.vendor_name, 'New V');
+      expect(s.vendor?.vendor_mobile, '9888888888');
+
+      repo.ok = false;
+      s = await vendor().updateVendor(
+        userId: '3',
+        vendorName: 'Bad V',
+        vendorEmail: 'bad@v.in',
+        vendorMobile: '9777777777',
+        vendorAddress: 'Pune',
+      );
+      expect(s.event, VendorEvent.updateFailure);
+      expect(s.message, 'bad vendor');
+      expect(s.vendor?.vendor_name, 'New V');
+
+      repo.fail = true;
+      s = await vendor().updateVendor(
+        userId: '3',
+        vendorName: 'Err V',
+        vendorEmail: 'err@v.in',
+        vendorMobile: '9666666666',
+        vendorAddress: 'Noida',
+      );
+      expect(s.event, VendorEvent.updateFailure);
     });
   });
 

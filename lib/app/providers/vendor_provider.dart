@@ -13,6 +13,8 @@ enum VendorEvent {
   loadFailure,
   addSuccess,
   addFailure,
+  updateSuccess,
+  updateFailure,
   deleteSuccess,
   deleteFailure,
 }
@@ -190,6 +192,66 @@ class VendorNotifier extends Notifier<VendorViewState> {
       final next = state.copyWith(
         isLoading: false,
         event: VendorEvent.addFailure,
+        message: e.toString(),
+        eventSeq: state.eventSeq + 1,
+      );
+      _setState(next);
+      return next;
+    }
+  }
+
+  Future<VendorViewState> updateVendor({
+    required String userId,
+    required String vendorName,
+    required String vendorEmail,
+    required String vendorMobile,
+    required String vendorAddress,
+  }) async {
+    _setState(
+      state.copyWith(isLoading: true, event: VendorEvent.none, message: ''),
+    );
+    try {
+      final response = await _repo.updateVendor(
+        userId,
+        vendorName,
+        vendorEmail,
+        vendorMobile,
+        vendorAddress,
+      );
+
+      if (response.status) {
+        final vendor = VendorData(
+          user_id: userId,
+          vendor_name: vendorName,
+          vendor_email: vendorEmail,
+          vendor_mobile: vendorMobile,
+          vendor_address: vendorAddress,
+        );
+        await SharedPreferenceHelper.saveVendorData(vendor);
+        final next = state.copyWith(
+          hasLoaded: true,
+          isLoading: false,
+          vendor: vendor,
+          event: VendorEvent.updateSuccess,
+          message: response.msg,
+          eventSeq: state.eventSeq + 1,
+        );
+        _setState(next);
+        return next;
+      }
+
+      final next = state.copyWith(
+        isLoading: false,
+        event: VendorEvent.updateFailure,
+        message: response.msg,
+        eventSeq: state.eventSeq + 1,
+      );
+      _setState(next);
+      return next;
+    } catch (e) {
+      final next = state.copyWith(
+        isLoading: false,
+        event: VendorEvent.updateFailure,
         message: e.toString(),
         eventSeq: state.eventSeq + 1,
       );

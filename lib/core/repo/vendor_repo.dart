@@ -12,6 +12,14 @@ abstract class VendorRepo {
     String createdAt,
   );
 
+  Future<AddVendorResponse> updateVendor(
+    String userId,
+    String vendorName,
+    String vendorEmail,
+    String vendorMobile,
+    String vendorAddress,
+  );
+
   Future<GetVendorResponse> getVendor(String userId);
 
   Future<DeleteVendorResponse> deleteVendor(String vendorMobile);

@@ -35,6 +35,7 @@ class ServerVendorRepo extends Fake implements VendorRepo {
   final String? addMsg;
   int calls = 0;
   int addCalls = 0;
+  int updateCalls = 0;
 
   @override
   Future<GetVendorResponse> getVendor(String userId) async {
@@ -55,6 +56,26 @@ class ServerVendorRepo extends Fake implements VendorRepo {
     return AddVendorResponse(
       status: addSuccess,
       msg: addMsg ?? (addSuccess ? 'Vendor added' : 'Server rejected vendor'),
+      vendorId: addSuccess ? 1 : 0,
+    );
+  }
+
+  @override
+  Future<AddVendorResponse> updateVendor(
+    String userId,
+    String vendorName,
+    String vendorEmail,
+    String vendorMobile,
+    String vendorAddress,
+  ) async {
+    updateCalls++;
+    return AddVendorResponse(
+      status: addSuccess,
+      msg:
+          addMsg ??
+          (addSuccess
+              ? 'Vendor details updated successfully'
+              : 'Server rejected vendor update'),
       vendorId: addSuccess ? 1 : 0,
     );
   }
@@ -351,7 +372,7 @@ void main() {
       await leave(tester);
     });
 
-    testWidgets('a vendor saved on the phone: details and Delete, no Add', (
+    testWidgets('a vendor saved on the phone: details, Edit and Delete, no Add', (
       tester,
     ) async {
       phone(tester);
@@ -359,8 +380,95 @@ void main() {
       await tester.pumpWidget(harness(const VendorProfilePage()));
       await settle(tester);
       expect(find.text('Acme'), findsOneWidget);
+      expect(find.byKey(const ValueKey('vendor-edit')), findsOneWidget);
       expect(find.byKey(const ValueKey('vendor-delete')), findsOneWidget);
       expect(find.text('ADD VENDOR'), findsNothing);
+      await leave(tester);
+    });
+
+    testWidgets('tapping Edit Vendor prefills form, validates, and updates profile', (
+      tester,
+    ) async {
+      phone(tester);
+      await SharedPreferenceHelper.setLoginState(true, 3, 'android');
+      await SharedPreferenceHelper.saveVendorData(vendor());
+      final repo = ServerVendorRepo([vendor()]);
+      await tester.pumpWidget(
+        harness(const VendorProfilePage(), vendorRepo: repo),
+      );
+      await settle(tester);
+
+      await tester.tap(find.byKey(const ValueKey('vendor-edit')));
+      await settle(tester);
+
+      expect(find.byType(AddVendorPage), findsOneWidget);
+      expect(find.text('Edit Vendor'), findsOneWidget);
+      expect(find.text('Skip for now'), findsNothing);
+      expect(find.text('UPDATE VENDOR'), findsOneWidget);
+      expect(find.text('Acme'), findsOneWidget);
+      expect(find.text('9000000000'), findsOneWidget);
+      expect(find.text('a@acme.in'), findsOneWidget);
+      expect(find.text('Delhi'), findsOneWidget);
+
+      // Submit button stays disabled when no edits have been made.
+      await tester.tap(find.byKey(const ValueKey('vendor-submit')));
+      await settle(tester);
+      expect(repo.updateCalls, 0);
+
+      // Invalid edit triggers inline validation before sending.
+      await tester.enterText(
+        find.byKey(const ValueKey('vendor-mobile')),
+        '12345',
+      );
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const ValueKey('vendor-submit')));
+      await tester.tap(find.byKey(const ValueKey('vendor-submit')));
+      await settle(tester);
+      expect(repo.updateCalls, 0);
+      expect(
+        find.text('Enter a valid 10-digit mobile number'),
+        findsOneWidget,
+      );
+
+      // Valid edits submit via updateVendor and refresh VendorProfilePage.
+      await tester.enterText(
+        find.byKey(const ValueKey('vendor-name')),
+        'Acme Updated',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('vendor-mobile')),
+        '9876543210',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('vendor-email')),
+        'support@acme.in',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('vendor-address')),
+        'Noida Sector 62',
+      );
+      await tester.pump();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('vendor-submit')));
+      await tester.tap(find.byKey(const ValueKey('vendor-submit')));
+      await settle(tester);
+
+      expect(repo.updateCalls, 1);
+      expect(repo.addCalls, 0);
+      expect(find.byType(AddVendorPage), findsNothing);
+      expect(find.byType(VendorProfilePage), findsOneWidget);
+      expect(find.text('Acme Updated'), findsOneWidget);
+      expect(find.text('9876543210'), findsOneWidget);
+      expect(find.text('support@acme.in'), findsOneWidget);
+      expect(find.text('Noida Sector 62'), findsOneWidget);
+
+      final saved = await SharedPreferenceHelper.getVendorData();
+      expect(saved?.vendor_name, 'Acme Updated');
+      expect(saved?.vendor_mobile, '9876543210');
+
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 5));
+      }
       await leave(tester);
     });
   });
